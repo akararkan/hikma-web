@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Markdown docs — kept locally, not shipped to the repo
+*.md
+
+# local env (.env.example and .env.production stay tracked)
+.env
+
+# archives / caches / agent dirs
+*.zip
+.vite/
+.claude/
