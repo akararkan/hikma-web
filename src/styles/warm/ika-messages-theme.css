@@ -1,5 +1,5 @@
 /* =============================================================
-   IKA "Warm Archive" — Messages · Channels · Live REDESIGN LAYER
+   Hikmah Web "Warm Archive" — Messages · Channels · Live REDESIGN LAYER
    -------------------------------------------------------------
    Handoff #3 (design/pkg-messages-channels-live), rebuilt against
    this repo's REAL markup. Imported LAST after chat.css and
@@ -19,7 +19,7 @@
      (tint spine wiring, skeletons, handle states, button swap)
      is kept and only re-skinned.
 
-   DEVIATIONS FROM THE RAW HANDOFF FILE, ON PURPOSE  [IKA-FIX]
+   DEVIATIONS FROM THE RAW HANDOFF FILE, ON PURPOSE  [Hikmah Web-FIX]
    1. .ch-list / .ch-datesep / .chat-grid / .cv-avatar … do not
       exist here — the real vocabulary is .ch-scroll, .ch-day,
       .main.ch-main, .cv-medallion. Everything below binds to the
@@ -42,8 +42,11 @@
    0 · Local values
    ========================================================= */
 :root{
-  --mx-ease:cubic-bezier(.22,.8,.24,1);
-  --mx-spring:cubic-bezier(.34,1.56,.64,1);
+  /* Promoted to theme.css as --ease/--ease-spring (2026-09-07); these names
+     stay as aliases so the 13 in-file consumers keep resolving. New rules
+     read the theme tokens directly. */
+  --mx-ease:var(--ease);
+  --mx-spring:var(--ease-spring);
   /* the handoff's warm-interaction family (paper derivatives) */
   --mx-hover:#edf3fa;        /* row hover        */
   --mx-active:#e1ebf6;       /* row active (tan) */
@@ -738,11 +741,9 @@
   .ch-list-title h1{ font-size:21px; }
 }
 @media (max-width:460px){
-  /* three 40px satellites + a 46px coin crowd a small phone; the
-     row keeps its shape one size down and the pill wins the space */
-  .ch-cbtn{ width:36px; height:36px; }
-  .ch-cbtn .ico{ width:18px; height:18px; }
-  .ch-send{ width:42px; height:42px; }
+  /* Sizing for the satellites/coin lives in ONE place — the later ≤460 block
+     in this file (cbtn 32 / send 42); a duplicate here once said 36 and lost
+     silently on source order. Only the pill inset remains this block's. */
   .ch-inputwrap{ padding-inline-start:13px; }
 }
 
@@ -1199,4 +1200,229 @@
   color:#f2f0f0;
   font:400 11.5px/1.5 var(--mono);
   font-variant-numeric:tabular-nums; letter-spacing:.02em;
+}
+
+/* =========================================================
+   18 · Rail refinement (2026-09-07) — the token pass, screen 1.
+   Consumes the non-color tokens theme.css now declares (spacing
+   ladder, type roles, motion, focus). Colors untouched — every
+   value below reads an existing token; the section exists so the
+   rail's geometry stops being a 1px-granular continuum
+   (9/11/15px…) and snaps to the scale. Lives HERE, not in
+   chat.css, per the stacking contract: later import wins at
+   equal specificity, and this file owns the rail's look.
+   ========================================================= */
+
+/* ---- spacing snapped to the ladder (was 15/16/8 · 4/8/20 · 9/11) ---- */
+.ch-list-head{ padding:var(--sp-4) var(--sp-4) var(--sp-2); }
+.chat-list{ padding:var(--sp-1) var(--sp-2) var(--sp-5); }
+.cv-row{ padding:var(--sp-2) var(--sp-3); gap:var(--sp-3); }
+
+/* ---- type roles (same rendered sizes, now named) ---- */
+.cv-name{ font-size:var(--fs-body); font-weight:var(--w-medium); }
+/* Weight is the whole unread story: read rows RELAX to medium so bold can
+   mean something again. Before this, every name sat at 600 and unread's 700
+   was a whisper — emphasis spent everywhere is emphasis nowhere. 500/700 are
+   real weights, so the pair survives static fallback fonts (the 550/650
+   fractionals elsewhere do not). */
+.cv-row.unread .cv-name{ font-weight:var(--w-bold); }
+.cv-preview{ font-size:var(--fs-caption); }   /* was 12.8px — the one off-scale size in the file */
+.cv-time{ font-size:var(--fs-meta); }
+.cv-badge{ font-size:var(--fs-micro); line-height:var(--lh-tight); }
+.chat-group-label{
+  padding:var(--sp-3) var(--sp-3) var(--sp-1);
+  font-size:var(--fs-caps); font-weight:var(--w-bold);
+  letter-spacing:var(--track-caps); text-transform:uppercase;
+  /* Sticky: with a dozen pinned rows the section boundary used to scroll
+     away instantly. Solid rail paper masks the rows passing beneath; the
+     -4px top eats the scroller's own top padding so the label meets the
+     edge. The scroller stays overflow-y:auto — no clipping context added
+     (CHAT_FRONTEND.md §"rules that prevent clipping" untouched). */
+  position:sticky; top:-4px; z-index:2;
+  background:var(--paper-2);
+}
+
+/* ---- states the row was missing ---- */
+.cv-row{
+  transition:background-color var(--t-base) var(--ease),
+             transform var(--t-fast) var(--ease);
+}
+/* Press feedback — the same scale(.99) the app's other list rows use
+   (responsive.css .qrow/.rrow). On touch, where hover never shows, a tap
+   previously gave zero acknowledgment before navigation. */
+.cv-row:active{ transform:scale(.99); }
+/* The shared §10.5 ring rule flattens the row to border-radius:10px while
+   the row itself is 12px — the offset ring visibly clipped the corners. */
+.chat-list .cv-row:focus-visible{
+  outline:var(--focus-ring); outline-offset:var(--focus-offset);
+  border-radius:12px;
+}
+
+/* ---- the ⋯ action and the timestamp stop fighting over one corner ----
+   On pointer devices the revealed button trades places with the time
+   (opacity swap) instead of parking on top of it; `:has` keeps the swap
+   while the menu is open with the pointer elsewhere. Scoped to
+   hover-capable devices: on touch the row itself holds focus after a tap,
+   and a :focus-within swap would blank the active row's timestamp
+   permanently. */
+@media (hover:hover){
+  .cv-time{ transition:opacity var(--t-fast) var(--ease); }
+  .cv-menu-host:hover .cv-time,
+  .cv-menu-host:focus-within .cv-time,
+  .cv-menu-host:has(.cv-menu-btn[aria-expanded="true"]) .cv-time{ opacity:0; }
+}
+/* Touch: the reveal-on-hover contract can't work, and the base opacity:0
+   was never overridden — the menu was UNREACHABLE by touch (chat.css's
+   hover:none block restyled the button but forgot the opacity). Show it
+   always and reserve its corner so it covers nothing. */
+@media (hover:none){
+  .cv-menu-btn{ opacity:1; }
+  .cv-line1{ padding-inline-end:var(--sp-5); } /* the 26px button + its 8px inset, minus the row's own 12px */
+}
+
+/* ---- presence reads as signal, not texture ----
+   The rail drew a grey dot on EVERY offline DM row — noise that made the
+   green mean less. The row now renders the dot only when online (matching
+   the thread header, which always worked this way) and pairs it with an
+   sr-only "Online" so the signal exists off-screen too. */
+
+/* ---- skeletons mirror the real mix of rooms ---- */
+.cv-skel:nth-child(odd) .cv-skel-av{ border-radius:50%; }   /* DMs are circles; groups keep the 14px medallion */
+
+/* ---- one scrollbar identity for both panes ----
+   The rail inherited the global slate scrollbar while the thread pane wears
+   the stone skin (chat.css:590) — two grey systems on one surface. */
+.chat-list{ scrollbar-color:var(--line) transparent; }
+.chat-list::-webkit-scrollbar-thumb{
+  background:var(--line); border-radius:999px;
+  border:3px solid transparent; background-clip:content-box;
+}
+.chat-list::-webkit-scrollbar-thumb:hover{ background:var(--brass-soft); background-clip:content-box; }
+
+/* =========================================================
+   19 · Thread refinement (2026-09-07) — the token pass, screen 2.
+   Colors untouched; geometry mostly untouched (the thread was
+   already built on a 5-minute run model with a capped measure).
+   This section: motion onto the theme tokens, the fixes the
+   audit proved (a stale tail radius, a failing contrast pair, a
+   dead focus rule, RTL/≤720 restatement drift), thread skeletons,
+   and touch-target insurance. Append-only, source order wins.
+   ========================================================= */
+
+/* ---- motion onto tokens (same curves the literals spelled) ----
+   The house curve literal cubic-bezier(.22,.8,.24,1) IS --ease, and the
+   .12/.15/.2s literals are exactly --t-fast/base/slow; the .13–.19s strays
+   fold to the nearest step (≤30ms — imperceptible, now named). The spring
+   pops (badge/receipt/quick-react) keep their own overshoot timings: they
+   are calibrated, not drifting. */
+.ch-row:not(.is-post){ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
+.ch-tools{ transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
+.ch-send{ transition:background var(--t-base) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
+.ch-ctx{ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
+.ch-jump{ animation-duration:var(--t-slow); }
+.ch-react{ transition:transform var(--t-base) var(--ease-spring), background var(--t-base) var(--ease), border-color var(--t-base) var(--ease); }
+
+/* ---- the audit's proven fixes ---- */
+/* Own run-end tail: chat.css wrote 16px when the base radius WAS 16; the
+   bubble has been 18px since §5 and the last bubble of every own run kept
+   one stale corner. */
+.ch-row.mine.run-end .ch-bubble{ border-end-start-radius:18px; }
+/* "failed" meta on a failed own bubble read at 3.78:1 (off-white ·66 over
+   the #8f3a33 plate) — the one AA failure in the thread. Same derived tint,
+   opacity raised: ·90 composites to 5.64:1. State text must not whisper. */
+.ch-bubble.mine.failed .ch-meta{ color:rgba(242,240,240,.9); }
+/* The inline style on the word itself becomes a class (house rule). */
+.ch-meta-failed{ font-weight:var(--w-semibold); }
+/* §10.5 listed .ch-pinbar (a DIV) — the ring never fired. The two real
+   buttons take an inset ring that stays inside the bar. */
+.ch-pinbar-main:focus-visible, .ch-pinbar-x:focus-visible{
+  outline:var(--focus-ring); outline-offset:-2px; border-radius:var(--r-xs);
+}
+/* The unread rule deserves a hair more air than a plain day pill — its
+   chat.css 14px intent died to this file's uniform 13px. */
+.ch-day.ch-unread-rule{ margin-block:var(--sp-4) var(--sp-2); }
+/* RTL kept the pre-§15 3px sender gap (the guard's 0,1,1 beats 0,1,0). */
+[dir="rtl"] .ch-sender{ margin-block-end:4px; }
+/* Group sender names are user-authored text like everything else. */
+
+/* ---- reduced-motion: the locate cue must survive ----
+   chFlash is the ONLY signal after a quote/search jump; the global blanket
+   zeroes it and reduced-motion users were scrolled somewhere with no cue.
+   A static ring is motionless and unambiguous. */
+@media (prefers-reduced-motion: reduce){
+  .ch-bubble.flash{ box-shadow:0 0 0 2px var(--blue); }
+}
+
+/* ---- thread skeleton (the rail got one; the thread flashed a caption) ---- */
+.ch-skel-thread{ display:flex; flex-direction:column; gap:var(--sp-3); padding:var(--sp-4) var(--sp-2); max-width:900px; margin:0 auto; width:100%; }
+.ch-skel-row{ display:flex; }
+.ch-skel-row.mine{ justify-content:flex-end; }
+.ch-skel-bubble{
+  height:38px; border-radius:18px;
+  background:linear-gradient(90deg,var(--card-2) 25%,var(--line-soft,#e9e8e6) 37%,var(--card-2) 63%);
+  background-size:400% 100%;
+  animation:chShimmer 1.35s infinite;
+}
+.ch-skel-row:nth-child(1) .ch-skel-bubble{ width:46%; }
+.ch-skel-row:nth-child(2) .ch-skel-bubble{ width:34%; }
+.ch-skel-row:nth-child(3) .ch-skel-bubble{ width:52%; height:58px; }
+.ch-skel-row:nth-child(4) .ch-skel-bubble{ width:28%; }
+.ch-skel-row:nth-child(5) .ch-skel-bubble{ width:42%; }
+.ch-skel-row:nth-child(6) .ch-skel-bubble{ width:38%; }
+@media (prefers-reduced-motion: reduce){
+  .ch-skel-bubble{ animation:none; }
+}
+
+/* ---- drop-anywhere: the transcript is the biggest target ----
+   ChatPage arms a pane-level dropzone (a file dropped on the transcript used
+   to NAVIGATE THE BROWSER AWAY); this veil is its answer. pointer-events
+   none: the pane's own dragover keeps firing underneath. z 60: above the
+   scroller, under every menu (the ladder starts menus at 100). */
+.ch-pane-thread{ position:relative; }
+.ch-dropveil{
+  position:absolute; inset:var(--sp-2); z-index:60;
+  display:flex; align-items:center; justify-content:center; gap:var(--sp-2);
+  border:2px dashed var(--blue); border-radius:var(--r-lg);
+  background:rgba(231,239,248,.92);
+  color:var(--gold-deep); font-weight:var(--w-semibold); font-size:var(--fs-base);
+  pointer-events:none;
+}
+
+/* ---- touch-target insurance (visuals unchanged) ----
+   The chips/pills stay their size; their HIT AREA grows to ≥36px where a
+   finger is the pointer. A pseudo-element inside a button is clickable. */
+@media (pointer:coarse){
+  .ch-react, .ch-retry, .ch-pinbar-x, .ch-voice-rate{ position:relative; }
+  .ch-react::after, .ch-retry::after, .ch-pinbar-x::after, .ch-voice-rate::after{
+    content:""; position:absolute; inset:-7px;
+  }
+}
+
+/* ---- type roles where the size already matches a token ---- */
+.ch-sender{ font-size:var(--fs-meta); }
+.ch-input{ font-size:var(--fs-base); }
+.ch-ctx-label{ font-size:var(--fs-meta); }
+.ch-ctx-text{ font-size:var(--fs-caption); }
+
+/* ---- restatement drift the cascade audit caught ----
+   chat.css §10 compacts the ≤720 scroller to 12/8 vertical; this file's
+   unconditional §15 padding-block silently overrode it on phones. Restated
+   here per the file's own cascade rule. */
+@media (max-width:720px){
+  .ch-scroll{ padding-block:12px 8px; }
+}
+/* ≤460 narrowed the avatar column to 26px under a 30px avatar — the image
+   overflowed its flex basis and bent the run left edge the ghost spacer
+   exists to protect. The column returns to the avatar's true size. */
+@media (max-width:460px){
+  .ch-row-av{ width:30px; }
+}
+
+/* §19 continued — utilities the JSX pass introduced */
+.ch-menu-rove{ display:contents; }                 /* keyboard-roving wrapper — zero box */
+.ch-srmeta{ user-select:none; }                    /* sr-only provenance; drag-copies skip it like .ch-meta */
+.ch-bubble.protected .ch-text{ user-select:none; } /* protected content: the no-copy promise now covers selection */
+.ch-load-error{
+  display:flex; flex-direction:column; align-items:center; gap:var(--sp-2);
+  color:var(--danger);
 }

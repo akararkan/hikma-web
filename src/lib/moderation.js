@@ -36,8 +36,15 @@
 export const CONTENT_REJECTED = 'CONTENT_REJECTED'
 export const CONTENT_UNDER_REVIEW = 'CONTENT_UNDER_REVIEW'
 export const CONTENT_BLOCKED_BY_POLICY = 'CONTENT_BLOCKED_BY_POLICY'
+/* The IMAGE gate's refusal (400, nothing stored) — same recovery contract as a
+   text block: keep the draft, show the server's sentence, never retry (the same
+   bytes score the same). Folded into BLOCK_CODES so every composer that already
+   renders isBlocked() inline covers image uploads for free. The gate's OTHER
+   code, MEDIA_MODERATION_UNAVAILABLE (503, retryable), is deliberately NOT here
+   — it is transient, and api/uploadErrors.js is its home. */
+export const MEDIA_NSFW_BLOCKED = 'MEDIA_NSFW_BLOCKED'
 
-const BLOCK_CODES = new Set([CONTENT_REJECTED, CONTENT_BLOCKED_BY_POLICY])
+const BLOCK_CODES = new Set([CONTENT_REJECTED, CONTENT_BLOCKED_BY_POLICY, MEDIA_NSFW_BLOCKED])
 
 /* Fallbacks only. The backend always sends `message`; these exist so a bare or
    proxy-mangled body still says something true rather than "Request failed". */
@@ -225,6 +232,7 @@ export const ENTITY_LABEL = {
   STREAM_META: 'stream details',
   LIVE_CHAT: 'live chat message',
   CONTENT_ANNOTATION: 'content',
+  MEDIA_IMAGE: 'image',
 }
 
 /* ---- re-check scheduling ----------------------------------------------

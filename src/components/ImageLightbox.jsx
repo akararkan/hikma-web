@@ -22,7 +22,7 @@
    ========================================================= */
 import React from 'react'
 import { createPortal } from 'react-dom'
-import { Icon } from './ui.jsx'
+import { Icon, MediaImage } from './ui.jsx'
 
 export function ImageLightbox({ src, caption, onClose }) {
   const closeRef = React.useRef(null)
@@ -51,7 +51,7 @@ export function ImageLightbox({ src, caption, onClose }) {
         <Icon name="close"/>
       </button>
       {/* Stop the click on the photo itself: only the backdrop closes. */}
-      <img className="lb-img" src={src} alt={caption || ''} onClick={e => e.stopPropagation()}/>
+      <MediaImage className="lb-img" deadClassName="" src={src} alt={caption || ''} onClick={e => e.stopPropagation()}/>
       {caption && <div className="lb-count" dir="auto">{caption}</div>}
     </div>,
     document.body

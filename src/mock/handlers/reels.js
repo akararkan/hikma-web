@@ -521,6 +521,21 @@ export const routes = [
     },
   },
   {
+    /* The Following-tab badge: unwatched reels from followed accounts posted
+       in the last 7 days. Mirrors the backend's /reels/following/new-count —
+       ids ride along so the client can strike a reel the moment it is watched. */
+    m: 'GET', p: /^\/api\/v1\/posts\/reels\/following\/new-count$/,
+    fn: (db) => {
+      const mine = meId(db)
+      const seen = new Set(watched(db).map(w => String(w.reelId)))
+      const postIds = (db.reels || [])
+        .filter(r => String(r.authorId) !== String(mine) && (r.minsAgo || 0) < 7 * 24 * 60 && !seen.has(String(r.id)))
+        .sort((a, b) => (a.minsAgo || 0) - (b.minsAgo || 0))
+        .map(r => r.id)
+      return { count: postIds.length, since: at(7 * 24 * 60), postIds }
+    },
+  },
+  {
     m: 'GET', p: /^\/api\/v1\/posts\/reels\/following$/,
     fn: (db, { query }) => {
       const mine = meId(db)

@@ -32,8 +32,8 @@ const NAV = [
   { to:'/research',      icon:'research',  label:'Research' },
   { to:'/notifications', icon:'bell',      label:'Notifications' },
   { to:'/chat',          icon:'chat',      label:'Messages' },
-  { to:'/channels',      icon:'broadcast', label:'Channels' },
-  { to:'/live',          icon:'megaphone', label:'Live' },
+  { to:'/channels',      icon:'megaphone', label:'Channels' },
+  { to:'/live',          icon:'broadcast', label:'Live' },
   { to:'/profile',       icon:'user',      label:'Profile' },
   { to:'/settings',      icon:'settings',  label:'Settings' },
 ]
@@ -63,11 +63,13 @@ async function deliverInApp(n) {
 
   const inAppOff = !bypass && type && prefs?.matrix?.[type]?.IN_APP === false
   const quiet = !bypass && !!prefs?.dnd && inQuietHours(prefs.dnd)
-  if (!inAppOff && !quiet) playChime('notification')
+  // Same voice mapping as the mobile app's channels: a followed account going
+  // live gets its own sound; everything else is the inbox bell.
+  if (!inAppOff && !quiet) playChime(/STREAM|LIVE/.test(type || '') ? 'live' : 'notification')
 
   if (await shouldDeliver(type)) {
     notify({
-      title: n.title || 'IKA',
+      title: n.title || 'Hikmah Web',
       body: n.body || undefined,
       tag: n.id ? String(n.id) : undefined,
       deepLink: n.deepLink || '/notifications',
@@ -225,8 +227,8 @@ export function Layout() {
           <Icon name="chevleft"/>
         </button>
         <div className="brand" onClick={() => navigate('/')} style={{ cursor:'pointer' }}>
-          <div className="mark"><BrandMark/></div>
-          <div className="word">IKA<b> ·</b> Archive</div>
+          {/* "ℏikmah Web" — the glyph IS the capital letter, mobile-style. */}
+          <div className="word"><BrandMark/>ikmah Web</div>
         </div>
 
         {/* The field owns its own state and its own network life-cycle — the
@@ -263,8 +265,7 @@ export function Layout() {
       <aside id="app-sidebar" className={'sidebar' + (navOpen ? ' open' : '')}>
         <div className="sidebar-head">
           <div className="brand">
-            <div className="mark"><BrandMark/></div>
-            <div><div className="word">IKA<b>.</b></div><small>Islamic Knowledge Archive</small></div>
+            <div><div className="word"><BrandMark/>ikmah Web<b>.</b></div></div>
           </div>
           <button className="icon-btn" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close"/></button>
         </div>
@@ -302,7 +303,13 @@ export function Layout() {
       </aside>
 
       <main style={{ minWidth:0 }}>
-        {/* lazy page chunks resolve here → the shell stays, only content shows the loader */}
+        {/* lazy page chunks resolve here → the shell stays, only content shows
+            the loader. NO wrapper element around the Outlet: several pages
+            render position:fixed stages (.reels-view, story viewer) that size
+            against the viewport, and any wrapper carrying a transform/filter
+            animation becomes their containing block and collapses them to 0px.
+            The section fade lives in CSS instead (@starting-style opacity on
+            main's children — opacity never creates a containing block). */}
         <React.Suspense fallback={<div className="main center"><div className="col-main"><Loader label="Loading…"/></div></div>}>
           <Outlet/>
         </React.Suspense>

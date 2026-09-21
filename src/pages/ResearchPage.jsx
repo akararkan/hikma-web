@@ -275,8 +275,7 @@ export function ResearchPage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <span className="phead-kicker">Islamic Knowledge Archive</span>
-            <h1>Scholarly <em>Research</em> <span className="phead-ar" lang="ar" dir="rtl">البحوث</span></h1>
+            <h1>Scholarly <em>Research</em></h1>
             <p className="sub">Peer-reviewed publications with minted IRC IDs, contributors, sources, and tracked citations.</p>
           </div>
           {canPublish && (

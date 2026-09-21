@@ -715,7 +715,11 @@ a.src-row:hover .src-action{color:var(--emerald);border-color:rgba(31,78,126,.32
 .rv-nav button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
 .rv-nav button:hover{background:rgba(255,255,255,.24)}
 .rv-nav button:disabled{opacity:.3}
-@media(max-width:760px){.rv-nav{display:none}}
+/* Reels drop the chevrons early (wheel/keys/swipe carry it); STORIES keep
+   theirs until 720px, where styles-responsive.css turns them into invisible
+   left/right tap halves — scoping this hide to non-story closes the 721–760px
+   band where stories used to have no navigation at all. */
+@media(max-width:760px){.reels-view:not(.is-story) .rv-nav{display:none}}
 
 /* embedded original inside a repost card */
 /* The repost quote-card's media: the ORIGINAL's real image / video poster,
@@ -759,6 +763,12 @@ a.src-row:hover .src-action{color:var(--emerald);border-color:rgba(31,78,126,.32
 .lb-prev{left:18px}.lb-next{right:18px}
 .lb-nav:hover,.lb-close:hover{background:rgba(255,255,255,.26)}
 .lb-count{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#fff;font-size:13px;background:rgba(0,0,0,.5);padding:4px 12px;border-radius:999px}
+/* zoom & pan (PostCard Lightbox) — transform is inline (translate+scale);
+   these rules only manage feel: soft settle when not dragging, grab cursors,
+   and touch-action off while zoomed so pans aren't stolen by page scroll. */
+.lb-img{cursor:zoom-in;transition:transform .18s ease;will-change:transform}
+.lb-img.is-zoomed{cursor:grab;touch-action:none}
+.lb-img.is-dragging{cursor:grabbing;transition:none}
 
 /* watched-reels history grid */
 .watched-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:6px}

@@ -986,6 +986,11 @@ export const chat = {
     // { title?, description?, avatarKey?, settings? } — null fields are left unchanged.
     async update(id, body)   { return convoFrom(await http.patch(`/api/v1/conversations/${id}`, body)) },
     remove(id)               { return http.del(`/api/v1/conversations/${id}`) },                           // 204
+    /** Per-user "clear chat": floors all MY future reads at the current last
+     *  message, so the thread empties on my side but the row STAYS in the
+     *  inbox (unlike `remove`, which also hides it until someone writes
+     *  again). The other side sees nothing. Idempotent; 200. */
+    clear(id)                { return http.post(`/api/v1/conversations/${id}/clear`, {}) },
     read(id, lastReadMessageId) { return http.post(`/api/v1/conversations/${id}/read`, { lastReadMessageId }) },
     /** Flag the thread unread in MY inbox until I next open it. Purely
      *  personal: no receipt, nothing broadcast, cleared by the next …/read. */
@@ -1047,7 +1052,7 @@ export const chat = {
      *  learns the parts a receiver first paints a 0:00 clock and the
      *  synthetic id-seeded waveform; the moment the backend stores them,
      *  every receiver gets the real length and the real shape for free. */
-    async sendFiles(convId, { clientNonce, body, files = [], replyToId, durationMs, waveform } = {}) {
+    async sendFiles(convId, { clientNonce, body, files = [], replyToId, durationMs, waveform, onProgress, signal } = {}) {
       const fd = new FormData()
       fd.append('clientNonce', clientNonce)
       if (body) fd.append('body', body)
@@ -1055,7 +1060,9 @@ export const chat = {
       if (durationMs != null) fd.append('durationMs', String(Math.round(durationMs)))
       if (waveform) fd.append('waveform', waveform)
       for (const f of files) fd.append('files', f)          // repeatable part name
-      return msgFrom(await http.upload(`/api/v1/conversations/${convId}/messages/upload`, fd))
+      /* uploadX = XHR under the hood: same funnel guarantees as http.upload,
+         plus real byte-level progress and cancellation for the composer bar. */
+      return msgFrom(await http.uploadX(`/api/v1/conversations/${convId}/messages/upload`, fd, { onProgress, signal }))
     },
     async get(messageId)          { return msgFrom(await http.get(`/api/v1/messages/${messageId}`)) },   // full reaction detail
     async edit(messageId, body)   { return msgFrom(await http.patch(`/api/v1/messages/${messageId}`, { body })) },

@@ -22,8 +22,8 @@ import { Icon, Avatar, Verify } from '../ui.jsx'
 import { EmptyState } from '../states.jsx'
 import { uiConfirm } from '../Dialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
-import { Popover } from './Popover.jsx'
-import { deleteIntentOf } from './conversationActions.js'
+import { Popover, useMenuRoving } from './Popover.jsx'
+import { clearIntentOf, deleteIntentOf } from './conversationActions.js'
 import { typingSentence, dominantActivity, activityIcon } from './activity.js'
 
 /** ISO → "14:07" today, "Yesterday", "Mon", or "12 Mar". */
@@ -45,7 +45,10 @@ function stampOf(iso) {
 
 function SkeletonRows() {
   return (
-    <>
+    /* role=status + the sr-only line: without them the loading rail was a
+       silent empty region to a screen reader — six bare divs say nothing. */
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Loading conversations…</span>
       {[0, 1, 2, 3, 4, 5].map(i => (
         <div className="cv-skel" key={i}>
           <div className="cv-skel-av"/>
@@ -55,13 +58,13 @@ function SkeletonRows() {
           </div>
         </div>
       ))}
-    </>
+    </div>
   )
 }
 
-function ConversationRow({ convo, active, typers, onOpen }) {
+function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
   const {
-    presenceOf, setPinned, setMuted, setArchived, deleteConvo, markUnread,
+    presenceOf, setPinned, setMuted, setArchived, deleteConvo, clearConvo, markUnread,
     enrichAuthor, userOf, watchUsers,
   } = useChat()
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -70,6 +73,10 @@ function ConversationRow({ convo, active, typers, onOpen }) {
   // Dismissal lives in <Popover>: the menu is portalled out of `.chat-list`
   // (overflow-y:auto), so a contains() test against this row would misread
   // every in-menu click as an outside click.
+
+  /* Roving focus for the row menu — the shared half of the ARIA menu pattern
+     (this hook now also drives both bubble menus; one mechanism everywhere). */
+  const { idx: menuIdx, setIdx: setMenuIdx, refs: itemRefs, onKeyDown: onMenuKeys } = useMenuRoving(menuOpen)
 
   // `peer` from the wire has no avatar — merge the directory card over it.
   const peer = convo.isGroup ? null : enrichAuthor(convo.peer, convo.peer?.id)
@@ -98,6 +105,7 @@ function ConversationRow({ convo, active, typers, onOpen }) {
     || (convo.lastMessageId ? 'Message' : 'No messages yet')
 
   const deleteIntent = deleteIntentOf(convo)
+  const clearIntent = clearIntentOf(convo)
   const items = [
     /* "Mark as unread" is deliberately hidden while there ARE unread messages:
        the flag only exists to raise a dot on a thread you have already read,
@@ -120,6 +128,26 @@ function ConversationRow({ convo, active, typers, onOpen }) {
     convo.archived
       ? { key: 'unarchive', label: 'Unarchive', icon: 'unarchive', run: () => setArchived(convo.id, false) }
       : { key: 'archive', label: 'Archive', icon: 'archive', run: () => setArchived(convo.id, true) },
+    /* Clear before delete — the less destructive verb first. The context wipes
+       the rail row, the badge and any open thread (synthetic CLEARED frame),
+       and rolls all of it back itself if the write fails. */
+    ...(clearIntent.allowed
+      ? [{
+          key: 'clear',
+          label: clearIntent.label,
+          icon: 'eraser',
+          danger: true,
+          run: async () => {
+            const ok = await uiConfirm({
+              title: clearIntent.title,
+              message: clearIntent.message,
+              danger: true,
+              confirmLabel: clearIntent.confirmLabel,
+            })
+            if (ok) clearConvo(convo.id)
+          },
+        }]
+      : []),
     /* NOT "Hide group": for a group OWNER this endpoint deletes the group for
        every member. The label and the confirmation both come from the shared
        intent so no surface can quietly under-sell it. */
@@ -135,7 +163,12 @@ function ConversationRow({ convo, active, typers, onOpen }) {
           danger: true,
           confirmLabel: deleteIntent.confirmLabel,
         })
-        if (ok) deleteConvo(convo.id)
+        if (!ok) return
+        deleteConvo(convo.id)     // optimistic; the context rolls back + toasts on failure
+        /* Deleting the row someone is READING leaves ChatPage rendering a dead
+           transcript from its stale hydration DTO — tell the page so it can
+           walk back to the rail. Fired optimistically, with the remove. */
+        onDeleted?.(convo.id)
       },
     },
   ]
@@ -154,6 +187,22 @@ function ConversationRow({ convo, active, typers, onOpen }) {
         onClick={() => onOpen(convo.id)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(convo.id) }
+          /* Arrow roving between rows. Every row AND its ⋯ button are tab
+             stops (the button stays tabbable on purpose — chat.css keeps it
+             opacity-hidden, not display:none), so a 50-conversation rail was
+             ~100 Tab presses end to end. Arrows walk rows directly; Tab
+             still reaches the per-row menu. */
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+            const list = e.currentTarget.closest('.chat-list')
+            if (!list) return
+            e.preventDefault()
+            const rows = [...list.querySelectorAll('.cv-row')]
+            const i = rows.indexOf(e.currentTarget)
+            const next = e.key === 'ArrowDown' ? Math.min(i + 1, rows.length - 1)
+              : e.key === 'ArrowUp' ? Math.max(i - 1, 0)
+              : e.key === 'Home' ? 0 : rows.length - 1
+            rows[next]?.focus()
+          }
         }}
         aria-current={active ? 'true' : undefined}
       >
@@ -172,7 +221,17 @@ function ConversationRow({ convo, active, typers, onOpen }) {
               color={peer?.avc}
             />
           )}
-          {!convo.isGroup && <span className={'cv-dot' + (online ? ' on' : '')} aria-hidden="true"/>}
+          {/* Presence renders only WHEN online — the thread header always
+              worked this way, but the rail drew a grey dot on every offline
+              DM too: a mark that meant nothing and diluted the green. The
+              sr-only twin gives the signal to screen readers, which the
+              aria-hidden dot never did. */}
+          {!convo.isGroup && online && (
+            <>
+              <span className="cv-dot on" aria-hidden="true"/>
+              <span className="sr-only">Online</span>
+            </>
+          )}
           {/* Type seal: a channel and a group are different rooms with
               different rules, and the rail should say so at a glance. It
               rides the corner the presence dot uses on a DM row — a slot
@@ -244,35 +303,53 @@ function ConversationRow({ convo, active, typers, onOpen }) {
       <Popover
         anchorRef={menuBtnRef}
         open={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        /* Focus returns to the trigger on ANY close (Escape, outside click,
+           item run) — the portalled menu's items unmount, and without this
+           the keyboard position simply evaporated. */
+        onClose={() => { setMenuOpen(false); menuBtnRef.current?.focus() }}
         className="ch-hd-menu cv-menu"
         ariaLabel="Conversation actions"
         align="end"
       >
-        {items.map(it => (
+        <div role="none" className="ch-menu-rove" onKeyDown={onMenuKeys}>
+        {items.map((it, i) => (
           <button
             key={it.key}
             type="button"
             role="menuitem"
+            tabIndex={i === menuIdx ? 0 : -1}
+            ref={(el) => { itemRefs.current[i] = el }}
             className={'ch-menu-item' + (it.danger ? ' danger' : '')}
-            onClick={(e) => { e.stopPropagation(); setMenuOpen(false); it.run() }}
+            onClick={(e) => { e.stopPropagation(); setMenuOpen(false); menuBtnRef.current?.focus(); it.run() }}
+            onMouseEnter={() => setMenuIdx(i)}
           >
             <Icon name={it.icon} className="sm"/>
             <span>{it.label}</span>
           </button>
         ))}
+        </div>
       </Popover>
     </div>
   )
 }
 
 export function ConversationList({
-  conversations, loading, activeId, query, onOpen, emptyHint,
+  conversations, loading, activeId, query, onOpen, onDeleted, emptyHint, emptyAction,
   hasMore, loadingMore, onLoadMore,
 }) {
   const { typingIn, watchPresence, watchUsers } = useChat()
   const sentinelRef = React.useRef(null)
   const scrollRef = React.useRef(null)
+
+  /* Relative stamps go stale in a rail left open: "14:07" should read
+     "Yesterday" after midnight, and "Yesterday" quietly becomes a lie a day
+     later. stampOf runs at render only, so tick once a minute — cheap
+     against a list this size, honest forever. */
+  const [, bumpClock] = React.useReducer(x => x + 1, 0)
+  React.useEffect(() => {
+    const iv = setInterval(bumpClock, 60000)
+    return () => clearInterval(iv)
+  }, [])
 
   /* Page the rail as it scrolls. Without this the inbox was permanently
      capped at the first page and older conversations were unreachable.
@@ -316,6 +393,7 @@ export function ConversationList({
     return (
       <div className="chat-list">
         <EmptyState
+          action={query ? null : emptyAction}
           icon="chat"
           title={query ? 'No matches' : 'No conversations yet'}
           sub={query ? 'Try a different name or word.' : (emptyHint || 'Start a chat to see it here.')}
@@ -331,6 +409,7 @@ export function ConversationList({
       active={c.id === activeId}
       typers={typingIn(c.id)}
       onOpen={onOpen}
+      onDeleted={onDeleted}
     />
   )
 

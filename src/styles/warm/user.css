@@ -228,15 +228,6 @@ a.pa-fact:hover{color:var(--navy)}
 .pa-ic{background:var(--card-2);color:var(--muted);transition:background .15s ease,color .15s ease}
 .pa-list li a:hover .pa-ic{background:var(--blue-wash);color:var(--blue)}
 
-/* ================= FOLLOWERS / FOLLOWING MODAL ================= */
-.follow-list .dlg-ic{background:var(--blue-wash);color:var(--blue)}
-.fl-body{padding-top:8px}
-.fl-row{padding:10px 6px;border-radius:10px;transition:background .14s ease}
-.fl-row:hover{background:var(--card-2)}
-.fl-who{text-align:start}
-.fl-id b{color:var(--ink)}
-.fl-who:hover b{color:var(--navy)}
-.fl-row .btn{border-radius:999px}
 
 /* ===================== SETTINGS ===================== */
 .settings-shell .card{border-radius:var(--r-lg)}
@@ -493,6 +484,125 @@ a.pa-fact:hover{color:var(--navy)}
   .prof-actions .btn{padding:0 14px}
   .settings-shell .card-pad{padding:18px 16px}
 }
+
+/* ================= FOLLOWERS / FOLLOWING — PEOPLE MANAGER (.fp-*) =================
+   FollowListModal.jsx. The shell is the shared .dlg (styles-richtext.css base,
+   core.css skin, ≤600px bottom sheet from styles-responsive.css §10.2); every
+   piece inside it lives here. Tokens only — the palette is frozen. Logical
+   properties throughout so an RTL shell mirrors it. */
+.dlg.follow-list{max-width:500px;width:min(500px,calc(100vw - 32px))}
+
+.fp-head{flex:none;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3);border-bottom:1px solid var(--line-soft)}
+.fp-head-row{display:flex;align-items:center;gap:var(--sp-3)}
+.fp-head-row h3{flex:1;margin:0;font-family:var(--serif);font-size:var(--fs-display);font-weight:var(--w-semibold);color:var(--navy);letter-spacing:-.2px;line-height:var(--lh-snug)}
+.dlg.follow-list .dlg-x{width:34px;height:34px}
+
+/* pill tabs with live counts */
+.fp-tabs{display:inline-flex;gap:var(--sp-1);padding:3px;background:var(--card-2);border-radius:999px;align-self:flex-start}
+.fp-tab{display:inline-flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink-soft);font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease)}
+.fp-tab:hover{color:var(--ink)}
+.fp-tab.on{background:var(--card);color:var(--navy);box-shadow:0 1px 2px rgba(0,33,71,.14)}
+.fp-tab:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
+.fp-n{font-size:var(--fs-micro);font-weight:var(--w-bold);font-variant-numeric:tabular-nums;line-height:1;padding:4px 7px;border-radius:999px;background:var(--blue-wash);color:var(--navy)}
+.fp-tab:not(.on) .fp-n{background:transparent;color:var(--muted);padding-inline:0}
+
+/* search — filters what is loaded */
+.fp-search{display:flex;align-items:center;gap:var(--sp-2);height:40px;padding:0 var(--sp-3);border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);transition:border-color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease),color var(--t-base) var(--ease)}
+.fp-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash);color:var(--navy)}
+.fp-search .ico{flex:none}
+.fp-search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:var(--fs-body);color:var(--ink);outline:0;padding:0}
+.fp-search input::placeholder{color:var(--muted)}
+.fp-search input::-webkit-search-cancel-button,.fp-search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.fp-search-x{width:24px;height:24px;flex:none;border-radius:50%;border:0;background:var(--card-2);color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease)}
+.fp-search-x:hover{background:var(--line-soft);color:var(--ink)}
+
+/* the list */
+.fp-body{padding:var(--sp-2) var(--sp-2) var(--sp-3);max-height:min(66vh,600px);scroll-behavior:auto}
+.fp-list{display:flex;flex-direction:column;gap:2px}
+.fp-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2);border-radius:var(--r-sm);transition:background var(--t-base) var(--ease)}
+.fp-row:hover,.fp-row.is-open{background:var(--card-2)}
+.fp-who{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-3);padding:0;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer;border-radius:var(--r-sm);color:inherit}
+.fp-who:focus-visible{outline:var(--focus-ring);outline-offset:3px}
+.fp-who .avatar{flex:none;box-shadow:0 0 0 1px var(--line-soft)}
+.fp-id{min-width:0;display:flex;flex-direction:column;gap:3px}
+.fp-name{display:flex;align-items:center;gap:6px;min-width:0}
+.fp-name b{min-width:0;font-size:var(--fs-base);font-weight:var(--w-demi);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
+.fp-who:hover .fp-name b{color:var(--navy);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.fp-sub{font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
+.fp-handle{color:var(--ink-soft)}
+
+/* actions: one pill + the "…" */
+.fp-act{flex:none;display:flex;align-items:center;gap:var(--sp-1)}
+.fp-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid transparent;font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;white-space:nowrap;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),border-color var(--t-base) var(--ease),transform var(--t-fast) var(--ease)}
+.fp-btn:active{transform:scale(.97)}
+.fp-btn.is-primary{background:var(--rubric);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px rgba(0,33,71,.45)}
+.fp-btn.is-primary:hover{background:var(--emerald-deep)}
+.fp-btn.is-following{background:var(--card);color:var(--navy);border-color:var(--line)}
+.fp-btn.is-following:hover{background:var(--blue-wash);border-color:var(--blue)}
+.fp-btn.is-following .ico{color:var(--blue)}
+.fp-btn.is-pending{opacity:.55;box-shadow:none}
+.fp-btn:disabled{cursor:default}
+.fp-btn:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
+.fp-more{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),border-color var(--t-base) var(--ease)}
+.fp-more:hover,.fp-more[aria-expanded="true"]{background:var(--card);border-color:var(--line);color:var(--navy)}
+.fp-more:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
+.fp-you{font-size:var(--fs-caps);font-weight:var(--w-bold);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted);padding:7px 11px;border:1px dashed var(--line);border-radius:999px}
+
+/* the "…" menu — portalled to <body>, so it must clear the dialog (z 200) */
+.ch-pop.fp-menu{z-index:210;min-width:240px;max-width:300px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);animation:chPop var(--t-base) var(--ease)}
+.fp-menu-head{display:flex;align-items:center;gap:10px;padding:6px 8px 9px;margin-bottom:4px;border-bottom:1px solid var(--line-soft)}
+.fp-menu-head > span{display:flex;flex-direction:column;min-width:0}
+.fp-menu-head b{font-size:var(--fs-ui);font-weight:var(--w-demi);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-menu-head small{font-size:var(--fs-meta);color:var(--muted)}
+.fp-mi{padding:8px 10px}
+.fp-mi-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fp-mi-t small{font-size:var(--fs-meta);font-weight:var(--w-regular);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* loading rows */
+.fp-skel{display:flex;flex-direction:column;gap:2px;padding:var(--sp-1) 0}
+.fp-skel-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2);opacity:0;animation:fpIn var(--t-enter) var(--ease) forwards;animation-delay:calc(var(--i) * 40ms)}
+.fp-skel-av,.fp-skel-l i,.fp-skel-b{background:linear-gradient(100deg,var(--card-2) 35%,var(--line-soft) 50%,var(--card-2) 65%);background-size:220% 100%;animation:wc-shimmer 1.5s ease-in-out infinite}
+.fp-skel-av{width:52px;height:52px;border-radius:50%;flex:none}
+.fp-skel-l{flex:1;display:flex;flex-direction:column;gap:8px}
+.fp-skel-l i{display:block;height:12px;border-radius:6px;width:46%}
+.fp-skel-l i + i{width:30%;height:10px}
+.fp-skel-b{width:92px;height:34px;border-radius:999px;flex:none}
+@keyframes fpIn{to{opacity:1}}
+
+/* foot: paging */
+.fp-foot{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-3) 0 var(--sp-1)}
+.fp-hint{margin:0;font-size:var(--fs-caption);color:var(--muted)}
+.fp-sentinel{display:block;width:1px;height:1px}
+.fp-load{height:36px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--navy);font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;transition:background var(--t-base) var(--ease),border-color var(--t-base) var(--ease)}
+.fp-load:hover{background:var(--blue-wash);border-color:var(--blue)}
+.fp-load:disabled{opacity:.6;cursor:default}
+.fp-body .t-empty{padding:36px 20px}
+
+/* dark: the primary pill follows theme.css's dark .btn-primary */
+:root[data-theme="dark"] .fp-btn.is-primary{background:var(--emerald);box-shadow:none}
+:root[data-theme="dark"] .fp-btn.is-primary:hover{background:var(--emerald-deep)}
+:root[data-theme="dark"] .fp-tab.on{box-shadow:none}
+
+@media(max-width:600px){
+  .dlg.follow-list{width:100%}
+  .fp-head{padding:var(--sp-3) var(--sp-4)}
+  .fp-body{max-height:none;padding-bottom:calc(var(--sp-3) + var(--safe-b))}   /* the sheet's own 92dvh cap rules */
+  .fp-row{padding:var(--sp-2) var(--sp-1)}
+  .fp-btn{padding:0 12px}
+}
+@media(max-width:480px){
+  .fp-btn .ico{display:none}                               /* the word is the button; the name column keeps the room */
+  .fp-btn{padding:0 12px;height:34px}
+  .fp-act{gap:0}
+}
+@media(max-width:360px){
+  .fp-btn span{display:none}
+  .fp-btn .ico{display:block}
+  .fp-btn{width:36px;padding:0;justify-content:center}
+}
 @media(hover:none){
-  .fl-row:hover{background:transparent}                    /* no sticky hover wash on touch */
+  .fp-row:hover{background:transparent}                    /* no sticky hover wash on touch */
+}
+@media(prefers-reduced-motion:reduce){
+  .ch-pop.fp-menu,.fp-skel-row,.fp-skel-av,.fp-skel-l i,.fp-skel-b{animation:none;opacity:1}
 }

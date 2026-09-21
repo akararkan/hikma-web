@@ -21,7 +21,10 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
 import { normalizeTags } from '../api/tags.js'
 import { isHeld, isModerationError, moderationText } from '../lib/moderation.js'
+import { MEDIA_MODERATION_UNAVAILABLE } from '../api/uploadErrors.js'
 import { useCooldown } from '../hooks/useCooldown.js'
+import { validateFiles } from '../lib/fileMeta.js'
+import FileChip from './FileChip.jsx'
 
 const TABS = [
   { key:'TEXT',       icon:'compose', label:'Post' },
@@ -49,6 +52,10 @@ const PLACEHOLDER = {
 const ACCEPT = { EMBEDDED:'image/*,video/*', REEL:'video/*,image/*', STORY:'image/*,video/*' }
 const STILL_SECS = 30
 
+/* Draft autosave (see the effect pair in the component). */
+const DRAFT_KEY = 'ika:composeDraft'
+const DRAFT_TTL = 48 * 3600 * 1000     // stale drafts die after two days
+
 
 // view visibility ('FOLLOWERS') → backend PostVisibility enum (for edit prefill)
 const VIS_TO_ENUM = { PUBLIC:'PUBLIC', FOLLOWERS:'FOLLOWERS_ONLY', FOLLOWERS_ONLY:'FOLLOWERS_ONLY', ONLY_ME:'ONLY_ME', CLOSE_FRIENDS:'CLOSE_FRIENDS' }
@@ -68,6 +75,11 @@ function composeError(e) {
      as <ModerationAlert/> inside the modal — but this helper is the file's one
      error-to-copy funnel and must not be the thing that mistranslates it. */
   if (isModerationError(e)) return moderationText(e)
+  /* The image gate's scorer-down 503 (FAIL_CLOSED only). Transient, unlike the
+     MEDIA_NSFW_BLOCKED refusal that isModerationError now owns: the right ask
+     is "try again in a moment" with the files kept staged — which the generic
+     error path already does. Server copy wins; this is the offline fallback. */
+  if (code === MEDIA_MODERATION_UNAVAILABLE) return e?.message || 'Image screening is temporarily unavailable — please try again in a moment.'
   if (code === 'upload_failed')      return 'Media upload failed — nothing was published. Please try again.'        // §6.2 (502)
   if (code === 'post_create_failed') return 'Media uploaded but the post failed and was rolled back. Try again.'    // §6.2 (500)
   if (status === 401)                                      return 'Please sign in to publish.'                       // bare body (§2)
@@ -140,7 +152,49 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
      as a band under the header, beside the Publish button that produced it. */
   const [modErr, setModErr] = React.useState(null)
 
+  /* ---- draft autosave --------------------------------------------------
+     The TEXT side of the draft survives a refresh/accidental close via
+     localStorage: body, question title/tags/keywords and the visibility
+     choice, saved debounced and cleared on a successful publish. Files,
+     recordings and story designs are deliberately NOT persisted — a File
+     can't round-trip through storage, and pretending it did would restore a
+     post missing its media. Edit mode never touches drafts: its source of
+     truth is the post being edited. Restore only fires when the modal opens
+     on the same tab the draft was written in, and only into pristine fields. */
+  const draftBooted = React.useRef(false)
+  React.useEffect(() => {
+    if (isEdit || draftBooted.current) return
+    draftBooted.current = true
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
+      if (!d || d.v !== 1 || d.tab !== tab) return
+      if (Date.now() - (d.at || 0) > DRAFT_TTL) { localStorage.removeItem(DRAFT_KEY); return }
+      if (text || title) return
+      if (typeof d.text === 'string' && d.text) setText(d.text)
+      if (typeof d.title === 'string' && d.title) setTitle(d.title)
+      if (VIS.some(v => v.key === d.vis)) setVis(d.vis)
+      if (Array.isArray(d.qTags) && d.qTags.length) setQTags(d.qTags)
+      if (typeof d.qKeywords === 'string' && d.qKeywords) setQKeywords(d.qKeywords)
+      if (d.text || d.title) showToast('Draft restored')
+    } catch { /* unreadable draft — start clean */ }
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (isEdit) return
+    const t = setTimeout(() => {
+      try {
+        if (!(text.trim() || title.trim() || qTags.length || qKeywords.trim())) {
+          localStorage.removeItem(DRAFT_KEY); return
+        }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, at: Date.now(), tab, text, title, vis, qTags, qKeywords }))
+      } catch { /* quota / private mode — drafts are best-effort */ }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [isEdit, tab, text, title, vis, qTags, qKeywords])
+
   const fileRef = React.useRef(null)
+  const docRef = React.useRef(null)          // "Document/File" picker — any type
+  const [upProg, setUpProg] = React.useState(null)   // multipart create progress (0..1)
+  const upAbortRef = React.useRef(null)
   /* The preview tile stays the composer's audible copy of the clip — hover
      previews silently, a tap plays it out loud at the authored level. The full
      mixing surface is the "Mix your audio" sheet, which owns its own preview. */
@@ -159,6 +213,8 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
   const previews = React.useMemo(
     () => files.map(f => ({
       name: f.name,
+      size: f.size,
+      mime: f.type,
       isImage: f.type.startsWith('image'),
       isVideo: f.type.startsWith('video'),
       isAudio: f.type.startsWith('audio'),
@@ -172,7 +228,16 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
   const stillReel = tab === 'REEL' && !!files[0] && files[0].type.startsWith('image')
 
   const pickFiles = () => fileRef.current?.click()
-  const addFiles = (picked) => { if (picked.length) setFiles(prev => (tab === 'REEL' ? picked.slice(0, 1) : [...prev, ...picked])) }
+  const pickDocs = () => docRef.current?.click()
+  const addFiles = (picked) => {
+    if (!picked.length) return
+    /* Fail fast (size caps, blocked types) before staging — the server
+       re-checks everything authoritatively. */
+    const { ok, errors } = validateFiles(picked, tab === 'STORY' ? 'story' : 'post')
+    errors.forEach(({ file, reason }) => showToast(`${file.name}: ${reason}`))
+    if (!ok.length) return
+    setFiles(prev => (tab === 'REEL' ? ok.slice(0, 1) : [...prev, ...ok]))
+  }
   const onPicked = (e) => { addFiles(Array.from(e.target.files || [])); e.target.value = '' }
   // real drag & drop onto the drop zones (previously click-only)
   const [dragOver, setDragOver] = React.useState(false)
@@ -290,6 +355,7 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
           pollTarget.current = null
           showToast('Poll added to your story')
           window.dispatchEvent(new CustomEvent('ika:story-created'))
+          try { localStorage.removeItem(DRAFT_KEY) } catch { /* best-effort */ }
           onClose()
           return
         }
@@ -392,7 +458,21 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
         if (tab === 'REEL' && voiceover) fd.append('files', voiceover)
         const ovFile = tab === 'REEL' && overlay ? overlayFile(overlay) : null
         if (ovFile) fd.append('files', ovFile)
-        const created = await api.posts.createMultipart(fd)
+        const controller = new AbortController()
+        upAbortRef.current = controller
+        setUpProg(0)
+        let created
+        try {
+          created = await api.posts.createMultipart(fd, {
+            onProgress: setUpProg, signal: controller.signal,
+          })
+        } catch (e) {
+          /* Deliberate cancel: keep the draft + files staged, no error UI. */
+          if (e?.name === 'AbortError') return
+          throw e
+        } finally {
+          setUpProg(null); upAbortRef.current = null
+        }
         /* A dropped overlay part is invisible otherwise — the create still
            answers 200 and the author would only find out by opening the reel. */
         if (ovFile && !created?.overlayUrl) showToast('Your reel is up, but the text and stickers could not be attached', 'warn')
@@ -409,6 +489,7 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
         })
         onPublished?.(created); announce(created)
       }
+      try { localStorage.removeItem(DRAFT_KEY) } catch { /* best-effort */ }
       onClose()
     } catch (e) {
       /* Moderation is not a failed request: nothing here is retriable by
@@ -527,6 +608,20 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
           </div>
         )}
 
+        {upProg != null && (
+          <div className="cm-upload-progress">
+            <span className="fchip-prog" role="progressbar"
+                  aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(upProg * 100)}>
+              <span className="fchip-prog-fill" style={{ width: `${Math.round(upProg * 100)}%` }}/>
+            </span>
+            <span className="ch-tray-pct">{Math.round(upProg * 100)}%</span>
+            <button type="button" className="fchip-x" onClick={() => upAbortRef.current?.abort()}
+                    aria-label="Cancel upload" title="Cancel upload">
+              <Icon name="close" className="sm"/>
+            </button>
+          </div>
+        )}
+
         <div className="mbody">
           <div className="cm-author">
             <Avatar initials={me.initials} color={me.avc} size={44} src={me.profileImage}/>
@@ -550,9 +645,12 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
             </div>
           )}
 
-          {/* hidden file input shared by drop zone + attach buttons */}
+          {/* hidden file inputs shared by drop zone + attach buttons: the
+              Photo/Video picker (typed accept) and — WhatsApp/Telegram style —
+              a separate Document/File picker with NO accept filter at all. */}
           {!isEdit && <input ref={fileRef} type="file" hidden accept={ACCEPT[tab] || (tab === 'VOICE_POST' ? 'audio/*' : '*/*')}
             multiple={tab === 'EMBEDDED' || tab === 'STORY'} onChange={onPicked}/>}
+          {!isEdit && <input ref={docRef} type="file" hidden multiple onChange={onPicked}/>}
 
           {/* selected media — live preview gallery (real video frames, playable) */}
           {!isEdit && !!files.length && (
@@ -591,11 +689,13 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
                       </div>
                     </div>
                   )}
-                  {!p.isImage && !p.isVideo && !p.isAudio && <span className="cm-prev-ic"><Icon name="music" className="lg"/></span>}
+                  {!p.isImage && !p.isVideo && !p.isAudio && (
+                    <FileChip name={p.name} size={p.size} mime={p.mime} className="cm-prev-file"/>
+                  )}
                   {p.isVideo && <span className="cm-prev-badge"><Icon name="video" className="xs"/>hover to play</span>}
                   {i === 0 && tab === 'EMBEDDED' && previews.length > 1 && <span className="cm-prev-lead">Lead figure</span>}
                   <button className="cm-prev-x" onClick={() => removeFile(i)} aria-label="Remove"><Icon name="close" className="xs"/></button>
-                  {!p.isImage && !p.isVideo && !p.isAudio && <span className="cm-prev-name">{p.name}</span>}
+                  {/* generic files carry their name/size inside the FileChip */}
                 </div>
               ))}
               {tab === 'EMBEDDED' && (
@@ -612,6 +712,13 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
               <b>Attach figures — drag or browse</b>
               <span className="text-xs">JPG, PNG, WebP or MP4 · figures appear plate-framed in your post</span>
             </div>
+          )}
+          {!isEdit && tab === 'EMBEDDED' && (
+            <button type="button" className="cm-attach-doc"
+                    onClick={(e) => { e.stopPropagation(); pickDocs() }}>
+              <Icon name="paperclip" className="sm"/>
+              <span>Attach a document or file — PDF, dataset, archive, anything</span>
+            </button>
           )}
           {!isEdit && tab === 'STORY' && (
             storyDraft?.media ? (
@@ -670,6 +777,24 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
                     sound ? `sound ${Math.round(mix.music * 100)}%` : null,
                     voiceover ? `voiceover ${Math.round(mix.voice * 100)}%` : null,
                   ].filter(Boolean).join(' · ') || 'Set the levels, or record a voiceover'}
+                </small>
+              </span>
+              <Icon name="chevright" className="sm"/>
+            </button>
+          )}
+          {/* The overlay studio (draggable text / emoji / stickers, rendered
+              live by the reels viewer from overlay.json). The surface itself
+              predates this button — it was rendered at the top of the file but
+              nothing ever called setStudio(true), so it was unreachable. */}
+          {!isEdit && tab === 'REEL' && !!files.length && (
+            <button className="cm-studio" onClick={() => setStudio(true)}>
+              <span className="cm-studio-ic"><Icon name="compose"/></span>
+              <span className="cm-studio-meta">
+                <b>Text &amp; stickers</b>
+                <small>
+                  {overlay?.items?.length
+                    ? `${overlay.items.length} ${overlay.items.length === 1 ? 'layer' : 'layers'} placed — tap to edit`
+                    : 'Add draggable text, emoji and stickers to the clip'}
                 </small>
               </span>
               <Icon name="chevright" className="sm"/>

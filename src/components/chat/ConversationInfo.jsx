@@ -19,7 +19,7 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/index.js'
-import { Icon, Avatar, Verify, showToast } from '../ui.jsx'
+import { Icon, Avatar, Verify, MediaImage, showToast } from '../ui.jsx'
 import { Loader } from '../states.jsx'
 import { uiConfirm } from '../Dialog.jsx'
 import { ModerationAlert } from '../Moderation.jsx'
@@ -33,7 +33,7 @@ import { chatError } from './chatErrors.js'
 import {
   useCallStats, useConversationCalls, clearCallsFor, describeCall, talkTime,
 } from './callLog.js'
-import { deleteIntentOf, leaveIntentOf } from './conversationActions.js'
+import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
 
 /* ---------- the permission matrix, client side ---------- */
 
@@ -339,6 +339,7 @@ export function ConversationInfo({
   const navigate = useNavigate()
   const {
     setMuted, setPinned, setArchived, setDisappearing, patchConvo, watchUsers, enrichAuthor,
+    clearConvo,
   } = useChat()
 
   const [members, setMembers] = React.useState([])
@@ -400,6 +401,31 @@ export function ConversationInfo({
       ? { ...leave, icon: 'logout' }
       : { ...deleteIntentOf(convo), icon: 'trash' }
   }, [convo])
+
+  /* Per-user "clear chat" — the second danger row, above the one that leaves
+     or deletes. All the state motion (rail row, badge, open thread) lives in
+     the context; this row only confirms, and gates its success toast on the
+     context's boolean so a rolled-back failure never gets applauded. The busy
+     ref mirrors the header's guard: DialogHost stacks dialogs, so an
+     unguarded double-click queues a second confirm. */
+  const clearIntent = React.useMemo(() => clearIntentOf(convo), [convo])
+  const clearBusyRef = React.useRef(false)
+  const doClear = React.useCallback(async () => {
+    if (!convo || clearBusyRef.current) return
+    clearBusyRef.current = true
+    try {
+      const ok = await uiConfirm({
+        title: clearIntent.title,
+        message: clearIntent.message,
+        danger: true,
+        confirmLabel: clearIntent.confirmLabel,
+      })
+      if (!ok) return
+      if (await clearConvo(convo.id)) showToast(clearIntent.toast)
+    } finally {
+      clearBusyRef.current = false
+    }
+  }, [convo, clearIntent, clearConvo])
 
   /* ----- roster ----- */
   // Both inputs are hoisted to primitives so the declared deps and the ones the
@@ -809,7 +835,7 @@ export function ConversationInfo({
                 >
                   {m.kind === 'VIDEO'
                     ? <video src={m.url || undefined} poster={m.thumbnailUrl || undefined} muted preload="metadata"/>
-                    : <img src={m.thumbnailUrl || m.url || undefined} alt="" loading="lazy"/>}
+                    : <MediaImage src={m.thumbnailUrl || m.url || undefined} loading="lazy"/>}
                 </button>
               ))}
             </div>
@@ -1006,6 +1032,18 @@ export function ConversationInfo({
                     ReportService stores reporterId — so "nobody is told" would
                     be a claim the server does not keep. */}
                 <div className="ci-row-sub">Moderators review it. Your name is never shown to the person you report.</div>
+              </div>
+            </button>
+          )}
+          {/* Clear sits above the heavier verb: per-user, keeps the row listed,
+              and the context moves every piece of state (rail, badge, open
+              thread) itself. Channels are excluded by `clearIntentOf.allowed`. */}
+          {clearIntent.allowed && (
+            <button type="button" className="ci-row click danger" onClick={doClear}>
+              <Icon name="eraser"/>
+              <div className="ci-row-body">
+                <div className="ci-row-title">{clearIntent.label}</div>
+                <div className="ci-row-sub">{clearIntent.sub}</div>
               </div>
             </button>
           )}

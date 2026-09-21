@@ -48,7 +48,7 @@
      "priority": 1
     }
    ],
-   "isEmailVerified": true,
+   "isEmailVerified": false,
    "createdAt": "2023-09-14T08:20:00.000Z",
    "_counts": {
     "postCount": 46,
@@ -18150,8 +18150,13 @@
     },
     {
      "key": "recovery",
-     "passed": true,
-     "recommendation": null,
+     "passed": false,
+     "recommendation": {
+      "en": "Verify your email address so your account can be recovered if you ever lose access.",
+      "ar": "أكّد بريدك الإلكتروني ليمكن استرداد حسابك إذا فقدت الوصول إليه.",
+      "ku": "ئیمەیڵەکەت پشتڕاست بکەرەوە بۆ ئەوەی بتوانرێت هەژمارەکەت بگەڕێنرێتەوە ئەگەر دەستڕاگەیشتنت لەدەست چوو.",
+      "tr": "Erişimi kaybederseniz hesabınızın kurtarılabilmesi için e-posta adresinizi doğrulayın."
+     },
      "label": {
       "en": "Account recovery configured",
       "ar": "إعداد استرداد الحساب",
@@ -18161,8 +18166,13 @@
     },
     {
      "key": "email_verified",
-     "passed": true,
-     "recommendation": null,
+     "passed": false,
+     "recommendation": {
+      "en": "Confirm the email address on your account with the code we send you.",
+      "ar": "أكّد عنوان البريد الإلكتروني في حسابك باستخدام الرمز الذي نرسله إليك.",
+      "ku": "ناونیشانی ئیمەیڵی هەژمارەکەت بە کۆدەکە پشتڕاست بکەرەوە کە بۆت دەنێرین.",
+      "tr": "Hesabınızdaki e-posta adresini size gönderdiğimiz kodla doğrulayın."
+     },
      "label": {
       "en": "Email address verified",
       "ar": "تأكيد البريد الإلكتروني",

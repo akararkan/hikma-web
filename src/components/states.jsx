@@ -8,14 +8,30 @@ import { Icon } from './ui.jsx'
 
 export function Loader({ label = 'Loading…' }) {
   return (
-    <div className="card card-pad t-loader">
+    /* role=status: the label is real text, but without the role a screen
+       reader is never told the region is busy. */
+    <div className="card card-pad t-loader" role="status">
       {label}
       <span className="t-loader-bar" aria-hidden="true"/>
     </div>
   )
 }
 
-export function EmptyState({ icon = 'feed', title = 'Nothing here yet', sub }) {
+/** Full-viewport branded hold. Normally invisible — the index.html boot splash
+ *  sits above it — it only shows if the splash's failsafe fired while auth
+ *  state is still resolving, so it mirrors the splash instead of the old raw
+ *  "Loading…" text. Token-driven, so dark mode is automatic. */
+export function BootScreen() {
+  return (
+    <div className="boot-screen">
+      <img className="bt-logo" src="/ika-logo.png" alt="" aria-hidden="true"
+        onError={(e) => { e.currentTarget.style.display = 'none' }}/>
+      <span className="sr-only">Loading…</span>
+    </div>
+  )
+}
+
+export function EmptyState({ icon = 'feed', title = 'Nothing here yet', sub, action }) {
   return (
     <div className="card t-empty">
       <div className="t-empty-ic">
@@ -23,11 +39,20 @@ export function EmptyState({ icon = 'feed', title = 'Nothing here yet', sub }) {
       </div>
       <div className="t-empty-title">{title}</div>
       {sub && <p className="t-empty-sub">{sub}</p>}
+      {/* An empty state that only DESCRIBES the way out ("use the pencil
+          above") makes the reader hunt for a 32px icon button. Offering the
+          action here is the designed version: icon, message, and the door. */}
+      {action && (
+        <button type="button" className="btn btn-primary t-empty-act" onClick={action.onClick}>
+          {action.icon && <Icon name={action.icon} className="xs"/>}
+          {action.label}
+        </button>
+      )}
     </div>
   )
 }
 
-export function ErrorState({ message = 'Something went wrong', onRetry, traceId }) {
+export function ErrorState({ message = 'Something went wrong', onRetry, actionLabel = 'Try again', traceId }) {
   return (
     <div className="card t-error">
       <p>{message}</p>
@@ -35,7 +60,10 @@ export function ErrorState({ message = 'Something went wrong', onRetry, traceId 
           matching line before answering — quoting it turns "it broke" into a
           greppable incident (error guide §1.1 rule 3). */}
       {traceId && <p className="muted text-xs" style={{ marginTop: 6 }}>Ref: <code>{traceId}</code></p>}
-      {onRetry && <button className="btn btn-secondary btn-sm mt-12" onClick={onRetry}><Icon name="settings" className="xs"/>Try again</button>}
+      {/* `actionLabel` exists because callers reuse onRetry for actions that
+          are NOT retries (walking back to a listing) — a button that says
+          "Try again" and navigates away is a small betrayal. */}
+      {onRetry && <button className="btn btn-secondary btn-sm mt-12" onClick={onRetry}><Icon name="settings" className="xs"/>{actionLabel}</button>}
     </div>
   )
 }

@@ -68,11 +68,13 @@ const MFA_DEAD_CODES = new Set(['MFA_CHALLENGE_INVALID', 'MFA_TOO_MANY_ATTEMPTS'
 export function isMfaChallengeDead(e) { return MFA_DEAD_CODES.has(codeOf(e)) }
 
 /** 503s that are transient BY CONTRACT (§2.9) — the datastore / object storage
- *  didn't answer. "Temporary problem, try again"; one delayed automatic retry
- *  is reasonable for reads. */
+ *  didn't answer, or the NSFW image scorer is down under a FAIL_CLOSED policy
+ *  (MEDIA_MODERATION_UNAVAILABLE — see api/uploadErrors.js for the upload UX).
+ *  "Temporary problem, try again"; one delayed automatic retry is reasonable
+ *  for reads — but never auto-retry an UPLOAD, offer the button instead. */
 export function isTransient(e) {
   const c = codeOf(e)
-  return e?.status === 503 || c === 'DATASTORE_UNAVAILABLE' || c === 'STORAGE_UNAVAILABLE'
+  return e?.status === 503 || c === 'DATASTORE_UNAVAILABLE' || c === 'STORAGE_UNAVAILABLE' || c === 'MEDIA_MODERATION_UNAVAILABLE'
 }
 
 /** fetch() itself failed — offline, DNS, CORS. There is no envelope to read. */

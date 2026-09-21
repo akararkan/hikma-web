@@ -31,7 +31,7 @@
        the question_views ledger).
    ========================================================= */
 import { page, paging, cursorPage, NO_CONTENT, mockError, agoIso } from '../util.js'
-import { fakeVerdict, blockedError } from './moderation.js'
+import { fakeVerdict, blockedError, screenMockUpload } from './moderation.js'
 
 /* ---------- identity ---------- */
 
@@ -347,6 +347,10 @@ function makeAnswer(db, questionId, req, media, voice, prefix = 'a-new') {
   /* @NotBlank body — a media- or voice-only answer is rejected before the
      controller runs, exactly as it is against the real server. */
   const body = requireText(req.body, 'body', 'Answer body is required')
+  /* Image gate first, as at real ingest: a *nsfwme* / *scandownme* file name
+     on the media part refuses before the text classifier runs. */
+  const gateErr = screenMockUpload(media?.name, voice?.name)
+  if (gateErr) throw gateErr
   /* One choke point covers answers, the upload variant AND reanswers. Block-
      only: a held answer is byte-identical on the wire (no marker), so `holdme`
      deliberately does nothing observable here. */
@@ -554,6 +558,8 @@ export const routes = [
       const a = requireAnswer(db, ctx.params[1])
       const f = filePart(ctx.body, 'file')
       if (!f) throw mockError(400, 'VALIDATION_ERROR', 'A file is required')
+      const gateErr = screenMockUpload(f.name)                    // the NSFW image gate
+      if (gateErr) throw gateErr
       if (fakeVerdict(ctx.query?.caption)) throw blockedError()   // caption is submitOrRefuse
       const at = {
         id: newId('att'),

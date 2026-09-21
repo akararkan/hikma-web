@@ -23,7 +23,8 @@ const TYPE_BADGE = {
 }
 
 function detailHref(row) {
-  if (row.type === 'POST' || row.type === 'REEL') return `/posts/${row.id}`
+  if (row.type === 'REEL') return `/reels/${row.id}`
+  if (row.type === 'POST') return `/posts/${row.id}`
   if (row.type === 'QUESTION') return `/qna/${row.id}`
   if (row.type === 'RESEARCH') return `/research/${row.id}`
   return null

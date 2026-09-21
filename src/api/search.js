@@ -53,8 +53,8 @@ const clampSize = (n) => Math.max(1, Math.min(100, Number(n) || 20))
 export function hitHref(hit) {
   if (!hit) return null
   switch (hit.contentType) {
-    case 'POST':
-    case 'REEL':     return `/posts/${hit.contentId}`
+    case 'POST':     return `/posts/${hit.contentId}`
+    case 'REEL':     return `/reels/${hit.contentId}`   // straight to the player; /posts would only redirect there
     case 'QUESTION': return `/qna/${hit.contentId}`
     case 'ANSWER':   return hit.parentId ? `/qna/${hit.parentId}#answer-${hit.contentId}` : null
     case 'RESEARCH': return `/research/${hit.contentId}`

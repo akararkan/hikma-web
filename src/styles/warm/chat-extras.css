@@ -717,6 +717,12 @@ input.field[type="datetime-local"]::-webkit-calendar-picker-indicator:hover{ opa
   display:flex; align-items:center; justify-content:center;
 }
 .lv-video{ width:100%; height:100%; object-fit:contain; background:#000; }
+/* Selfie mirror — LOCAL previews only (the main video while hosting, and my
+   own stage cell). The TikTok convention: your preview behaves like a mirror,
+   so your raised right hand rises on the screen side you expect. Display-level
+   scaleX(-1) only — the outgoing WHIP feed, any recording and every viewer
+   still see the true, unflipped picture. Never put this on a remote <video>. */
+.lv-mirror{ transform:scaleX(-1); }
 .lv-hls{
   position:absolute; inset-block-end:0; inset-inline:0;
   display:flex; align-items:center; gap:8px; padding:10px 14px;
@@ -2004,7 +2010,7 @@ input.field[type="datetime-local"]::-webkit-calendar-picker-indicator:hover{ opa
 
 /* entrance — a light rise, staggered across the first row */
 @keyframes cnRise{ from{ opacity:0; transform:translateY(9px) } to{ opacity:1; transform:none } }
-.cn-grid > .cn-card:not(.cn-skel){ animation:cnRise .34s ease both; }
+.cn-grid > .cn-card:not(.cn-skel){ animation:cnRise .34s ease backwards; }
 .cn-grid > .cn-card:nth-child(2){ animation-delay:.04s }
 .cn-grid > .cn-card:nth-child(3){ animation-delay:.08s }
 .cn-grid > .cn-card:nth-child(4){ animation-delay:.12s }
@@ -2750,3 +2756,38 @@ input.field[type="datetime-local"]::-webkit-calendar-picker-indicator:hover{ opa
 }
 @keyframes lv-float-fade{ 0%{ opacity:0; } 15%{ opacity:1; } 100%{ opacity:0; } }
 @keyframes lv-gift-fade{ 0%{ opacity:0; } 12%{ opacity:1; } 85%{ opacity:1; } 100%{ opacity:0; } }
+
+/* ============================================================
+   §24 — SENDING MEDIA: the in-flight sweep            (2026-08-23)
+   http.upload exposes no byte progress (flagged for a transport
+   change), so a pending media bubble shows honest MOTION instead
+   of a fake percentage: a highlight sweeps across the asset while
+   .ch-bubble.pending, and stops the moment the echo lands or the
+   send fails (retry state). Composited transform only, per §21's
+   rule — no width/height animation, no layout.
+   ============================================================ */
+.ch-bubble.pending .ch-asset::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 32%,rgba(255,255,255,.28) 50%,transparent 68%);
+  transform:translateX(-100%);
+  animation:ch-upsweep 1.15s ease-in-out infinite;
+}
+@keyframes ch-upsweep{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){
+  .ch-bubble.pending .ch-asset::after{ animation:none; transform:none; opacity:.18; background:rgba(255,255,255,.28); }
+}
+
+/* Viewer "Connecting…" pill (LivePage, playback === 'probing') — that state
+   used to render NOTHING, so a slow WHEP dial or HLS warm-up looked like a
+   dead black stage. Sits on rung 4 of §23's ladder (with the topbar),
+   pointer-events:none, zero layout impact. */
+.lv-wait{
+  position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:4;
+  display:inline-flex;align-items:center;gap:8px;pointer-events:none;
+  padding:6px 13px;border-radius:999px;
+  background:rgba(4,10,18,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:#fff;font-size:12.5px;font-weight:600;letter-spacing:.02em;
+}
+.lv-wait i{width:6px;height:6px;border-radius:50%;background:#b9d6f2;animation:lv-wait-blink 1s ease-in-out infinite}
+@keyframes lv-wait-blink{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .lv-wait i{animation:none;opacity:.8} }

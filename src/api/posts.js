@@ -74,8 +74,11 @@ export const posts = {
   async create(command) {
     return postFromResponse(await http.post('/api/v1/posts', command))
   },
-  async createMultipart(formData) {
-    return postFromResponse(await http.upload('/api/v1/posts', formData))
+  async createMultipart(formData, opts) {
+    /* uploadX (XHR) when the caller wants progress/cancel; plain upload otherwise. */
+    return postFromResponse(await (opts?.onProgress || opts?.signal
+      ? http.uploadX('/api/v1/posts', formData, opts)
+      : http.upload('/api/v1/posts', formData, opts)))
   },
   async edit(id, command) {
     return postFromResponse(await http.patch(`/api/v1/posts/${id}`, command))

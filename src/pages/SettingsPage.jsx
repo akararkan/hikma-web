@@ -18,7 +18,9 @@ import { EmptyState, Loader } from '../components/states.jsx'
 import { useImageViewer } from '../components/ImageLightbox.jsx'
 import { SpecializationPicker, MadhhabSelect } from '../components/Taxonomy.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import { validateFiles } from '../lib/fileMeta.js'
 import { api } from '../api/index.js'
+import { describeUploadError } from '../api/uploadErrors.js'
 import { SetCard, ToggleRow, Field } from '../components/settings/shared.jsx'
 import { SettingsSearch } from '../components/settings/SettingsSearch.jsx'
 import { OverviewPanel } from '../components/settings/OverviewPanel.jsx'
@@ -30,7 +32,7 @@ import { PresencePanel, DiscoveryPanel } from '../components/settings/PresencePa
 import { NotificationsMatrixPanel, DndPanel, PushTokensPanel } from '../components/settings/NotificationsPanel.jsx'
 import { MessagesPanel } from '../components/settings/MessagesPanel.jsx'
 import { MediaPanel, StoragePanel } from '../components/settings/MediaStoragePanel.jsx'
-import { TwoFactorPanel, PhonePanel, SecurityScorePanel } from '../components/settings/SecurityExtraPanel.jsx'
+import { TwoFactorPanel, EmailVerifyPanel, PhonePanel, SecurityScorePanel } from '../components/settings/SecurityExtraPanel.jsx'
 import { SessionsPanel, LoginHistoryPanel } from '../components/settings/SessionsPanel.jsx'
 import { DataExportPanel, DangerZonePanel } from '../components/settings/DataPanel.jsx'
 import { SafetyReportsPanel, StrikesPanel } from '../components/settings/SafetyPanel.jsx'
@@ -65,8 +67,20 @@ function ProfilePanel({ me }) {
   const avatarRef = React.useRef(null); const coverRef = React.useRef(null)
   const { openable, viewer } = useImageViewer()   // the thumbnails here open full-size too
 
-  const pickAvatar = (e) => { const f = e.target.files?.[0]; e.target.value=''; if (!f) return; api.users.uploadAvatar(f).then(() => { showToast('Photo updated'); refreshUser() }).catch(() => showToast('Could not upload photo')) }   // §10.4
-  const pickCover  = (e) => { const f = e.target.files?.[0]; e.target.value=''; if (!f) return; api.users.uploadCover(f).then(() => { showToast('Cover updated'); refreshUser() }).catch(() => showToast('Could not upload cover')) }   // §10.6
+  // Fail fast (image-only, 10MB profile cap) before any bytes move; the server re-checks.
+  const takeImage = (e, context) => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return null
+    const { ok, errors } = validateFiles([f], context)
+    errors.forEach(({ reason }) => showToast(`${f.name}: ${reason}`))
+    return ok[0] || null
+  }
+  /* The NSFW image gate can refuse either upload (400 MEDIA_NSFW_BLOCKED —
+     don't re-pick the same photo) or ask for a retry (503 while screening is
+     down). Both carry a user-safe server sentence — show it, not a shrug. */
+  const uploadToast = (e, fallback) => showToast(describeUploadError(e)?.message || fallback, 'err')
+  const pickAvatar = (e) => { const f = takeImage(e, 'avatar'); if (!f) return; api.users.uploadAvatar(f).then(() => { showToast('Photo updated'); refreshUser() }).catch(err => uploadToast(err, 'Could not upload photo')) }   // §10.4
+  const pickCover  = (e) => { const f = takeImage(e, 'cover'); if (!f) return; api.users.uploadCover(f).then(() => { showToast('Cover updated'); refreshUser() }).catch(err => uploadToast(err, 'Could not upload cover')) }   // §10.6
 
   // Ids in order — the list is ordered, so a reorder IS a change (§3.1).
   const specKey = (list) => (list || []).map(s => s.id).join(',')
@@ -342,7 +356,7 @@ function EmailPrefsPanel() {
   const unsub = () => api.users.unsubscribeAll().then(() => { showToast('Unsubscribed from all emails'); setPrefs(p => ({ ...p, master:false })) }).catch(() => showToast('Could not unsubscribe', 'err'))   // §16.4
   return (
     <SetCard id="emails" icon="mail" title="Email preferences"
-      sub="Which emails IKA may send you. These five categories are the mail switch; the per-event grid in Notifications covers in-app and push.">
+      sub="Which emails Hikmah Web may send you. These five categories are the mail switch; the per-event grid in Notifications covers in-app and push.">
       {rows.map(([k, title, desc]) => (
         <ToggleRow key={k} title={title} desc={desc} on={!!prefs[k]} onToggle={() => toggle(k)}/>
       ))}
@@ -581,7 +595,7 @@ export function SettingsPage() {
   /* Changing tab is a navigation: name the page, move the reader to the new
      heading, and start at the top — unless a #card anchor owns the scroll. */
   React.useEffect(() => {
-    document.title = meta ? `${meta.label} · Settings · IKA` : 'Settings · IKA'
+    document.title = meta ? `${meta.label} · Settings · Hikmah Web` : 'Settings · Hikmah Web'
     if (hash) return
     window.scrollTo({ top: 0 })
     headRef.current?.focus({ preventScroll: true })
@@ -612,7 +626,8 @@ export function SettingsPage() {
     emails: <EmailPrefsPanel/>,
     messages: <MessagesPanel/>,
     media: <div className="set-stack"><MediaPanel/><MediaLabPanel/><StoragePanel/></div>,
-    security: <div className="set-stack"><SecurityScorePanel/><TwoFactorPanel/><SecurityPanel/><PhonePanel/></div>,
+    // Card order mirrors the checkup list: two_factor, then recovery/email_verified (one card).
+    security: <div className="set-stack"><SecurityScorePanel/><TwoFactorPanel/><EmailVerifyPanel/><SecurityPanel/><PhonePanel/></div>,
     sessions: <div className="set-stack"><SessionsPanel/><LoginHistoryPanel/></div>,
     data: <div className="set-stack"><DataExportPanel/><DangerZonePanel/></div>,
     safety: <div className="set-stack"><SafetyReportsPanel/><StrikesPanel/></div>,
@@ -623,7 +638,7 @@ export function SettingsPage() {
     <div className="main center">
       <div className="col-main">
         <div className="phead">
-          <div><h1>Settings <span className="phead-ar" lang="ar" dir="rtl">الإعدادات</span></h1><p className="sub">Manage your account, privacy, notifications, and security.</p></div>
+          <div><h1>Settings</h1><p className="sub">Manage your account, privacy, notifications, and security.</p></div>
           <SettingsSearch/>
         </div>
 

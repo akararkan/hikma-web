@@ -120,6 +120,42 @@ export function deleteIntentOf(convo) {
 }
 
 /* =========================================================
+   …and POST /conversations/{id}/clear — delete's gentle sibling.
+   ---------------------------------------------------------
+   Clear advances YOUR per-member floor to the newest message and
+   nothing else: the thread empties on your side, the row keeps
+   its place in the inbox, the other side notices nothing, and new
+   messages land normally. It is "delete for me" without the
+   hiding. Channels are excluded on purpose: a channel's inbox row
+   IS the subscription, "clear" reads as "leave" there, and
+   re-subscribing restores the full history anyway — so the floor
+   would only mislead.
+   ========================================================= */
+
+/**
+ * @param {object} convo  a view conversation
+ * @returns {{allowed: boolean, label: string, title: string, message: string,
+ *            confirmLabel: string, toast: string, sub: string}}
+ */
+export function clearIntentOf(convo) {
+  const who = convo?.peer?.full || convo?.peer?.handle || 'The other side'
+  return {
+    allowed: !!convo && !convo.isChannel,
+    label: 'Clear chat',
+    title: 'Clear this chat?',
+    message: convo?.isGroup
+      ? 'This clears the messages on your side only — the group and its history stay '
+        + 'untouched for everyone else. The conversation stays in your list, empty, '
+        + 'and new messages arrive normally.'
+      : `This clears the messages on your side only. ${who} keeps their copy and is `
+        + 'not notified. The chat stays in your list, empty, and new messages arrive normally.',
+    confirmLabel: 'Clear for me',
+    toast: 'Chat cleared',
+    sub: 'Empties it on your side; the chat stays in your list.',
+  }
+}
+
+/* =========================================================
    …and what POST /conversations/{id}/leave does — same idea.
    ---------------------------------------------------------
    `leave` used to be group-only; on a channel id the server now

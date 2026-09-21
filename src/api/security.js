@@ -1,7 +1,8 @@
 /* =========================================================
    Security service — /api/v1/security + /api/v1/auth/otp
    Sessions & devices, TOTP 2FA + recovery codes, login
-   history, step-up re-auth, phone binding, public OTP.
+   history, step-up re-auth, phone binding, email
+   verification, public OTP.
 
    Step-up contract: guarded actions (ENABLE 2FA, disable 2FA,
    regenerate recovery codes) answer 403 with errorCode
@@ -49,7 +50,7 @@ const page = (res, map = (x) => x) => ({
   hasMore: res ? !res.last : false,
 })
 
-export const OTP_PURPOSES = ['LOGIN', 'PHONE_VERIFY', 'PHONE_CHANGE', 'EMAIL_CHANGE', 'PASSWORD_RESET', 'STEP_UP']
+export const OTP_PURPOSES = ['LOGIN', 'PHONE_VERIFY', 'PHONE_CHANGE', 'EMAIL_VERIFY', 'EMAIL_CHANGE', 'PASSWORD_RESET', 'STEP_UP']
 
 export const security = {
   /* ---- sessions (Active Sessions = refresh_tokens) ----
@@ -127,6 +128,20 @@ export const security = {
   phone: {
     request(phone) { return http.post('/api/v1/security/phone/request', { phone }) },          // 202; 400 PHONE_INVALID; 429
     verify(phone, code) { return http.post('/api/v1/security/phone/verify', { phone, code }) },// {verified:true, phone:E.164}; 400 OTP_INVALID; 409 PHONE_ALREADY_BOUND
+  },
+
+  /* ---- email verification (logged-in) ----
+     No destination in the request ON PURPOSE: the backend reads the address off
+     the account, because a client-supplied one would let anyone mark an address
+     they don't own as verified — and account recovery trusts that flag.
+     Unlike phone binding, the result IS readable back: /users/me carries
+     isEmailVerified, so the Settings card survives a reload.
+     The code is 6 digits and lives 15 MINUTES (not the phone flow's 5);
+     budgets: 3 sends per account/hour, 10 per IP/hour, 5 wrong codes burn
+     the challenge. */
+  email: {
+    request() { return http.post('/api/v1/security/email/request') },              // 202; 409 EMAIL_ALREADY_VERIFIED; 400 EMAIL_MISSING; 429
+    verify(code) { return http.post('/api/v1/security/email/verify', { code }) },  // {verified:true, email}; 400 OTP_INVALID; 409 EMAIL_ALREADY_VERIFIED
   },
 
   /* ---- public OTP (/api/v1/auth/otp, permitAll) ---- */

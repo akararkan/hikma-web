@@ -151,7 +151,7 @@ export async function shouldDeliver(type) {
 export function notify({ title, body, tag, deepLink, onClick } = {}) {
   if (!canNotify()) return null
   try {
-    const n = new Notification(title || 'IKA', {
+    const n = new Notification(title || 'Hikmah Web', {
       body: body || undefined,
       tag: tag || undefined,          // same tag replaces, so a re-delivered row can't stack
       icon: ICON,

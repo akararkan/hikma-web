@@ -47,6 +47,33 @@ export const reels = {
     return (rows || []).map(postFromFeedItem)
   },
 
+  /* GET /api/v1/posts/reels/following/new-count — the Following-tab badge:
+     reels from followed accounts posted in the last 7 days that this viewer
+     has no watch session for (REELS §2b). `postIds` ride along so the client
+     can strike a reel the moment it is watched instead of refetching.
+     FALLBACK for a backend without the endpoint (404): the same answer is
+     assembled client-side from page one of /reels/following and the viewer's
+     recent watch history — two reads, same shape. */
+  async followingNew() {
+    try {
+      const r = await http.get('/api/v1/posts/reels/following/new-count')
+      const postIds = (r?.postIds || []).map(String)
+      return { count: r?.count ?? postIds.length, postIds }
+    } catch (e) {
+      if (e?.status !== 404) throw e
+      const [rows, hist] = await Promise.all([
+        http.get('/api/v1/posts/reels/following', { pageSize: 50 }).catch(() => []),
+        http.get('/api/v1/users/me/reels/watched', { page: 0, size: 100 }).catch(() => null),
+      ])
+      const seen = new Set((hist?.content || []).map(w => String(w.reel?.id ?? w.postId ?? '')))
+      const since = Date.now() - 7 * 864e5
+      const postIds = (rows || [])
+        .filter(r => r?.id && r.createdAt && new Date(r.createdAt).getTime() > since && !seen.has(String(r.id)))
+        .map(r => String(r.id))
+      return { count: postIds.length, postIds }
+    }
+  },
+
   /* REELS_API §17.2  GET /api/v1/posts/reels/by-author/{authorId}
      Reel-only slice of an author's posts, newest first, cursor-paginated —
      the profile Reels tab. Pairs with reelCount from /users/{id}/stats so the

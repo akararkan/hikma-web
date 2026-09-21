@@ -121,7 +121,12 @@ const STATUS_CHIP = {
    would quietly store the file twice. */
 const INFLIGHT_STATUSES = new Set(['PENDING', 'UPLOADING', 'PROCESSING', 'TIMEOUT'])
 
-const RETRY_CODES = new Set(['STORAGE_UNAVAILABLE', 'MEDIA_RAW_MISSING'])
+/* MEDIA_MODERATION_UNAVAILABLE (the NSFW scorer down, FAIL_CLOSED) is
+   transient — retrying in a moment can genuinely differ. MEDIA_NSFW_BLOCKED is
+   deliberately ABSENT from both maps here: the same bytes score the same, so
+   no retry, and the server's own sentence (err.message pass-through below) is
+   the copy to show. */
+const RETRY_CODES = new Set(['STORAGE_UNAVAILABLE', 'MEDIA_RAW_MISSING', 'MEDIA_MODERATION_UNAVAILABLE'])
 const RETRY_STATUSES = new Set(['FAILED_PROCESSING'])
 
 function uploadErrorMessage(err) {

@@ -7,6 +7,7 @@
 import React from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { api, session, adapters } from '../api/index.js'
+import { BootScreen } from '../components/states.jsx'
 
 const AuthCtx = React.createContext(null)
 export const useAuth = () => React.useContext(AuthCtx)
@@ -40,6 +41,10 @@ export function AuthProvider({ children }) {
     scheduleRefresh()
     return () => { alive = false }
   }, [scheduleRefresh])
+
+  // The index.html boot splash stays up until auth state is known, then
+  // cross-fades into the first real view (or is removed by its own failsafe).
+  React.useEffect(() => { if (ready) window.__ikaSplashDone?.() }, [ready])
 
   // The HTTP layer fires this when a refresh fails / token is revoked (§18.2,
   // §18.9 TOKEN_REVOKED): drop the user so RequireAuth bounces to /login.
@@ -79,7 +84,7 @@ export function AuthProvider({ children }) {
 export function RequireAuth({ children }) {
   const { signedIn, ready } = useAuth()
   const loc = useLocation()
-  if (!ready) return <div style={{ display:'grid', placeItems:'center', minHeight:'100vh', color:'var(--muted)' }}>Loading…</div>
+  if (!ready) return <BootScreen/>   /* usually covered by the index.html splash */
   if (!signedIn) return <Navigate to="/login" state={{ from: loc }} replace/>
   return children
 }
@@ -110,7 +115,7 @@ export const isPlatformAdmin = (user) => hasRole(user, PLATFORM_ADMIN_ROLES)
  *  admin-only channel panel already answers a 403. */
 export function RequireRole({ roles, children }) {
   const { user, ready } = useAuth()
-  if (!ready) return <div style={{ display:'grid', placeItems:'center', minHeight:'100vh', color:'var(--muted)' }}>Loading…</div>
+  if (!ready) return <BootScreen/>   /* usually covered by the index.html splash */
   if (!hasRole(user, roles)) {
     return (
       <div className="main center"><div className="col-main">

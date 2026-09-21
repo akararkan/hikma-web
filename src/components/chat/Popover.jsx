@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 /* =========================================================
    Popover — an anchored menu that cannot be clipped.
    ---------------------------------------------------------
@@ -146,6 +147,49 @@ export function Popover({
     </div>,
     document.body,
   )
+}
+
+/**
+ * Roving focus for a Popover menu — the half of the ARIA menu pattern the
+ * Popover itself can't own (it renders arbitrary children). Focus enters on
+ * open, retrying for a few frames because the Popover mounts
+ * visibility:hidden until it has measured a position and focus() on a hidden
+ * element is a silent no-op. Arrows rove both axes (Down/Right = next,
+ * Up/Left = previous) so one hook serves vertical menus and the horizontal
+ * quick-react strip alike; Home/End jump. The CALLER wires the rest: spread
+ * `onKeyDown` on a wrapper, give item i `tabIndex={idx === i ? 0 : -1}`,
+ * `ref={el => { refs.current[i] = el }}`, `onMouseEnter={() => setIdx(i)}` —
+ * and refocus the trigger in the Popover's onClose.
+ */
+export function useMenuRoving(open) {
+  const [idx, setIdx] = React.useState(0)
+  const refs = React.useRef([])
+  React.useEffect(() => { if (open) setIdx(0) }, [open])
+  React.useEffect(() => {
+    if (!open) return undefined
+    let tries = 0
+    let raf
+    const attempt = () => {
+      const el = refs.current[idx]
+      el?.focus()
+      if (el && document.activeElement !== el && tries++ < 5) raf = requestAnimationFrame(attempt)
+    }
+    raf = requestAnimationFrame(attempt)
+    return () => cancelAnimationFrame(raf)
+  }, [open, idx])
+  const onKeyDown = React.useCallback((e) => {
+    /* The item COUNT is read from the refs at event time, not taken as a
+       parameter — the hook can then be called before the items array is even
+       built, which is what the rules of hooks demand of components with
+       early returns. React nulls a ref on unmount, so the reduce is exact. */
+    const last = refs.current.reduce((n, el) => (el ? n + 1 : n), 0) - 1
+    if (last < 0) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); setIdx(i => (i >= last ? 0 : i + 1)) }
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); setIdx(i => (i <= 0 ? last : i - 1)) }
+    else if (e.key === 'Home') { e.preventDefault(); setIdx(0) }
+    else if (e.key === 'End')  { e.preventDefault(); setIdx(last) }
+  }, [])
+  return { idx, setIdx, refs, onKeyDown }
 }
 
 export default Popover

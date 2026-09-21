@@ -5,12 +5,15 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { Icon, Verify, Avatar, linkify, fmt, showToast } from './ui.jsx'
+import { Icon, Verify, Avatar, MediaImage, linkify, fmt, showToast } from './ui.jsx'
+import { MentionBox } from './MentionBox.jsx'
 import { openShare } from './ShareSheet.jsx'
 import { openReport } from './ReportDialog.jsx'
 import { uiPrompt } from './Dialog.jsx'
-import OrbitPlayer from './OrbitPlayer.jsx'
+import VoicePlate from './VoicePlate.jsx'
 import { PlayableVideo } from './PlayableVideo.jsx'
+import FileChip from './FileChip.jsx'
+import { fileNameFromUrl } from '../lib/fileMeta.js'
 import { ModerationAlert, ModerationBadge, useHeldWatch } from './Moderation.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -144,10 +147,26 @@ function PostMenu({ post, owner, onEdit, onDelete }) {
 }
 
 /* Full-screen image viewer — opens on tapping a post image. Arrow keys /
-   on-screen chevrons cycle multi-image posts; click backdrop or Esc closes. */
+   on-screen chevrons cycle multi-image posts; click backdrop or Esc closes.
+   Wheel / double-click zooms (up to 4×), dragging pans while zoomed, and a
+   horizontal swipe at zoom 1 changes image. Portaled to <body>: the feed list
+   uses content-visibility, whose paint containment would otherwise trap this
+   position:fixed overlay inside the card. */
 function Lightbox({ images, index, onClose }) {
   const [i, setI] = React.useState(index)
+  const [zoom, setZoom] = React.useState(1)
+  const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const [dragging, setDragging] = React.useState(false)
+  const drag = React.useRef(null)      // pointer origin + pan origin while panning
+  const swipe = React.useRef(null)     // touch X origin at zoom 1
+  const imgRef = React.useRef(null)
+  /* URLs that failed to load — a moderator-deleted asset must render as the
+     quiet placeholder, not the browser's broken glyph. Per-URL (not a flag) so
+     stepping to the album's surviving photos still shows them. */
+  const [deadUrls, setDeadUrls] = React.useState(() => new Set())
+
   React.useEffect(() => setI(index), [index])
+  React.useEffect(() => { setZoom(1); setPan({ x: 0, y: 0 }) }, [i])
   React.useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose()
@@ -157,16 +176,74 @@ function Lightbox({ images, index, onClose }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [images.length, onClose])
+  /* Lock the page scroll behind the viewer for its lifetime. */
+  React.useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [])
+  /* Wheel zoom needs a non-passive listener — React's onWheel can't preventDefault. */
+  React.useEffect(() => {
+    const el = imgRef.current
+    if (!el) return
+    const onWheel = (e) => {
+      e.preventDefault()
+      setZoom(z => {
+        const next = Math.min(4, Math.max(1, z * (e.deltaY < 0 ? 1.18 : 1 / 1.18)))
+        if (next === 1) setPan({ x: 0, y: 0 })
+        return next
+      })
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
   if (!images.length) return null
-  const step = (d, e) => { e.stopPropagation(); setI(x => (x + d + images.length) % images.length) }
-  return (
-    <div className="lightbox" onClick={onClose}>
+  const step = (d, e) => { e?.stopPropagation(); setI(x => (x + d + images.length) % images.length) }
+  const toggleZoom = (e) => {
+    e.stopPropagation()
+    if (zoom > 1) { setZoom(1); setPan({ x: 0, y: 0 }) } else setZoom(2.2)
+  }
+  const onPointerDown = (e) => {
+    if (zoom <= 1) return
+    e.preventDefault(); e.stopPropagation()
+    drag.current = { px: e.clientX, py: e.clientY, x: pan.x, y: pan.y }
+    setDragging(true)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+  const onPointerMove = (e) => {
+    if (!drag.current) return
+    setPan({ x: drag.current.x + (e.clientX - drag.current.px), y: drag.current.y + (e.clientY - drag.current.py) })
+  }
+  const onPointerUp = () => { drag.current = null; setDragging(false) }
+  const onTouchStart = (e) => { if (zoom === 1 && e.touches.length === 1) swipe.current = e.touches[0].clientX }
+  const onTouchEnd = (e) => {
+    if (swipe.current == null || zoom !== 1 || images.length < 2) { swipe.current = null; return }
+    const dx = e.changedTouches[0].clientX - swipe.current
+    swipe.current = null
+    if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1)
+  }
+
+  return createPortal(
+    <div className="lightbox" onClick={onClose} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <button className="lb-close" onClick={onClose} aria-label="Close"><Icon name="close"/></button>
       {images.length > 1 && <button className="lb-nav lb-prev" onClick={e => step(-1, e)} aria-label="Previous"><Icon name="chevleft"/></button>}
-      <img src={images[i]} alt="" className="lb-img" onClick={e => e.stopPropagation()}/>
+      {deadUrls.has(images[i])
+        ? <span className="img-dead" role="img" aria-label="Image unavailable" onClick={e => e.stopPropagation()}>
+            <Icon name="image"/><small>Image unavailable</small>
+          </span>
+        : <img ref={imgRef} src={images[i]} alt="" draggable={false}
+            className={'lb-img' + (zoom > 1 ? ' is-zoomed' : '') + (dragging ? ' is-dragging' : '')}
+            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+            onClick={e => e.stopPropagation()}
+            onDoubleClick={toggleZoom}
+            onError={() => setDeadUrls(prev => new Set(prev).add(images[i]))}
+            onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp} onPointerCancel={onPointerUp}/>}
       {images.length > 1 && <button className="lb-nav lb-next" onClick={e => step(1, e)} aria-label="Next"><Icon name="chevright"/></button>}
       {images.length > 1 && <div className="lb-count">{i + 1} / {images.length}</div>}
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -227,7 +304,7 @@ function RepostEmbed({ post }) {
         <div className="rp-media" style={{ aspectRatio: m.ratio || '16/10' }}>
           {m.type === 'VIDEO'
             ? <video className="rp-thumb" src={m.url} poster={m.poster || undefined} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true"/>
-            : <img className="rp-thumb" src={m.url} alt="" loading="lazy"/>}
+            : <MediaImage className="rp-thumb" src={m.url} loading="lazy"/>}
           {m.type === 'VIDEO' && <span className="rp-play" aria-hidden="true"><Icon name="play"/></span>}
           {isReel && <span className="rp-flag"><Icon name="reels" className="xs"/>Reel</span>}
           {extra > 0 && <span className="rp-more">+{extra}</span>}
@@ -237,12 +314,12 @@ function RepostEmbed({ post }) {
   )
 }
 
-/* Voice post → the user's OrbitPlayer, VERBATIM (see OrbitPlayer.jsx). This
-   wrapper only supplies what the call site owes it: feed items arrive without
-   the audio URL, so it is resolved on mount (OrbitPlayer fetches+decodes its
-   src up front), and the fixed-width mock card (size+100) is centered in the
-   post. `title=""` keeps the mock's card top-padding without an "Untitled"
-   heading — the post header above already names the author. */
+/* Voice post → VoicePlate, the mobile app's navy waveform card ported to web
+   (the user asked for the two surfaces to match; the OrbitPlayer ring player
+   this replaced still lives in OrbitPlayer.jsx). The wrapper supplies what
+   the call site owes it: feed items arrive without the audio URL, so it is
+   resolved on mount; the placeholder keeps the plate's exact footprint while
+   that resolves, so the card doesn't jump. */
 function VoicePostOrbit({ post }) {
   const [url, setUrl] = React.useState(post.audioUrl || null)
   React.useEffect(() => {
@@ -253,12 +330,17 @@ function VoicePostOrbit({ post }) {
   }, [post.id, post.audioUrl])
   return (
     <div style={{ margin: '0 16px 14px' }}>
-      {url
-        // flush: the player IS part of the post — no inner card border, full
-        // width, times at the post edges (the user's original mock layout).
-        ? <OrbitPlayer src={url} title="" size={300} flush/>
-        // Same footprint while the URL resolves, so the card doesn't jump.
-        : <div style={{ height: 345 }}/>}
+      <VoicePlate src={url} seed={url || post.id}/>
+    </div>
+  )
+}
+
+/* Single-image posts: the photo renders at its own aspect ratio — never
+   cropped, never stretched — capped in height so tall portraits stay readable. */
+function NaturalImage({ src, label, onOpen }) {
+  return (
+    <div className="pm-cell pm-natural" data-label={label}>
+      <MediaImage src={src} loading="lazy" onClick={onOpen} style={{ width: '100%' }}/>
     </div>
   )
 }
@@ -280,7 +362,7 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
           {/* A PHOTO reel has no clip to frame — handing its image to the video
               player would render a broken <video>. It is a cover, so show it. */}
           {m.url && m.type === 'IMAGE'
-            ? <img className="pm-reel-cover" src={m.url} alt="" loading="lazy"/>
+            ? <MediaImage className="pm-reel-cover" src={m.url} loading="lazy"/>
             : m.url
               ? <PlayableVideo src={m.url} poster={m.poster} muted controls={false} autoPlay={false} className="pm-reel-cover" wrapperClassName="pm-reel-video" style={{ borderRadius:0 }} modal />
               : <span className="pm-reel-bg" style={{ background: m.bg }}/>}
@@ -292,14 +374,21 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
     )
   }
   if (post.media?.length) {
+    /* Generic file attachments (backend types them OTHER) get the shared
+       FileChip row under the visual grid — same renderer as chat bubbles. */
+    const docs = post.media.filter(m => m.type === 'OTHER' && m.url)
+    const visuals = post.media.filter(m => !docs.includes(m))
     return (
       <figure className="pc-plate">
-      <div className={'post-media count-' + post.media.length}>
-        {post.media.map((m, i) => (
+      {!!visuals.length && (
+      <div className={'post-media count-' + visuals.length}>
+        {visuals.map((m, i) => (
           m.type === 'VIDEO' && m.url ? (
             <div key={i} className="pm-cell" style={{ aspectRatio: m.ratio || '16/10', background:'#000' }}>
               <PlayableVideo src={m.url} poster={m.poster} controls preload="metadata" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} modal />
             </div>
+          ) : m.type === 'IMAGE' && m.url && visuals.length === 1 ? (
+            <NaturalImage key={i} src={m.url} label={m.label} onOpen={() => onOpenImage(m.url)}/>
           ) : (
             <div key={i} className="pm-cell ph-bg" data-label={m.label} style={{ background: m.bg, aspectRatio: m.ratio || '16/10', cursor: m.type === 'IMAGE' && m.url ? 'zoom-in' : undefined }}
               onClick={m.type === 'IMAGE' && m.url ? () => onOpenImage(m.url) : undefined}>
@@ -308,6 +397,14 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
           )
         ))}
       </div>
+      )}
+      {!!docs.length && (
+        <div className="pc-files">
+          {docs.map((m, i) => (
+            <FileChip key={`f${i}`} name={m.fileName || fileNameFromUrl(m.url)} href={m.url}/>
+          ))}
+        </div>
+      )}
       </figure>
     )
   }
@@ -370,7 +467,7 @@ function ExploreFollowBtn({ authorId, authorName }) {
  *   itself (see below), so a page that renders its own banner from the same post
  *   subscribes here rather than running a second poller against the same id.
  */
-export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owner = false, onEdit, onDelete, observeView = true, inlineComments = true, onModerationCleared }) {
+export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owner = false, onEdit, onDelete, observeView = true, inlineComments = true, onModerationCleared, reelScope }) {
   const [shares, setShares] = React.useState(post.shares)
   const u = authorOf(post)
   const { user } = useAuth() || {}
@@ -415,10 +512,18 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
   })
   const navigate = useNavigate()
   const goAuthor = () => post.author && navigate(`/u/${post.author}`)
+  /* Long captions collapse to ~7 lines behind "See more". Decided from the
+     text itself (length / newlines) rather than by measuring the rendered
+     box: cards further down the list sit inside content-visibility-skipped
+     subtrees where clientHeight reads 0, so a measurement there would lie. */
+  const longBody = !!post.body && (post.body.length > 560 || post.body.split('\n').length > 8)
+  const [expanded, setExpanded] = React.useState(false)
   const [lightbox, setLightbox] = React.useState(null)
   const imgs = React.useMemo(() => (post.media || []).filter(m => m.type === 'IMAGE' && m.url).map(m => m.url), [post.media])
   const openImage = (url) => setLightbox(Math.max(0, imgs.indexOf(url)))
-  const openReel = () => navigate(`/reels/${post.id}`)
+  /* A reel opened from a profile grid stays inside that profile's reels
+     (`?by=` — see ReelsPage); from the feed it opens on top of discover. */
+  const openReel = () => navigate(reelScope === 'author' && post.author ? `/reels/${post.id}?by=${encodeURIComponent(post.author)}` : `/reels/${post.id}`)
 
   // Record a view once the card is meaningfully visible (≥50% for ~1s),
   // then seed the count from the authoritative viewCount (POST_ENGAGEMENT §2).
@@ -510,7 +615,14 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
         </div>
       </header>
 
-      {post.body && <div className="pc-body" dir="auto">{linkify(post.body)}</div>}
+      {post.body && (
+        <div className={'pc-body' + (longBody && !expanded ? ' is-clamped' : '')} dir="auto">{linkify(post.body)}</div>
+      )}
+      {longBody && (
+        <button className="pc-more" onClick={() => setExpanded(x => !x)} aria-expanded={expanded}>
+          {expanded ? 'See less' : 'See more'}
+        </button>
+      )}
       {post.location && (
         <div className="pc-loc"><Icon name="pin" className="xs"/>{post.location}</div>
       )}
@@ -524,10 +636,12 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
           reader's finger the moment the verdict lands. */}
       <div className={'pc-actions' + (flagged ? ' mod-off' : '')}>
         <button className={'pca ' + (post.liked ? 'on' : '')} onClick={() => onLike?.(post.id)} aria-label="Like" disabled={flagged} aria-disabled={flagged}>
-          <Icon name="heart"/><span>{fmt(post.likes)}</span>
+          {/* keyed on the value: a change remounts the number and plays the
+              brief rise-in, so likes tick instead of snapping */}
+          <Icon name="heart"/><span key={post.likes} className="pca-n">{fmt(post.likes)}</span>
         </button>
         <button className={'pca ' + (showC ? 'active' : '')} onClick={toggleComments} disabled={flagged} aria-disabled={flagged}>
-          <Icon name="comment"/><span>{fmt(cCount)}</span>
+          <Icon name="comment"/><span key={cCount} className="pca-n">{fmt(cCount)}</span>
         </button>
         <button className="pca" onClick={() => doRepost(post)} aria-label="Repost" disabled={flagged} aria-disabled={flagged}>
           <Icon name="repost"/>
@@ -576,7 +690,7 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
             <button className="pc-viewall" onClick={() => onOpenComments?.(post.id)}>View all {fmt(cCount)} comments</button>
           )}
           <div className="cmt-box">
-            <input className="field" placeholder="Write a comment…" value={cText}
+            <MentionBox className="field" placeholder="Write a comment…" value={cText}
               onChange={e => { setCErr(null); setCText(e.target.value) }}
               onKeyDown={e => { if (e.key === 'Enter') postComment() }}/>
             <button className="icon-btn tint" disabled={cBusy || !cText.trim()} onClick={postComment} aria-label="Post comment"><Icon name="send" className="sm"/></button>

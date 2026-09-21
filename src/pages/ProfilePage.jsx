@@ -3,7 +3,7 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Icon, Avatar, Badges, fmt, showToast } from '../components/ui.jsx'
+import { Icon, Avatar, Badges, fmt, linkify, showToast } from '../components/ui.jsx'
 import { ProfileDetails } from '../components/ProfileDetails.jsx'
 import { uiConfirm, uiPrompt } from '../components/Dialog.jsx'
 import { PostCard } from '../components/PostCard.jsx'
@@ -15,7 +15,9 @@ import { Loader, EmptyState } from '../components/states.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { openComposeEdit } from '../lib/openCompose.js'
 import { isModerationError, moderationText } from '../lib/moderation.js'
+import { describeUploadError } from '../api/uploadErrors.js'
 import { api, assetUrl } from '../api/index.js'
+import { validateFiles } from '../lib/fileMeta.js'
 
 const TABS = [
   { key:'POSTS',     label:'Posts',     icon:'feed' },
@@ -32,7 +34,22 @@ export function ProfilePage() {
   // so this object can never surface in the UI as an invented identity.
   const me = user || { id:'', initials:'', avc:'', followers:0, following:0, posts:0, contributions:0 }
   const coverRef = React.useRef(null)
-  const pickCover = (e) => { const f = e.target.files?.[0]; e.target.value=''; if (!f) return; api.users.uploadCover(f).then(() => { showToast('Cover updated'); refreshUser?.() }).catch(() => showToast('Could not upload cover')) }   // §10.6
+  const pickCover = (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    // Fail fast (image-only, 10MB) before the upload; server re-checks.
+    const { ok, errors } = validateFiles([f], 'cover')
+    if (!ok.length) { errors.forEach(({ reason }) => showToast(`${f.name}: ${reason}`)); return }
+    /* The NSFW gate's refusal/retry sentences are user-safe — show them. */
+    api.users.uploadCover(f).then(() => { showToast('Cover updated'); refreshUser?.() }).catch(err => showToast(describeUploadError(err)?.message || 'Could not upload cover', 'err'))
+  }   // §10.6
+  /* DELETE §10.6's other half — the endpoint existed in api/users.js but no UI
+     ever called it, so a cover could be set and never taken down. */
+  const removeCover = async () => {
+    const ok = await uiConfirm({ title:'Remove your cover photo?', message:'The plate returns to the default gradient.', confirmLabel:'Remove', danger:true, icon:'close' })
+    if (!ok) return
+    api.users.removeCover().then(() => { showToast('Cover removed'); refreshUser?.() }).catch(() => showToast('Could not remove cover'))
+  }
   const [hlOpen, setHlOpen] = React.useState(null)   // open highlight archive viewer
   const [followList, setFollowList] = React.useState(null)   // {mode} → followers/following list modal
   const [tab, setTab] = React.useState('POSTS')
@@ -171,6 +188,11 @@ export function ProfilePage() {
           <button className="prof-cover-edit" onClick={() => coverRef.current?.click()} title="Change cover photo">
             <Icon name="image" className="sm"/><span>{me.coverImage ? 'Change cover' : 'Add cover'}</span>
           </button>
+          {me.coverImage && (
+            <button className="prof-cover-edit is-remove" onClick={removeCover} title="Remove cover photo">
+              <Icon name="close" className="sm"/><span>Remove</span>
+            </button>
+          )}
         </div>
         <div className="prof-head">
           <span {...openable(me.profileImage, { className:'t-ring', label:'View your profile photo' })}>
@@ -180,14 +202,16 @@ export function ProfilePage() {
             <button className="btn btn-secondary icon-only" onClick={() => navigate('/activity')} title="Activity" aria-label="Activity"><Icon name="list" className="sm"/></button>
             <button className="btn btn-secondary icon-only" onClick={() => navigate('/saved')} title="Saved" aria-label="Saved"><Icon name="bookmark" className="sm"/></button>
             <button className="btn btn-secondary icon-only" title="Share" aria-label="Share"><Icon name="share" className="sm"/></button>
-            <button className="btn btn-primary" onClick={() => navigate('/settings')}><Icon name="settings" className="sm"/>Edit profile</button>
+            {/* Straight to the Public-profile card (index.data.js anchors it),
+                not the settings overview — "Edit profile" means the profile. */}
+            <button className="btn btn-primary" onClick={() => navigate('/settings/profile#profile')}><Icon name="settings" className="sm"/>Edit profile</button>
           </div>
         </div>
         <div className="prof-meta">
           <h1>{me.full} {me.badges?.length ? <Badges items={me.badges}/> : null}</h1>
           <div className="prof-handle">@{me.handle} · <span className="pill role">{(me.role||'member').toLowerCase()}</span>{me.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{me.profileLocked && <span className="pill locked"><Icon name="lock" className="xs"/>Private</span>}</div>
           {me.selfDescriber && <p className="prof-tagline">{me.selfDescriber}</p>}
-          {me.bio && <p className="prof-bio">{me.bio}</p>}
+          {me.bio && <p className="prof-bio" dir="auto">{linkify(me.bio)}</p>}
           <div className="prof-counts">
             <button className={tab==='POSTS' ? 'active' : ''} onClick={() => setTab('POSTS')}><Icon name="feed"/><b>{fmt(stats?.posts ?? onlyPosts.length)}</b><small>Posts</small></button>
             <button className={tab==='REELS' ? 'active' : ''} onClick={() => setTab('REELS')}><Icon name="reels"/><b>{fmt(stats?.reels ?? reels.length)}</b><small>Reels</small></button>
@@ -249,7 +273,7 @@ export function ProfilePage() {
               </article>
             ))}</div> : <EmptyState icon="qna" title="No questions yet" sub="Ask the community something."/>)}
             {tab==='REELS' && (reels.length
-              ? <div className="feed-list">{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div>
+              ? <div className="feed-list">{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} reelScope="author" onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div>
               : <EmptyState icon="reels" title="No reels yet" sub="Share a 60-second reflection."/>)}
             {tab==='SAVED' && (posts.filter(p=>p.saved).length ? <div className="feed-list">{posts.filter(p=>p.saved).map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div> : <EmptyState icon="bookmark" title="Nothing saved here" sub="Use the Saved button above to see all bookmarks."/>)}
           </div>

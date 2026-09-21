@@ -116,6 +116,9 @@ export function meFrom(u) {
     verified,
     badges: Array.isArray(u.badges) ? u.badges : [],   // §6.2 pre-computed, priority-sorted (render via <Badges>)
     emailVerified: !!u.isEmailVerified,
+    /* Own record only in practice (public cards don't carry it) — the Settings
+       verify-email card shows which inbox the code went to. */
+    email: u.email || '',
     bio: p.profileBio || u.bio || '',
     // — rich profile detail (USER_MODEL_API ProfileResponse) — kept as DISTINCT
     //   fields (the old single `field` collapsed academic/institution/tagline). —
@@ -160,7 +163,11 @@ export function meFrom(u) {
     attachments: (p.attachments || []).map(userAttachmentFrom).filter(a => a.url).sort((a, b) => a.order - b.order),
     followers: p.followerCount ?? 0,
     following: p.followingCount ?? 0,
-    isFollowing: !!(u.isFollowing ?? p.isFollowing),   // present on list rows (followers/following); harmless for `me`
+    /* NOT on the followers/following wire — UserResponse list rows carry no
+       relationship flag, so this is false there and must never drive a Follow
+       button. Read GET /users/{id}/social-status (useFollowState) instead;
+       kept only so a future wire that does send it flows through. */
+    isFollowing: !!(u.isFollowing ?? p.isFollowing),
     posts: p.postCount ?? 0,
     contributions: p.researchCount ?? 0,
     raw: u,
@@ -275,13 +282,21 @@ const isImageUrl = (u) => {
   return /^data:image\//i.test(s) || /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)([?#]|$)/i.test(s)
 }
 
-function mediaFromUrls(urls = [], types = []) {
+function mediaFromUrls(urls = [], types = [], rich = []) {
   const tarr = types || []   // default param only catches `undefined`; the backend can send `mediaTypes: null`
+  const rarr = rich || []    // PostResponse.media[] descriptors, index-aligned with mediaUrls; absent on legacy rows
   return (urls || []).map((url, i) => {
     const t = tarr[i] || 'IMAGE'
     const src = assetUrl(url)   // backend media URLs are relative → make absolute
     if (t === 'IMAGE') return { type: 'IMAGE', url: src, label: 'image', bg: `center/cover no-repeat url("${src}")`, ratio: '16/10' }
-    if (t === 'VIDEO') return { type: 'VIDEO', url: src, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '16/10' }
+    if (t === 'VIDEO') {
+      /* Adaptive HLS (additive): once the pipeline has packaged this video,
+         `variants.hls` carries the master playlist — preferred for playback,
+         with the progressive MP4 in `url` as the fallback. Legacy rows carry
+         no variants map and keep the extension-sniffed MP4 exactly as before. */
+      const hls = rarr[i]?.variants?.hls ? assetUrl(rarr[i].variants.hls) : null
+      return { type: 'VIDEO', url: hls || src, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '16/10' }
+    }
     return { type: t, url: src, label: t.toLowerCase() }
   })
 }
@@ -318,9 +333,13 @@ export function postFromFeedItem(dto) {
   const isReel = (dto.postType === 'REEL')
   const isVoice = (dto.postType === 'VOICE_POST')
   const video = dto.videoUrl ? assetUrl(dto.videoUrl) : null
+  /* Adaptive HLS master (REEL-only, additive): preferred for playback when the
+     pipeline has packaged the clip; `videoUrl` stays the progressive MP4 and
+     remains the fallback for rows the packager hasn't reached. */
+  const hls = isReel && dto.videoHlsUrl ? assetUrl(dto.videoHlsUrl) : null
   const cover = dto.mediaUrl ? assetUrl(dto.mediaUrl) : null   // VOICE_POST: this is the audio URL
   let media = []
-  if (isReel && (video || cover)) {
+  if (isReel && (video || hls || cover)) {
     /* A STILL reel — a photo posted as a reel — is exactly a reel row with no
        `videoUrl`: the server's own `firstVideoUrl` returns null when nothing in
        mediaTypes is VIDEO, while the cover falls back to the first URL. That is
@@ -328,8 +347,8 @@ export function postFromFeedItem(dto) {
        the two are told apart by the file extension the storage layer keeps on
        every key (`posts/media/{uuid}.jpg`). Extension-less / unknown → assume
        video, which keeps the legacy hydrate-on-error path intact. */
-    media = video || !isImageUrl(cover)
-      ? [{ type: 'VIDEO', url: video || cover, poster: cover, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '9/16' }]
+    media = video || hls || !isImageUrl(cover)
+      ? [{ type: 'VIDEO', url: hls || video || cover, poster: cover, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '9/16' }]
       : [{ type: 'IMAGE', url: cover, poster: cover, label: 'photo', bg: `center/cover no-repeat url("${cover}")`, ratio: '9/16' }]
   } else if (!isVoice && dto.mediaUrl) {
     media = mediaFromUrls([dto.mediaUrl], ['IMAGE'])
@@ -351,7 +370,8 @@ export function postFromFeedItem(dto) {
     body: dto.textPreview || '',
     location: null,
     media,
-    videoUrl: video,
+    videoUrl: video,        // progressive MP4 — kept as-is so fallbacks stay HLS-free
+    videoHlsUrl: hls,
     audioUrl: isVoice ? cover : null,   // VOICE_POST playable audio (feed puts it in mediaUrl)
     /* Attached Sound — FeedItemResponse does NOT carry it today (the reels
        viewer re-reads GET /posts/{id} for the active clip). Carried here
@@ -501,7 +521,7 @@ export function postFromResponse(dto) {
   const a = authorFrom(dto.author, dto.authorId)
   const all = dto.postType === 'VOICE_POST'
     ? [{ type: 'AUDIO', label: dto.audioTrackName || 'voice note', duration: '0:00' }]
-    : mediaFromUrls(dto.mediaUrls, dto.mediaTypes)
+    : mediaFromUrls(dto.mediaUrls, dto.mediaTypes, dto.media)   // dto.media: rich descriptors (variants.hls) — additive, null on legacy reads
   /* A REEL can carry an overlay document (text / emoji / moving stickers) as a
      second part. The backend types any non image/video/audio upload as OTHER,
      so that is the slot it comes back in — lifted out here so it can never
@@ -513,7 +533,10 @@ export function postFromResponse(dto) {
      and validated before a single item is drawn, and anything unparseable is
      dropped silently — so a wrong guess costs one failed request, never a
      broken frame. */
-  const overlay = all.find(m => m.type === 'OTHER' && m.url)
+  /* REEL-scoped now: regular posts can carry real generic-file attachments
+     (typed OTHER by the backend) since POST_MEDIA accepts FILE — only a reel
+     treats an OTHER part as its overlay document. */
+  const overlay = dto.postType === 'REEL' ? all.find(m => m.type === 'OTHER' && m.url) : null
   /* A REEL's VOICEOVER travels the same way: recorded in the composer,
      uploaded as an audio part, typed AUDIO by classifyMedia. Lifted out for
      the same reasons as the overlay — an AUDIO entry inside a reel's `media`

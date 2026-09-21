@@ -62,14 +62,18 @@ const clockOf = (iso) => {
    each tick recomputes from the timestamp, so a throttled background tab
    never drifts — it snaps right on the next tick. */
 function ElapsedClock({ startedAt }) {
-  const [, force] = React.useReducer(v => v + 1, 0)
+  /* The tick stores the clock time in STATE rather than force-rendering and
+     reading Date.now() in render (an impure render the compiler rules refuse).
+     Same drift behaviour: every tick recomputes from the wall clock. */
+  const [now, setNow] = React.useState(0)
   React.useEffect(() => {
     if (!startedAt) return undefined
-    const t = setInterval(force, 1000)
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [startedAt])
-  const ms = Date.now() - Date.parse(startedAt)
-  if (!startedAt || Number.isNaN(ms) || ms < 0) return null
+  const ms = now - Date.parse(startedAt)
+  if (!startedAt || !now || Number.isNaN(ms) || ms < 0) return null
   const secs = Math.floor(ms / 1000)
   const h = Math.floor(secs / 3600)
   const m = String(Math.floor(secs / 60) % 60).padStart(2, '0')
@@ -683,6 +687,9 @@ function StreamRoom({ streamId, recordRequested, onExit }) {
         },
         onState: (st) => {
           if (st === 'connected') setCast('live')
+          // publishCamera already retries a dropped connection from scratch
+          // (1s/2s/4s backoff) before ever reporting 'failed' here — by the
+          // time we see it, reconnecting has already been tried and lost.
           else if (st === 'failed') { setCast('error'); setCastErr('The connection to the media server dropped. Try again.') }
         },
         onHealth: (state, detail) => setCamHealth({ state, detail: detail || '' }),
@@ -763,7 +770,10 @@ function StreamRoom({ streamId, recordRequested, onExit }) {
         },
         onState: (st) => {
           /* A dead WHIP connection is a silent black cell for everyone AND a
-             seat still counted against the cap — say it and free it. */
+             seat still counted against the cap — say it and free it.
+             publishCamera already retried the connection from scratch (1s/2s/4s
+             backoff) before surfacing 'failed' here, so by now it's genuinely
+             unrecoverable — free the seat rather than keep it warm. */
           if (st === 'failed' && guestCastRef.current) {
             showToast('Your stage connection dropped — you’re off the stage. Raise your hand to come back.')
             stopGuestCast()
@@ -1114,6 +1124,11 @@ function StreamRoom({ streamId, recordRequested, onExit }) {
               if (dead) return
               if (st === 'connected') setPlayback('webrtc')
               // If the WebRTC path drops, fall back to HLS mid-stream.
+              // Note: playWhep already retries 'failed' internally from scratch
+              // (1s/2s/4s backoff) before it ever reaches us, so this only fires
+              // once that's exhausted. 'disconnected' is passed straight through
+              // (not retried inside playWhep) and still falls back immediately,
+              // same as before.
               if ((st === 'failed' || st === 'disconnected') && whepRef.current) {
                 stopWhep(); if (!dead) attachHls()
               }
@@ -1368,8 +1383,11 @@ function StreamRoom({ streamId, recordRequested, onExit }) {
                   who comes up splits it — 2 side by side, then 2×2, then a
                   3-wide grid. The room's ONE main <video> rides inside as the
                   host's cell, so the attach effects never re-wire. */}
+              {/* lv-mirror only while HOSTING: the same element plays the
+                  WHEP feed for viewers, and mirroring a remote picture would
+                  flip someone else's face and text for no reason. */}
               <StageGrid
-                hostSlot={<video ref={videoRef} className="lv-video" playsInline autoPlay muted={isHost || vidMuted}/>}
+                hostSlot={<video ref={videoRef} className={'lv-video' + (isHost ? ' lv-mirror' : '')} playsInline autoPlay muted={isHost || vidMuted}/>}
                 stream={stream} stage={stage} myId={myId} isHost={isHost}
                 hostCamOff={isHost ? !camOn : presence['@host'] === 'off'}
                 presence={presence} connsRef={connsRef} cardOf={userOf} busyId={stageBusyId}
@@ -1399,6 +1417,16 @@ function StreamRoom({ streamId, recordRequested, onExit }) {
                   <Icon name="expand" className="sm"/>
                 </button>
               </div>
+
+              {/* Non-blocking connect indicator: 'probing' is a healthy state
+                  (WHEP dialling / HLS warming up) but it used to render
+                  NOTHING — a black stage with no signal. The pill is purely
+                  informational (pointer-events:none, rung 4 with the topbar);
+                  chat keeps flowing beside it since it rides the SSE, not the
+                  video element. */}
+              {!isHost && playback === 'probing' && (
+                <span className="lv-wait" role="status"><i aria-hidden="true"/>Connecting stream…</span>
+              )}
 
               {/* Autoplay is only guaranteed muted — say so instead of playing
                   a silent stream that looks broken. One tap, gone. */}

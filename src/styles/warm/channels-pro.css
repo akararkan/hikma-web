@@ -196,7 +196,7 @@
   display:inline-flex;align-items:center;gap:5px;
   border:1px solid var(--ox-sky);background:var(--ox-sky-wash);color:var(--ox-blue-mid);
   border-radius:999px;padding:3px 11px;font-size:12px;font-weight:600;cursor:pointer;
-  transition:background .14s ease,color .14s ease;
+  transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease);
 }
 .cp-cat .ico{ width:11px;height:11px;opacity:.7; }
 .cp-cat:hover{ background:var(--ox-sky);color:var(--ox-blue); }
@@ -284,7 +284,7 @@
 .cp-count{
   font-size:11.5px;color:var(--gold-deep);
   border:1px solid var(--brass-soft);background:var(--gold-wash);
-  border-radius:999px;padding:1px 8px;font-weight:650;
+  border-radius:999px;padding:1px 8px;font-weight:var(--w-demi);
   font-variant-numeric:tabular-nums;
 }
 
@@ -314,7 +314,7 @@
   order:0;flex:0 0 auto;
   display:inline-flex;align-items:center;gap:7px;
   color:var(--muted);
-  font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;
+  font-size:11px;font-weight:var(--w-demi);letter-spacing:var(--track-caps);text-transform:uppercase;
 }
 /* keys align with each other even though icons vary — the icon is a fixed slot */
 .cp-facts dt .ico{ width:14px;height:14px;flex:0 0 auto;color:var(--ox-blue-link); }
@@ -327,7 +327,7 @@
   border:0;background:transparent;padding:0;cursor:pointer;
   color:var(--ox-blue-link);font:inherit;font-weight:600;
   text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ox-sky);
-  transition:color .14s ease;
+  transition:color var(--t-base) var(--ease);
 }
 .cp-link:hover{ color:var(--ox-blue);text-decoration-color:currentColor; }
 .cp-open{ margin-top:18px; }
@@ -399,7 +399,7 @@
 .cm-head-t{ flex:1;min-width:0; }
 .cm-head-k{
   display:block;
-  font:700 10px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;
+  font:700 10px/1 var(--sans);letter-spacing:var(--track-kicker);text-transform:uppercase;
   color:var(--gold-deep);
 }
 .cm-head-t h3{
@@ -433,9 +433,9 @@
   padding:9px 14px;
   font:600 13px/1 var(--sans);color:var(--ink-soft);
   white-space:nowrap;
-  transition:background .14s ease,border-color .14s ease,color .14s ease;
+  transition:background var(--t-base) var(--ease),border-color var(--t-base) var(--ease),color var(--t-base) var(--ease);
 }
-.cm-tab-btn .ico{ color:var(--muted);transition:color .14s ease; }
+.cm-tab-btn .ico{ color:var(--muted);transition:color var(--t-base) var(--ease); }
 .cm-tab-btn:hover{ background:var(--gold-wash);color:var(--navy); }
 .cm-tab-btn:hover .ico{ color:var(--gold-deep); }
 .cm-tab-btn.on{ background:var(--navy);border-color:var(--navy);color:#f2f0f0; }
@@ -450,7 +450,7 @@
 .cm-pane{
   display:grid;gap:16px;
   padding-bottom:24px;
-  animation:cmPaneIn .18s ease-out both;
+  animation:cmPaneIn var(--t-slow) var(--ease) both;
 }
 /* a pane that ends in the sticky save bar owns its own bottom edge */
 .cm-pane:has(.cm-save){ padding-bottom:0; }
@@ -537,7 +537,7 @@
   background:rgba(0,23,47,.52);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   color:#ffffff;font:600 12px/1.3 var(--sans);white-space:nowrap;
-  transition:background .14s ease,border-color .14s ease;
+  transition:background var(--t-base) var(--ease),border-color var(--t-base) var(--ease);
 }
 .cm-art-btn:hover{ background:rgba(0,23,47,.74);border-color:rgba(255,255,255,.45); }
 .cm-art-btn:focus-within{ outline:2px solid #ffffff;outline-offset:1px; }
@@ -577,7 +577,7 @@
   display:grid;place-items:center;
   background:var(--navy);color:#f2f0f0;
   box-shadow:0 0 0 2px var(--card);
-  transition:background .14s ease,transform .14s ease;
+  transition:background var(--t-base) var(--ease),transform var(--t-base) var(--ease);
 }
 .cm-art-cam:hover{ background:var(--navy-deep);transform:scale(1.07); }
 .cm-art-cam:focus-within{ outline:2px solid var(--blue);outline-offset:1px; }
@@ -626,7 +626,7 @@
 }
 .cm-dirty::before{
   content:"";width:7px;height:7px;border-radius:50%;
-  background:var(--line);transition:background .2s ease,box-shadow .2s ease;
+  background:var(--line);transition:background var(--t-slow) var(--ease),box-shadow var(--t-slow) var(--ease);
 }
 .cm-dirty.on{ color:var(--gold-deep); }
 .cm-dirty.on::before{ background:var(--gold);box-shadow:0 0 0 3px rgba(127,168,206,.18); }
@@ -697,7 +697,7 @@
 /* Picker rows are BUTTONS (whole row toggles), so undo the button chrome. */
 .ca-pick{
   width:100%;font:inherit;text-align:start;cursor:pointer;
-  transition:border-color .14s ease,background .14s ease;
+  transition:border-color var(--t-base) var(--ease),background var(--t-base) var(--ease);
 }
 .ca-pick:hover:not(:disabled){ border-color:var(--ox-blue-link); }
 .ca-pick.on{ border-color:var(--ox-blue-link);background:var(--ox-wash); }
@@ -818,7 +818,7 @@
   width:100%;height:var(--h);min-height:2px;
   background:var(--navy);
   border-radius:4px 4px 0 0;                   /* rounded data-end, square at the baseline */
-  transition:background .12s ease;
+  transition:background var(--t-fast) var(--ease);
 }
 .cst-col.peak .cst-col-bar{ background:var(--gold); }
 .cst-col:hover .cst-col-bar{ background:var(--emerald-bright); }
@@ -866,7 +866,7 @@
 }
 .cst-soft-h{
   margin:0;display:flex;align-items:center;gap:6px;
-  font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+  font-size:12px;text-transform:uppercase;letter-spacing:var(--track-caps);color:var(--muted);
 }
 
 .cst-top{ display:grid;gap:6px; }
@@ -1094,7 +1094,7 @@
   box-shadow:inset 0 0 0 1.5px var(--blue);
 }
 .ch-row.is-post .ch-react-n{
-  font-size:14px;font-weight:650;color:var(--blue);
+  font-size:14px;font-weight:var(--w-demi);color:var(--blue);
 }
 .ch-row.is-post .ch-react.mine .ch-react-n{ color:var(--navy-deep); }
 
@@ -1142,7 +1142,7 @@
   background:var(--card);
   box-shadow:var(--shadow-sm);
   cursor:pointer;font:inherit;text-align:start;
-  transition:background .14s ease,border-color .14s ease,transform .12s ease;
+  transition:background var(--t-base) var(--ease),border-color var(--t-base) var(--ease),transform var(--t-fast) var(--ease);
 }
 .ch-cbar:hover{ background:var(--gold-wash);border-color:var(--brass-soft); }
 .ch-cbar:active{ transform:scale(.985); }
@@ -1159,7 +1159,7 @@
   border-inline-start:1.5px solid var(--line);
   border-block-end:1.5px solid var(--line);
   border-end-start-radius:10px;
-  transition:border-color .14s ease;
+  transition:border-color var(--t-base) var(--ease);
 }
 .ch-cbar:hover::before{ border-color:var(--brass-soft); }
 
@@ -1173,14 +1173,14 @@
    being drawn around each one — and it tracks the hover wash so the stack
    never looks cut out of the wrong paper. (Avatar's root class is `.avatar`;
    the old `.av` selector here never matched anything.) */
-.ch-cbar-face .avatar{ box-shadow:0 0 0 2px var(--card);transition:box-shadow .14s ease; }
+.ch-cbar-face .avatar{ box-shadow:0 0 0 2px var(--card);transition:box-shadow var(--t-base) var(--ease); }
 .ch-cbar:hover .ch-cbar-face .avatar{ box-shadow:0 0 0 2px var(--gold-wash); }
 
 .ch-cbar-ico{ flex:0 0 auto;color:var(--gold-deep);opacity:.8;margin-inline-start:2px; }
 
 .ch-cbar-label{
   flex:0 1 auto;min-width:0;
-  font-size:13.5px;font-weight:650;color:var(--navy);
+  font-size:13.5px;font-weight:var(--w-demi);color:var(--navy);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 /* The numeral is the one gold thing on the pill — serif, tabular so a live
@@ -1210,7 +1210,7 @@
   flex:0 0 auto;width:17px;height:17px;
   color:var(--gold-deep);opacity:.45;
   transform:scaleX(var(--go-flip,1)) translateX(var(--go-x,0px));
-  transition:opacity .14s ease,transform .16s ease;
+  transition:opacity var(--t-base) var(--ease),transform var(--t-base) var(--ease);
 }
 .ch-cbar:hover .ch-cbar-go{ opacity:1;--go-x:2px; }
 [dir="rtl"] .ch-cbar-go{ --go-flip:-1; }
@@ -1272,7 +1272,7 @@
 .cc-row-name{
   display:inline-flex;align-items:center;gap:4px;
   padding:0;border:0;background:none;cursor:pointer;
-  font:inherit;font-weight:650;color:var(--navy-deep);
+  font:inherit;font-weight:var(--w-demi);color:var(--navy-deep);
   min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .cc-row-name:hover{ color:var(--blue);text-decoration:underline; }
@@ -1423,7 +1423,7 @@
 }
 
 /* =========================================================
-   11 · /channels — the container pass
+   14 · /channels — the container pass
    ---------------------------------------------------------
    Loaded after ika-messages-theme's §6–8, so this is the final
    word on the page's shells: the "Your channels" rail card, the
@@ -1523,8 +1523,8 @@
 .cm-modal .cn-filters .cn-chip{ height:32px;padding:0 13px;font-size:12.5px; }
 
 /* ---- switches: 44px hit area without moving a pixel ---- */
-.cm-modal .ci-switch{ position:relative; }
-.cm-modal .ci-switch::before{ content:"";position:absolute;inset:-11px; }
+.ch-modal .ci-switch{ position:relative; }
+.ch-modal .ci-switch::before{ content:"";position:absolute;inset:-11px; }
 
 /* ---- destructive affordance visible at rest, not only on hover ---- */
 .icon-btn.danger{ color:var(--danger);opacity:.72;border-color:rgba(156,58,51,.25); }
@@ -1540,7 +1540,7 @@
 .cst-col-tip{
   display:block;opacity:0;visibility:hidden;
   transform:translate(-50%,3px);
-  transition:opacity .15s ease,transform .15s ease,visibility .15s;
+  transition:opacity var(--t-base) var(--ease),transform var(--t-base) var(--ease),visibility var(--t-base);
 }
 .cst-col:hover .cst-col-tip,
 .cst-col:focus-within .cst-col-tip{
@@ -1594,7 +1594,7 @@
 }
 
 /* =========================================================
-   13 · Prototype polish — 2026-07 chat-prototypes handoff
+   15 · Prototype polish — 2026-07 chat-prototypes handoff
    These rules live HERE (not in ika-messages-theme.css)
    because channels-pro loads last before responsive.css:
    equal-specificity poll/discover rules must beat §9/§2
@@ -1644,3 +1644,82 @@
 @media (prefers-reduced-motion:reduce){
   .cn-grid > .cn-card:not(.cn-skel){ animation:none; }
 }
+
+/* =========================================================
+   16 · Refinement pass (2026-09) — geometry, reach, honesty
+   ---------------------------------------------------------
+   Appended, never interleaved: everything here OVERRIDES the
+   sections above by source order, so the history of each rule
+   stays readable in place. Values come from the theme tokens;
+   the two colour changes are contrast repairs, each carrying
+   its measured ratio.
+   ========================================================= */
+
+/* ---- ultrawide: the page reads centred, not left-pinned ----
+   chat-extras caps the directory at 1120px but never centres it, and the
+   profile had no cap at all — on a 1920px screen both hugged the inline
+   start with ~460px of dead space trailing. */
+/* width:100% matters: a grid item with auto inline margins stops stretching
+   and shrinks to fit-content — the explicit width restores the full track,
+   the max-width caps it, and the auto margins split what remains. */
+.cn-page .col-main{ width:100%; margin-inline:auto; }
+.cp-page .col-main{ width:100%; max-width:1120px; margin-inline:auto; }
+
+/* ---- contrast repairs (flagged, measured) ----
+   --muted #616b7c on --gold-wash #dce9f6 = 4.36:1 — under AA for the 12px
+   meta lines on the Admins owner-row and fresh invite rows. --ink-soft
+   #4d5768 on the same wash = 5.92:1. Same ink family, one step darker. */
+.ca-row.owner .ca-row-s,
+.cil-row.fresh .cil-meta{ color:var(--ink-soft); }
+
+/* White 12px text on rgba(0,23,47,.52) glass holds 11.3:1 over the derived
+   tint but can fall to 3.71:1 over a near-white uploaded cover. At .66 the
+   worst case is ≈4.6:1 and the chip still reads as glass. */
+.cm-art-btn{ background:rgba(0,23,47,.66); }
+
+/* ---- the Requests tab wears its queue ----
+   An approver should not have to open the pane to learn people are
+   waiting. Same recipe as the rail's unread dot; blue on white = 8.57:1. */
+.cm-tab-n{
+  flex:0 0 auto; margin-inline-start:auto;
+  min-width:18px; height:18px; padding:0 5px;
+  display:grid; place-items:center; border-radius:999px;
+  background:var(--blue); color:#fff;
+  font:var(--w-bold) 10px/1 var(--sans);
+}
+
+/* ---- the rail admits it scrolls ----
+   A flat strip with an invisible scrollbar hides every channel past the
+   fold. Thin stone thumb: visible at rest, quiet on the page. */
+.cn-rail{ scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+.cn-rail::-webkit-scrollbar{ height:8px; }
+.cn-rail::-webkit-scrollbar-track{ background:transparent; }
+.cn-rail::-webkit-scrollbar-thumb{ background:var(--line); border-radius:999px; }
+
+/* ---- reach: the most-tapped controls were under the 40px floor ----
+   .cn-btn (About/Open/Subscribe/share) is 34px, category chips 32px, the
+   profile category chip ~25px. The invisible-extension idiom the switches
+   already use, applied where thumbs actually land. Extensions stay inside
+   the flex gaps (−4px vs 6–8px gutters), so neighbours keep distinct hits. */
+@media (pointer:coarse){
+  .cn-btn,.cn-chip.sm,.cp-cat{ position:relative; }
+  .cn-btn::after,.cn-chip.sm::after{
+    content:""; position:absolute; inset:-4px; border-radius:inherit;
+  }
+  .cp-cat::after{
+    content:""; position:absolute; inset:-8px -4px; border-radius:inherit;
+  }
+}
+
+/* ---- the two motion effects the reduce blankets missed ---- */
+@media (prefers-reduced-motion:reduce){
+  .cm-art-spin{ animation:none; opacity:.6; }   /* the busy state stays visible, still */
+  .cm-art-cam{ transition:none; }
+  .cm-art-cam:hover{ transform:none; }
+}
+
+/* ---- §12's "one rhythm" rule, restated in its own tokens ----
+   Identical computed values (12/16px) — the pass that chose them predates
+   the --sp ladder; now the sheet says what it means. */
+.ca,.cil{ gap:var(--sp-3); }
+.cm-pane,.cm-stack{ gap:var(--sp-4); }

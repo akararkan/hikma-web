@@ -36,9 +36,28 @@ import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon, Avatar, fmt } from '../components/ui.jsx'
 import { initialsOf, handleOf } from '../api/adapters.js'
+import { PymkRail } from '../components/PeopleYouMayKnow.jsx'
 import { api, hitHref } from '../api/index.js'
 
 const SIZE = 12
+
+/* Recent searches — client-only (there is no server history read; the GLOBAL_
+   SEARCH activity log is write-side). Saved on COMMIT signals — Enter, opening
+   a hit, arriving with ?q= — never on the debounced keystrokes, so the list
+   holds searches, not typos. Capped at 8, case-insensitively deduped. */
+const RECENTS_KEY = 'ika:recentSearches'
+const readRecents = () => {
+  try { return (JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]') || []).filter(x => typeof x === 'string' && x.trim()) }
+  catch { return [] }
+}
+const pushRecent = (term) => {
+  const t = String(term || '').trim()
+  const cur = readRecents()
+  if (!t) return cur
+  const next = [t, ...cur.filter(x => x.toLowerCase() !== t.toLowerCase())].slice(0, 8)
+  try { localStorage.setItem(RECENTS_KEY, JSON.stringify(next)) } catch { /* best-effort */ }
+  return next
+}
 
 /* The tab row IS the `types=` vocabulary — all eight, plus ALL. Keeping the
    list here (rather than importing SEARCH_TYPES) is deliberate: the order and
@@ -63,7 +82,7 @@ const TYPE_META = {
   ANSWER:   { icon:'comment',   label:'Answer',   plural:'Answers',   color:'var(--emerald-deep)' },
   RESEARCH: { icon:'research',  label:'Research', plural:'Research',  color:'var(--brass)' },
   USER:     { icon:'user',      label:'Person',   plural:'People',    color:'var(--navy)' },
-  CHANNEL:  { icon:'broadcast', label:'Channel',  plural:'Channels',  color:'var(--blue)' },
+  CHANNEL:  { icon:'megaphone', label:'Channel',  plural:'Channels',  color:'var(--blue)' },
   SOUND:    { icon:'music',     label:'Sound',    plural:'Sounds',    color:'var(--emerald-deep)' },
 }
 const TYPE_ORDER = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'CHANNEL', 'SOUND']
@@ -109,6 +128,38 @@ function gradientFor(seed = '') {
    by" anyone, a channel's `authorUsername` IS its @handle, and a
    sound's `authorName` is the ARTIST.
    --------------------------------------------------------- */
+
+/* Real thumbnail layer for a reel tile: the poster image when the row carries
+   one, otherwise the video element's own first frame — preload="metadata"
+   paints it without downloading the clip, and the #t=0.1 media fragment
+   forces Safari to actually render that frame. Renders nothing (the tile's
+   gradient fallback shows through) when the reel has no media at all. */
+const REEL_IMG_RE = /\.(jpe?g|png|webp|gif|avif)([?#]|$)/i
+function ReelShot({ media }) {
+  const m = media?.[0] || null
+  const url = m?.poster || m?.url || null
+  if (!url) return null
+  if (REEL_IMG_RE.test(url)) {
+    return (
+      <span
+        className="reel-shot"
+        style={{ backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundColor: '#0d1520' }}
+        aria-hidden="true"
+      />
+    )
+  }
+  return (
+    <video
+      className="reel-shot"
+      src={`${url}#t=0.1`}
+      preload="metadata"
+      muted
+      playsInline
+      aria-hidden="true"
+      tabIndex={-1}
+    />
+  )
+}
 
 /** Content hit — post, reel, question, answer, research. */
 function ContentRow({ hit, onOpen }) {
@@ -170,7 +221,7 @@ function ChannelRow({ hit, onOpen }) {
   return (
     <article className="qna-card x-hit x-hit-channel" onClick={onOpen} data-hit={`CHANNEL:${hit.contentId}`}>
       <header>
-        <span className="x-hit-crest"><Icon name="broadcast" className="sm"/></span>
+        <span className="x-hit-crest"><Icon name="megaphone" className="sm"/></span>
         <div>
           <div className="qna-name"><b dir="auto">{title}</b></div>
           <div className="qna-sub">{handle ? `@${handle}` : 'Public channel'}{hit.time && <> · {hit.time}</>}</div>
@@ -258,6 +309,7 @@ export function ExplorePage() {
   const [sounds, setSounds] = React.useState([])
   const [featured, setFeatured] = React.useState([])
   const [reels, setReels] = React.useState([])
+  const [channels, setChannels] = React.useState([])
   const [trending, setTrending] = React.useState([])
 
   const audioRef = React.useRef(null)
@@ -367,6 +419,8 @@ export function ExplorePage() {
      the mount effect, so an empty seed makes it schedule a second, identical
      search for a query the mount effect is already running. */
   const lastTerm = React.useRef(initialQ)
+  const [recents, setRecents] = React.useState(readRecents)
+
   /* The debounce timer lives in a ref so anything that searches NOW can cancel
      it. Otherwise a tab click within the debounce window is overwritten 350ms
      later by the timer, which still carries the previous filter. */
@@ -409,6 +463,7 @@ export function ExplorePage() {
   React.useEffect(() => {
     if (urlQ === lastTerm.current) return
     setQ(urlQ)
+    if (urlQ) setRecents(pushRecent(urlQ))   // typeahead / shared link / Back — all committed searches
     doSearch(urlQ)          // owns lastTerm, the URL and the request
   }, [urlQ]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -435,17 +490,26 @@ export function ExplorePage() {
   }, [soundParam])
 
   React.useEffect(() => {
-    api.sounds.byCategory('NASHEED').then(setSounds).catch(() => {})
-    api.research.feed({ size: 2 }).then(setFeatured).catch(() => {})
+    // The category endpoint can return the same sound twice on live data —
+    // dedupe by title+artist for display (the rail is a shelf, not a ledger).
+    api.sounds.byCategory('NASHEED').then(rows => {
+      const seen = new Set()
+      setSounds((rows || []).filter(s => {
+        const k = `${s.title}|${s.artist}`
+        return !seen.has(k) && seen.add(k)
+      }).slice(0, 5))
+    }).catch(() => {})
+    api.research.feed({ size: 3 }).then(setFeatured).catch(() => {})
+    api.channels.discover('').then(rows => setChannels((rows || []).slice(0, 4))).catch(() => {})
     ;(async () => {
       let r = []
-      try { r = await api.reels.forYou({ pageSize: 6 }) } catch { /* not deployed */ }
-      if (!r?.length) { try { r = await api.reels.feed({ pageSize: 6 }) } catch { /* ignore */ } }
+      try { r = await api.reels.forYou({ pageSize: 9 }) } catch { /* not deployed */ }
+      if (!r?.length) { try { r = await api.reels.feed({ pageSize: 9 }) } catch { /* ignore */ } }
       setReels(r || [])
     })()
   }, [])
 
-  const onKey = (e) => { if (e.key === 'Enter') doSearch(q.trim()) }
+  const onKey = (e) => { if (e.key === 'Enter') { setRecents(pushRecent(q.trim())); doSearch(q.trim()) } }
   /* Clearing goes through doSearch('') rather than resetting state by hand:
      that path already cancels the pending keystroke AND aborts the request on
      the wire, which is what stops a search from before the click repainting
@@ -456,6 +520,7 @@ export function ExplorePage() {
   }
 
   const openHit = (h) => {
+    if (lastTerm.current) setRecents(pushRecent(lastTerm.current))   // a search someone opened a result from is worth remembering
     if (h.contentType === 'SOUND') { previewHit(h); return }
     const href = hitHref(h)
     if (href) navigate(href)
@@ -500,8 +565,8 @@ export function ExplorePage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <h1>Explore <span className="phead-ar" lang="ar" dir="rtl">استكشاف</span></h1>
-            <p className="sub">Search posts, reels, answers, research, people, channels and sounds across the IKA community.</p>
+            <h1>Explore</h1>
+            <p className="sub">Search posts, reels, answers, research, people, channels and sounds across the Hikmah Web community.</p>
           </div>
         </div>
 
@@ -629,85 +694,151 @@ export function ExplorePage() {
             )}
           </>
         ) : (
-          <div className="explore-grid">
-            {!!trending.length && (
-              <section className="x-sec" style={{gridColumn:'1 / -1'}}>
-                <h3 className="x-kick">Trending tags</h3>
+          <div className="xd">
+            {!!recents.length && (
+              <section className="xd-strip">
+                <div className="xd-head">
+                  <h3 className="x-kick"><Icon name="clock" className="sm"/> Recent searches</h3>
+                  <button className="xd-all"
+                    onClick={() => { try { localStorage.removeItem(RECENTS_KEY) } catch { /* ignore */ } setRecents([]) }}>
+                    Clear
+                  </button>
+                </div>
                 <div className="chips" style={{ marginBottom: 0 }}>
-                  {trending.map(t => (
-                    <button key={t.tag} className="chip" onClick={() => navigate(`/tags/${encodeURIComponent(t.tag)}`)} title={`${fmt(t.usageCount)} uses`}>
-                      <span style={{ color:'var(--rubric)' }}>#</span>{t.tag}
-                      <i className="muted text-xs" style={{ fontStyle:'normal', marginLeft:4 }}>{fmt(t.usageCount)}</i>
+                  {recents.map(r => (
+                    <button key={r} className="chip" onClick={() => { setQ(r); doSearch(r) }} title={`Search “${r}” again`}>
+                      <Icon name="clock" className="xs"/>{r}
                     </button>
                   ))}
                 </div>
               </section>
             )}
-            <section className="x-sec" style={{gridColumn:'1 / -1'}}>
-              <h3 className="x-kick">Featured research</h3>
-              {featured.length ? (<>
-                <article className="r-hero" onClick={() => navigate(`/research/${featured[0].id}`)}>
-                  <span className="rh-ph" style={{ background: featured[0].cover }}/>
-                  <div className="rh-panel">
-                    <span className="rh-meta font-mono">{featured[0].irc}</span>
-                    <h3 dir="auto">{featured[0].title}</h3>
-                    {featured[0].abstract && <p className="r-abs">{featured[0].abstract}</p>}
-                  </div>
-                </article>
-                {featured.length > 1 && (
-                  <div className="r-list">
-                    {featured.slice(1).map(r => (
-                      <article key={r.id} className="r-card" onClick={() => navigate(`/research/${r.id}`)}>
-                        <div className="r-cover" style={{ background:r.cover }}><span className="r-irc font-mono">{r.irc}</span></div>
-                        <div className="r-body"><h3>{r.title}</h3><p className="r-abs">{r.abstract}</p></div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>) : <p className="muted text-sm">No research yet.</p>}
-            </section>
 
-            <section className="x-sec">
-              <h3 className="x-kick">Trending sounds</h3>
-              <div className="rail-list">
-                {sounds.length ? sounds.map(s => (
-                  <div key={s.id} className="rail-row">
-                    <span className="src-ic" style={{ background:'var(--emerald-deep)' }}><Icon name="music" className="sm"/></span>
-                    <div className="rail-info"><div className="rail-name"><b>{s.title}</b></div><div className="rail-sub">{s.artist}</div></div>
-                    <button className="icon-btn tint" onClick={() => preview(s)} aria-label={playing === s.id ? 'Pause' : 'Preview'}>
-                      <Icon name={playing === s.id ? 'pause' : 'play'} className="sm"/>
-                    </button>
-                  </div>
-                )) : <p className="muted text-sm">No sounds yet.</p>}
-              </div>
-            </section>
-
-            <section className="x-sec">
-              <h3 className="x-kick">Trending reels</h3>
-              {reels.length ? (<>
-                <button className="hero-reel" onClick={() => navigate('/reels')}>
-                  <span className="hr-ph" style={{ background: reels[0].media?.[0]?.bg || '#16223a' }}/>
-                  <span className="hr-ov">
-                    <span className="hr-play"><Icon name="play"/></span>
-                    <span className="hr-tx">
-                      <b>{(reels[0].body || 'Featured reel').slice(0, 64)}</b>
-                      <i>▶ {fmt(reels[0].views)} views · open reels</i>
-                    </span>
-                  </span>
-                </button>
-                <div className="explore-reels">
-                  {reels.slice(1).map(r => (
-                    <button key={r.id} className="plate-reel" onClick={() => navigate('/reels')}>
-                      <span className="pr-scr" style={{ background:r.media?.[0]?.bg || '#16223a' }}>
-                        <span className="pr-play"><Icon name="play"/></span>
-                        <span className="pr-dur font-mono">▶ {fmt(r.views)}</span>
-                      </span>
-                      <span className="pr-strip"><b className="pr-title">{(r.body || 'Reel').slice(0, 40)}</b></span>
+            {!!trending.length && (
+              <section className="xd-strip">
+                <div className="xd-head">
+                  <h3 className="x-kick"><Icon name="trending" className="sm"/> Trending tags</h3>
+                </div>
+                <div className="xd-tags">
+                  {/* The endpoint is pre-ranked (top-N by the trending window),
+                      so the position IS the rank — the top three wear the
+                      Oxford chip; everyone else stays quiet. */}
+                  {trending.map((t, i) => (
+                    <button key={t.tag} className={'xd-tag' + (i < 3 ? ' top' : '')}
+                      onClick={() => navigate(`/tags/${encodeURIComponent(t.tag)}`)}
+                      title={`#${i + 1} trending · ${fmt(t.usageCount)} uses`}>
+                      <i>{i + 1}</i>
+                      <b dir="auto">#{t.tag}</b>
+                      <span>{fmt(t.usageCount)}</span>
                     </button>
                   ))}
                 </div>
-              </>) : <p className="muted text-sm">No reels yet.</p>}
-            </section>
+              </section>
+            )}
+
+            <div className="xd-cols">
+              <div className="xd-main">
+                <section className="xd-sec">
+                  <div className="xd-head">
+                    <h3 className="x-kick"><Icon name="reels" className="sm"/> Trending reels</h3>
+                    <button className="xd-all" onClick={() => navigate('/reels')}>See all</button>
+                  </div>
+                  {reels.length ? (
+                    <div className="xd-reels">
+                      {reels.map((r, i) => (
+                        <button key={r.id} className={'xd-reel' + (i === 0 ? ' lead' : '')} onClick={() => navigate(`/reels/${r.id}`)}>
+                          <ReelShot media={r.media}/>
+                          <span className="xd-reel-ov" aria-hidden="true">
+                            <span className="xd-reel-play"><Icon name="play"/></span>
+                          </span>
+                          <span className="xd-reel-meta">
+                            {r.body ? <b dir="auto">{r.body.slice(0, i === 0 ? 64 : 40)}</b> : null}
+                            <i>▶ {fmt(r.views)}</i>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : <p className="muted text-sm">No reels yet.</p>}
+                </section>
+
+                <section className="xd-sec">
+                  <div className="xd-head">
+                    <h3 className="x-kick"><Icon name="research" className="sm"/> Featured research</h3>
+                    <button className="xd-all" onClick={() => navigate('/research')}>See all</button>
+                  </div>
+                  {featured.length ? (<>
+                    <article className="r-hero" onClick={() => navigate(`/research/${featured[0].id}`)}>
+                      <span className="rh-ph" style={{ background: featured[0].cover }}/>
+                      <div className="rh-panel">
+                        <span className="rh-meta font-mono">{featured[0].irc}</span>
+                        <h3 dir="auto">{featured[0].title}</h3>
+                        {featured[0].abstract && <p className="r-abs">{featured[0].abstract}</p>}
+                      </div>
+                    </article>
+                    {featured.length > 1 && (
+                      <div className="r-list">
+                        {featured.slice(1).map(r => (
+                          <article key={r.id} className="r-card" onClick={() => navigate(`/research/${r.id}`)}>
+                            <div className="r-cover" style={{ background:r.cover }}><span className="r-irc font-mono">{r.irc}</span></div>
+                            <div className="r-body"><h3>{r.title}</h3><p className="r-abs">{r.abstract}</p></div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </>) : <p className="muted text-sm">No research yet.</p>}
+                </section>
+              </div>
+
+              <aside className="xd-side">
+                <section className="xd-card">
+                  <div className="xd-head">
+                    <h3 className="x-kick"><Icon name="music" className="sm"/> Trending sounds</h3>
+                  </div>
+                  <div className="rail-list">
+                    {sounds.length ? sounds.map(s => (
+                      <div key={s.id} className="rail-row">
+                        {/* Real cover art when the sound has one; the music
+                            glyph only as the no-art fallback. */}
+                        <span
+                          className="src-ic"
+                          style={s.cover
+                            ? { backgroundImage: `url("${s.cover}")`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundColor: 'var(--emerald-deep)' }
+                            : { background: 'var(--emerald-deep)' }}
+                        >{!s.cover && <Icon name="music" className="sm"/>}</span>
+                        <div className="rail-info"><div className="rail-name"><b>{s.title}</b></div><div className="rail-sub">{s.artist}</div></div>
+                        <button className="icon-btn tint" onClick={() => preview(s)} aria-label={playing === s.id ? 'Pause' : 'Preview'}>
+                          <Icon name={playing === s.id ? 'pause' : 'play'} className="sm"/>
+                        </button>
+                      </div>
+                    )) : <p className="muted text-sm">No sounds yet.</p>}
+                  </div>
+                </section>
+
+                <PymkRail limit={4} title="People to follow"/>
+
+                {!!channels.length && (
+                  <section className="xd-card">
+                    <div className="xd-head">
+                      <h3 className="x-kick"><Icon name="megaphone" className="sm"/> Channels to join</h3>
+                      <button className="xd-all" onClick={() => navigate('/channels')}>See all</button>
+                    </div>
+                    <div className="xd-chan-list">
+                      {channels.map(c => (
+                        <button key={c.id} className="xd-chan" onClick={() => navigate(`/channels/${c.id}`)}>
+                          {c.avatarUrl
+                            ? <img src={c.avatarUrl} alt=""/>
+                            : <span className="xd-chan-ph"><Icon name="megaphone" className="sm"/></span>}
+                          <span className="xd-chan-body">
+                            <b dir="auto">{c.title}</b>
+                            <span>@{c.handle} · {fmt(c.subscriberCount)} subscriber{c.subscriberCount === 1 ? '' : 's'}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </aside>
+            </div>
           </div>
         )}
       </div>

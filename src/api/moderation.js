@@ -67,13 +67,27 @@ export const MODERATION_STATUSES = ['IN_REVIEW', 'PENDING', 'APPROVED', 'REJECTE
 /** ModerationVerdict — per-FIELD outcome, not per-case status. */
 export const MODERATION_VERDICTS = ['APPROVE', 'REVIEW', 'REJECT']
 
-/** ModeratedEntityType, in enum order. Same 13 keys as ENTITY_LABEL in
+/** ModeratedEntityType, in enum order. Same 14 keys as ENTITY_LABEL in
  *  src/lib/moderation.js — import the nouns from there, not from here. */
 export const MODERATED_ENTITY_TYPES = [
   'POST', 'POST_COMMENT', 'STORY', 'STORY_POLL', 'RESEARCH', 'RESEARCH_COMMENT',
   'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CHANNEL', 'STREAM_META',
-  'LIVE_CHAT', 'CONTENT_ANNOTATION',
+  'LIVE_CHAT', 'CONTENT_ANNOTATION', 'MEDIA_IMAGE',
 ]
+
+/** True for the NSFW image gate's cases (docs/moderation/image-moderation.md).
+ *  These break the text-case mold in five ways the console must honor:
+ *  fields[0].text is the image URL (open it — a dead link means the asset was
+ *  already deleted; approve as a no-op); scores are keyed `nsfw`/`normal`, not
+ *  the six text labels; the case detail's `thresholds.bands` are the TEXT bands
+ *  and never applied to this case (the image cuts are settings `image.*`);
+ *  `teachModel` is silently skipped server-side (a URL must never enter the
+ *  text training set); and rescore() returns the status unchanged (only a
+ *  human decides an image case). Reject deletes the whole media asset —
+ *  original plus every rendition — irreversibly. */
+export function isImageCase(entityType) {
+  return entityTypeName(entityType) === 'MEDIA_IMAGE'
+}
 
 /** ModerationLabel.wire() — the six classifier heads, in enum order. Score maps,
  *  threshold bands and training-example labels are ALL keyed by these exact
@@ -93,8 +107,11 @@ export const TRAINING_SOURCES = [
   'SEED_DATASET', 'ADMIN_MANUAL', 'ADMIN_CORRECTION', 'REVIEW_PROMOTION', 'USER_REPORT_CONFIRMED',
 ]
 
-/** QueueRow.reasonCode — why the case exists at all. */
-export const REASON_CODES = ['BLOCKLIST', 'MODEL', 'SLA_BREACH', 'DISABLED', 'NO_TEXT', 'ADMIN', 'INFERENCE_UNAVAILABLE']
+/** QueueRow.reasonCode — why the case exists at all. MODEL_UNAVAILABLE is the
+ *  image gate's fail-open marker (ImageModerationGate): the scorer was down,
+ *  the image published UNSCORED (maxScore 0.0, slaBreached true, scores {}) —
+ *  triage those newest-first once the container is back. */
+export const REASON_CODES = ['BLOCKLIST', 'MODEL', 'SLA_BREACH', 'DISABLED', 'NO_TEXT', 'ADMIN', 'INFERENCE_UNAVAILABLE', 'MODEL_UNAVAILABLE']
 
 /** PlatformKeyword.Severity. drift: admin-guide.md calls these `hard_block` /
  *  `soft_flag`; the enum has only these two spellings, in both directions. */

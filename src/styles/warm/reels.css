@@ -54,8 +54,7 @@
   background:radial-gradient(120% 85% at 50% 45%,transparent 55%,rgba(0,0,0,.28) 100%);
 }
 .rv-card.rv-skel::after{content:none}
-.rv-stage{cursor:grab;touch-action:none}
-.rv-stage:active{cursor:grabbing}
+.rv-stage{cursor:default;touch-action:none}   /* no hold-and-drag on desktop: two-finger scroll / wheel pages, touch swipes */
 
 /* sliding track mechanics (structural — see header note).
    Snappier spring than the original .55s: the clip is already buffered
@@ -394,3 +393,67 @@
   .rv-flash .ico{animation-duration:.25s} /* must still end — JSX unmounts onAnimationEnd */
   .watched-card.plate-reel,.watched-card.plate-reel:hover{transform:none}
 }
+
+/* =============== the track follows a two-finger scroll (Reels.jsx onWheel) ====
+   Nothing under it may start a text selection mid-gesture; the expanded
+   caption is the one place reading matters. */
+.rv-stage{user-select:none;-webkit-user-select:none}
+.rv-stage .rvm-caption.open{user-select:text;-webkit-user-select:text}
+/* profile scope chip — the reels of ONE author (/reels/:id?by=) */
+.rv-tab{white-space:nowrap}
+.rv-tab.rv-scope{display:inline-flex;align-items:center;gap:6px;cursor:default;max-width:170px;min-width:0}
+.rv-scope-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* phones: three pills must share the bar with the close button — the chip
+   gives way first, and the centering spacer is not worth its 40px here */
+@media(max-width:600px){
+  .rv-top:has(.rv-scope) .rv-top-spacer{width:0}
+  .rv-top:has(.rv-scope) .rv-segs{max-width:calc(100vw - 100px - var(--safe-l) - var(--safe-r))}
+  .rv-segs:has(.rv-scope) .rv-tab{padding:8px 11px;font-size:13px}
+  .rv-tab.rv-scope{max-width:118px;padding-inline:10px}
+}
+
+/* =============== 5b · Action rail — bare glyphs (2026-09-08) ===============
+   The circles are gone: the icons sit directly on the footage, the way the
+   TikTok/Instagram rails do — legibility comes from a real drop shadow, not
+   a plate. Same class hooks (.rvr / .on / .sv / .cv), so Reels.jsx is
+   untouched; this block out-orders §5 above and the base sheet. */
+.rv-rail{gap:16px}
+.rvr{gap:3px}
+.rvr > span,.rvr:hover > span,.rvr.sv > span,.rvr.cv > span,.rvr.on > span{
+  width:auto;height:auto;border-radius:12px;
+  background:transparent;border:0;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  transform:none;
+}
+.rvr > span{padding:5px;transition:transform .16s var(--ease-spring)}
+.rvr > span .ico{
+  width:30px;height:30px;stroke-width:1.6;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 4px 10px rgba(0,0,0,.35));
+  transition:transform .16s var(--ease-spring),fill .15s ease,stroke .15s ease;
+}
+.rvr:hover > span .ico{transform:scale(1.12)}
+.rvr:active > span{transform:scale(.86)}
+.rvr.on > span::after{content:none}                              /* no ping ring — the heart itself pops */
+.rvr.on > span .ico{fill:#ff3b5c;stroke:#ff3b5c;filter:drop-shadow(0 2px 8px rgba(255,59,92,.6))}
+.rvr.sv > span .ico{fill:#b9d6f2;stroke:#b9d6f2;filter:drop-shadow(0 2px 8px rgba(185,214,242,.5))}
+.rvr.cv > span .ico{stroke:#b9d6f2;filter:drop-shadow(0 2px 8px rgba(185,214,242,.5))}
+.rvr small{font-size:12px;font-weight:600;letter-spacing:.1px;text-shadow:0 1px 2px rgba(0,0,0,.75),0 2px 8px rgba(0,0,0,.4)}
+.rvr:focus-visible > span{outline:2px solid rgba(185,214,242,.9);outline-offset:0}
+@media(max-width:460px){.rvr > span,.rvr:hover > span{width:auto;height:auto}}
+@media(max-width:380px){.rvr > span,.rvr:hover > span{width:auto;height:auto}.rv-rail{gap:14px}}
+@media(hover:none){.rvr:hover > span .ico{transform:none}}
+
+/* =============== Following tab — unwatched-reels count ===============
+   Fed by GET /posts/reels/following/new-count (Reels.jsx). Heart-red on
+   purpose: the only other red on this surface is the like, and a "new"
+   count is the one thing here that should read as a notification. */
+.rv-tab-n{
+  display:inline-grid;place-items:center;
+  min-width:18px;height:18px;padding:0 5px;margin-inline-start:7px;
+  border-radius:999px;background:#ff3b5c;color:#fff;
+  font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+  box-shadow:0 2px 6px rgba(255,59,92,.45);vertical-align:middle;
+  animation:rvBadgeIn .3s var(--ease-spring);
+}
+@keyframes rvBadgeIn{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.rv-tab-n{animation:none}}

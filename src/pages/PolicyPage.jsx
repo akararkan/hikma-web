@@ -70,13 +70,12 @@ export function PolicyPage() {
     <div className="main center">
       <div className="col-main">
         <Link to="/" className="brand" style={{ width: 'auto', marginBottom: 20, textDecoration: 'none' }}>
-          <div className="mark"><BrandMark/></div>
-          <div className="word">IKA<b> ·</b> Archive</div>
+          <div className="word"><BrandMark/>ikmah Web</div>
         </Link>
 
         <div className="phead">
           <div>
-            <h1>{state === 'ready' ? doc.title : 'Policies'} <span className="phead-ar" lang="ar" dir="rtl">سياسة</span></h1>
+            <h1>{state === 'ready' ? doc.title : 'Policies'}</h1>
             <p className="sub">
               {state === 'ready'
                 ? `Version ${doc.version}`

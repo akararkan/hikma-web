@@ -10,6 +10,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react'
 import { Icon } from './ui.jsx'
+import { useModalFocus } from '../lib/useModalFocus.js'
 
 /* Module-level "openFn" is set by the DialogHost when mounted.
    The helpers below dispatch through it. If no host is mounted
@@ -52,6 +53,7 @@ function DialogModal({ dlg, onClose }) {
   const { type, title, message, label, initial, confirmLabel, cancelLabel, danger, icon, placeholder, multiline, inputType } = dlg
   const [value, setValue] = React.useState(initial != null ? String(initial) : '')
   const inputRef = React.useRef(null)
+  const shellRef = React.useRef(null)
 
   const cancelResult = type === 'prompt' ? null : false
   const confirmResult = type === 'prompt' ? value : true
@@ -67,12 +69,18 @@ function DialogModal({ dlg, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [type, onClose, cancelResult])
 
+  /* aria-modal promises the reader a modal — move focus into it, wrap Tab,
+     hand focus back on close. A danger confirm starts on CANCEL so a stray
+     Enter can't perform the destructive act; a plain confirm starts on OK.
+     (Prompts already focused their input above; the hook leaves that alone.) */
+  useModalFocus(shellRef, type === 'prompt' ? null : danger ? '.btn-ghost' : '.dlg-foot .btn-primary')
+
   const headIcon = icon || (danger ? 'flag' : type === 'prompt' ? 'compose' : 'check')
   const submitDisabled = type === 'prompt' && !value.trim() && initial == null
 
   return (
     <div className="dlg-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(cancelResult) }}>
-      <div className={'dlg' + (danger ? ' dlg-danger' : '')} role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <div ref={shellRef} className={'dlg' + (danger ? ' dlg-danger' : '')} role="dialog" aria-modal="true" aria-labelledby="dlg-title">
         <div className="dlg-head">
           <div className={'dlg-ic ' + (danger ? 'danger' : '')}><Icon name={headIcon}/></div>
           <h3 id="dlg-title">{title || (type === 'prompt' ? 'Enter a value' : 'Confirm')}</h3>

@@ -28,25 +28,36 @@ import { api } from '../api/index.js'
 
 /**
  * Follow state for one user.
+ * @param seed  optional boolean when the CALLER already holds server truth —
+ *              e.g. the viewer's own /following list, where every row is
+ *              followed by definition of the endpoint. Seeding skips the
+ *              social-status read entirely (50 rows would otherwise mean 50
+ *              GETs, and any one dropped read would mislabel a row "Follow").
+ *              This is NOT the list-row `isFollowing` field — that is never
+ *              on the wire; only pass a seed the endpoint's semantics prove.
  * @returns {{following: boolean|null, busy: boolean, canFollow: boolean, toggle: () => void}}
  *          `following` is null until social-status answers.
  */
-export function useFollowState(userId, meId) {
-  const [following, setFollowing] = React.useState(null)
+export function useFollowState(userId, meId, seed) {
+  const [following, setFollowing] = React.useState(typeof seed === 'boolean' ? seed : null)
   const [busy, setBusy] = React.useState(false)
 
   const canFollow = !!userId && !!meId && String(userId) !== String(meId)
+  const seeded = typeof seed === 'boolean'
 
   React.useEffect(() => {
     if (!canFollow) { setFollowing(null); return undefined }
+    if (seeded) return undefined
     let alive = true
     api.users.socialStatus(userId)
       .then(s => { if (alive) setFollowing(!!s?.isFollowing) })
       // A dead status read must not hide the button — the action still works,
-      // and "Follow" is the safe default when we genuinely don't know.
+      // and "Follow" is the safe default when we genuinely don't know. A wrong
+      // guess self-heals on click: the toggle reconciles ALREADY_FOLLOWING /
+      // NOT_FOLLOWING below instead of rolling back.
       .catch(() => { if (alive) setFollowing(false) })
     return () => { alive = false }
-  }, [userId, meId, canFollow])
+  }, [userId, meId, canFollow, seeded])
 
   const toggle = React.useCallback(() => {
     if (!canFollow || busy || following === null) return
@@ -54,7 +65,18 @@ export function useFollowState(userId, meId) {
     setFollowing(next)
     setBusy(true)
     ;(next ? api.users.follow(userId) : api.users.unfollow(userId))
-      .catch(() => { setFollowing(!next); showToast('Could not update following') })
+      /* §18.5 — the mutation answers with authoritative flags; bind them
+         rather than trusting the optimistic guess. */
+      .then(res => { const us = res?.updatedStatus; if (us) setFollowing(!!us.isFollowing) })
+      .catch(e => {
+        /* §18.9 — reconcile, don't roll back: if the server says the edge
+           already exists (or doesn't), that IS the truth, and rolling back
+           would re-mislabel a button whose hydrate read had failed — the
+           user's click could then never self-heal the row. */
+        if (e?.code === 'ALREADY_FOLLOWING') { setFollowing(true); return }
+        if (e?.code === 'NOT_FOLLOWING') { setFollowing(false); return }
+        setFollowing(!next); showToast('Could not update following')
+      })
       .finally(() => setBusy(false))
   }, [canFollow, busy, following, userId])
 

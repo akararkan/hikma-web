@@ -24,7 +24,7 @@
    until the page is reloaded.
    ========================================================= */
 import { mockError, seeded } from '../util.js'
-import { fakeVerdict, blockedError, multipartBlockedError, holdRow, settleHold } from './moderation.js'
+import { fakeVerdict, blockedError, multipartBlockedError, holdRow, settleHold, screenMockUpload } from './moderation.js'
 
 /* One clock for the whole session. The fixture stores ages in minutes rather
    than dates, so "2h ago" stays true however long this file lives — but the
@@ -550,6 +550,16 @@ function createPost(db, ctx) {
   const cmd = isForm ? fromFormData(body) : (body || {})
   const me = viewer(db)
   const id = `p-new-${++seq}`
+
+  /* The IMAGE gate runs FIRST, exactly as it does server-side: ingestAll()
+     screens the bytes before createPost ever runs, and its refusal escapes the
+     multipart controller's catch as a REAL structured 400/503 — no
+     post_create_failed quirk. Rename a file to *nsfwme* / *scandownme* to see
+     the two outcomes (handlers/moderation.js header). */
+  if (isForm) {
+    const gateErr = screenMockUpload(body)
+    if (gateErr) throw gateErr
+  }
 
   /* Moderation runs BEFORE anything is written, exactly as it does server-side:
      a blocked post is not persisted at all, which is what makes "keep the

@@ -33,6 +33,7 @@ import { useAuth } from './AuthContext.jsx'
 import { useChat } from './ChatContext.jsx'
 import { chatError } from '../components/chat/chatErrors.js'
 import { openCallLog, recordCall } from '../components/chat/callLog.js'
+import { startRingtone, stopRingtone } from '../lib/chime.js'
 
 const CallCtx = React.createContext(null)
 
@@ -50,15 +51,36 @@ function iceServers() {
   return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]
 }
 
+/* The call clock is anchored to the SERVER's `answeredAt`, not to whichever
+   local moment each end happened to notice the answer — otherwise the caller
+   (who learns via an SSE hop) permanently reads seconds behind the callee,
+   and joining an in-progress call restarts the clock at 0:00. Backend
+   timestamps may arrive without a timezone suffix while meaning UTC (the
+   known no-Z trap), so one is appended before parsing; a timestamp in the
+   local future (clock skew) is clamped so the timer never counts negative. */
+function serverMs(ts) {
+  if (!ts) return null
+  let s = String(ts)
+  if (/T\d{2}:\d{2}/.test(s) && !/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(s)) s += 'Z'
+  const ms = Date.parse(s)
+  if (!Number.isFinite(ms)) return null
+  return Math.min(ms, Date.now())
+}
+
 /* ---------------------------------------------------------
-   Ringtone — synthesised, not an asset.
-   A two-tone warble on a WebAudio oscillator: no network fetch,
-   no bundled mp3, and it can be started/stopped precisely. The
-   context is created lazily on the first ring because browsers
-   refuse to construct one before a user gesture on some engines.
+   Ringtone.
+   An incoming call rings with the REAL ringtone — the same
+   /sounds/ringtone.mp3 the mobile app ships — looped through the
+   shared chime context (chime.js owns loading + the autoplay
+   unlock). When that asset/context is not ready yet, and for the
+   outgoing ringback tone, the original synthesised warble plays
+   instead: no network fetch, and it can be started/stopped
+   precisely. The context is created lazily on the first ring
+   because browsers refuse to construct one before a user gesture
+   on some engines.
    --------------------------------------------------------- */
 function makeRinger() {
-  let ctx = null, timer = null, stopped = true
+  let ctx = null, timer = null, stopped = true, asset = false
 
   const beep = (freq, at, dur) => {
     if (!ctx) return
@@ -78,6 +100,9 @@ function makeRinger() {
     start(pattern = 'incoming') {
       if (!stopped) return
       stopped = false
+      // Incoming: prefer the real phone ringtone; it loops until stop().
+      if (pattern === 'incoming' && startRingtone()) { asset = true; return }
+      asset = false
       try {
         const AC = window.AudioContext || window.webkitAudioContext
         if (!AC) return
@@ -98,6 +123,7 @@ function makeRinger() {
     },
     stop() {
       stopped = true
+      if (asset) { stopRingtone(); asset = false }
       clearTimeout(timer); timer = null
     },
     dispose() {
@@ -265,9 +291,9 @@ export function CallProvider({ children }) {
     }
   }, [])
 
-  const answeredLog = React.useCallback(() => {
+  const answeredLog = React.useCallback((atMs) => {
     const d = draftRef.current
-    if (d && !d.answeredAt) d.answeredAt = Date.now()
+    if (d && !d.answeredAt) d.answeredAt = atMs || Date.now()
   }, [])
 
   /** Commit exactly once. `outcome` may be omitted — a call that connected is
@@ -301,6 +327,8 @@ export function CallProvider({ children }) {
     }
     pcsRef.current.clear()
     iceQueueRef.current.clear()
+    for (const slot of iceOutRef.current.values()) clearTimeout(slot.timer)
+    iceOutRef.current.clear()
     statsRef.current.clear()
     setRemotes([])
     setPeerStates({})
@@ -337,6 +365,29 @@ export function CallProvider({ children }) {
 
   React.useEffect(() => () => teardown(), [teardown])
 
+  /** Translate a terminal status into teardown + toast. Shared by the SSE
+   *  `call.ended` frame and the reconcile poll that recovers a lost one.
+   *  The same terminal status means opposite things to the two ends, so each
+   *  gets its own word — and the side that CAUSED the ending is told nothing,
+   *  because it already knows.
+   *    MISSED    (rang out ≥60s, set by the server sweep)
+   *              → caller: "No answer".  callee: "Missed call".
+   *    CANCELLED (caller hung up before an answer)
+   *              → callee: "Missed call". caller: silent, it was them.
+   *  An ordinary ENDED after a real conversation is silent both ways —
+   *  `commitLog` upgrades any outcome to "answered" once the call connected. */
+  const endFromStatus = React.useCallback((c) => {
+    const iRang = String(c.initiatorId) === String(myIdRef.current)
+    teardown(
+      c.status === 'MISSED' ? (iRang ? 'noanswer' : 'missed')
+        : c.status === 'CANCELLED' ? (iRang ? 'cancelled' : 'missed')
+          : c.status === 'DECLINED' ? 'declined'
+            : undefined,
+    )
+    if (c.status === 'MISSED') showToast(iRang ? 'No answer' : 'Missed call')
+    else if (c.status === 'CANCELLED' && !iRang) showToast('Missed call')
+  }, [teardown])
+
   /* ---------------- media ---------------- */
 
   const acquireMedia = React.useCallback(async (wantVideo) => {
@@ -358,11 +409,40 @@ export function CallProvider({ children }) {
   const sendSignal = React.useCallback((toUserId, kind, payload) => {
     const c = callRef.current
     if (!c?.id || !toUserId) return
-    // Fire-and-forget: a dropped ICE frame is normal and the next candidate or
-    // an ICE restart recovers. Surfacing every failure here would spam toasts
-    // during a perfectly healthy connection.
-    api.chat.calls.signal(c.id, { toUserId, kind, payload: JSON.stringify(payload) }).catch(() => {})
+    const body = { toUserId, kind, payload: JSON.stringify(payload) }
+    /* ICE stays fire-and-forget: a dropped candidate is normal and the next
+       one (or an ICE restart) recovers, and surfacing every failure would
+       spam toasts during a perfectly healthy connection. A dropped OFFER or
+       ANSWER is different — nothing else ever restates the SDP, so losing one
+       used to kill the connection outright. Those two retry twice with
+       backoff, as long as this is still the same call. */
+    const attempt = (n) => {
+      api.chat.calls.signal(c.id, body).catch(() => {
+        if (kind === 'ICE' || n >= 2) return
+        if (String(callRef.current?.id) !== String(c.id)) return
+        setTimeout(() => attempt(n + 1), 500 * (n + 1))
+      })
+    }
+    attempt(0)
   }, [])
+
+  /* Trickled ICE candidates are COALESCED per peer for ~50ms before the POST.
+     They used to go out one HTTP request each — a dozen round-trips racing
+     each other during setup, the dominant cost of time-to-first-frame. The
+     gathering burst lands in one or two frames instead; the receiving branch
+     accepts both the batched and the legacy single-candidate payload. */
+  const iceOutRef = React.useRef(new Map())              // peerId -> { list, timer }
+  const queueIce = React.useCallback((peerId, cand) => {
+    let slot = iceOutRef.current.get(peerId)
+    if (!slot) { slot = { list: [], timer: null }; iceOutRef.current.set(peerId, slot) }
+    slot.list.push(cand)
+    if (slot.timer) return
+    slot.timer = setTimeout(() => {
+      slot.timer = null
+      const batch = slot.list.splice(0)
+      if (batch.length) sendSignal(peerId, 'ICE', { candidates: batch })
+    }, 50)
+  }, [sendSignal])
 
   /** Get (or build) the peer connection for one remote participant. */
   const peerFor = React.useCallback((peerId) => {
@@ -372,11 +452,33 @@ export function CallProvider({ children }) {
     const pc = new RTCPeerConnection({ iceServers: iceServers() })
     pcsRef.current.set(peerId, pc)
 
+    /* Perfect negotiation (the spec pattern). The deterministic id tie-break
+       now decides POLITENESS rather than gating who may offer at all: either
+       side can trigger a renegotiation (screen-share track, ICE restart) and
+       a glare collision resolves itself — the impolite (lower-id) side
+       ignores the colliding offer, the polite side lets its own roll back.
+       Before this there was no `negotiationneeded` listener anywhere, so
+       `restartIce()` was silently a no-op and the higher-id participant could
+       never add a track that actually reached the other side. */
+    pc._polite = !(String(myIdRef.current) < String(peerId))
+    pc._makingOffer = false
+    pc._ignoreOffer = false
+    pc.onnegotiationneeded = async () => {
+      try {
+        pc._makingOffer = true
+        await pc.setLocalDescription()                 // implicit createOffer
+        sendSignal(peerId, 'OFFER', pc.localDescription)
+      } catch { /* a colliding remote offer landed mid-flight and supersedes ours */ }
+      finally { pc._makingOffer = false }
+    }
+
+    // Attaching the local tracks is what arms the first negotiationneeded —
+    // the offer itself is produced by the handler above, on either side.
     for (const track of (localRef.current?.getTracks() || [])) {
       try { pc.addTrack(track, localRef.current) } catch { /* track already added */ }
     }
 
-    pc.onicecandidate = (e) => { if (e.candidate) sendSignal(peerId, 'ICE', e.candidate.toJSON()) }
+    pc.onicecandidate = (e) => { if (e.candidate) queueIce(peerId, e.candidate.toJSON()) }
 
     pc.ontrack = (e) => {
       const stream = e.streams?.[0]
@@ -395,11 +497,11 @@ export function CallProvider({ children }) {
       // it is a warning, not an ending.
       setPeerStates(prev => ({ ...prev, [String(peerId)]: pc.connectionState }))
       if (pc.connectionState === 'failed') {
-        // A failed transport is recoverable — restart ICE from the offering
-        // side only, so both peers don't fight over a fresh offer.
-        if (String(myIdRef.current) < String(peerId)) {
-          pc.restartIce?.()
-        }
+        // A failed transport is recoverable. Either side may restart — the
+        // fresh offer this produces (via negotiationneeded) is glare-safe
+        // under perfect negotiation, and waiting for one designated side
+        // would strand the call when that side is the one that vanished.
+        pc.restartIce?.()
       }
       if (pc.connectionState === 'closed') {
         setRemotes(prev => prev.filter(r => String(r.userId) !== String(peerId)))
@@ -407,7 +509,7 @@ export function CallProvider({ children }) {
     }
 
     return pc
-  }, [sendSignal])
+  }, [sendSignal, queueIce])
 
   /** Drain candidates that arrived before we had a remote description. */
   const drainIce = React.useCallback(async (peerId, pc) => {
@@ -419,26 +521,22 @@ export function CallProvider({ children }) {
     }
   }, [])
 
-  /** Offer to every JOINED peer I am responsible for (deterministic split). */
-  const negotiate = React.useCallback(async (c) => {
+  /** Build a peer connection for every JOINED peer I initiate to (the lower
+   *  id builds first; the other side's pc is born when the offer arrives).
+   *  The offer itself comes out of `onnegotiationneeded` the moment the local
+   *  tracks are attached — nothing is created here by hand. */
+  const negotiate = React.useCallback((c) => {
+    if (!localRef.current) return           // no media yet — a track-less offer helps nobody
     const me = String(myIdRef.current)
     const peers = (c?.participants || [])
       .filter(p => p.state === 'JOINED' && String(p.userId) !== me)
       .map(p => String(p.userId))
-
     for (const peerId of peers) {
       if (pcsRef.current.has(peerId)) continue          // already negotiating/connected
-      if (!(me < peerId)) continue                      // the other side owns this offer
-      const pc = peerFor(peerId)
-      try {
-        const offer = await pc.createOffer()
-        await pc.setLocalDescription(offer)
-        sendSignal(peerId, 'OFFER', pc.localDescription)
-      } catch {
-        showToast('Could not start the call media')
-      }
+      if (!(me < peerId)) continue                      // the other side initiates
+      peerFor(peerId)
     }
-  }, [peerFor, sendSignal])
+  }, [peerFor])
 
   const onSignal = React.useCallback(async (signal) => {
     const from = String(signal?.fromUserId || '')
@@ -449,13 +547,19 @@ export function CallProvider({ children }) {
 
     if (signal.kind === 'OFFER') {
       const pc = peerFor(from)
+      // Glare: both sides offered at once. The impolite side ignores the
+      // remote offer (its own wins); the polite side falls through and lets
+      // setRemoteDescription roll its in-flight offer back (implicit
+      // rollback, per the perfect-negotiation spec pattern).
+      const collision = pc._makingOffer || pc.signalingState !== 'stable'
+      pc._ignoreOffer = !pc._polite && collision
+      if (pc._ignoreOffer) return
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(payload))
         await drainIce(from, pc)
-        const answer = await pc.createAnswer()
-        await pc.setLocalDescription(answer)
+        await pc.setLocalDescription()                 // implicit createAnswer
         sendSignal(from, 'ANSWER', pc.localDescription)
-      } catch { /* the offerer will retry on ICE failure */ }
+      } catch { /* superseded by a newer round — the next offer restates everything */ }
       return
     }
 
@@ -469,17 +573,22 @@ export function CallProvider({ children }) {
       return
     }
 
-    // ICE. A candidate can legitimately beat the SDP it belongs to — queue it
-    // rather than dropping it, or the connection stalls on a slow relay.
+    // ICE. Arrives batched ({candidates: [...]}, see queueIce) or as the
+    // legacy single-candidate payload — accept both. A candidate can
+    // legitimately beat the SDP it belongs to — queue it rather than dropping
+    // it, or the connection stalls on a slow relay.
+    const list = Array.isArray(payload?.candidates) ? payload.candidates : [payload]
     const pc = pcsRef.current.get(from)
-    const cand = new RTCIceCandidate(payload)
     if (!pc || !pc.remoteDescription) {
       const q = iceQueueRef.current.get(from) || []
-      q.push(cand)
+      for (const cand of list) q.push(new RTCIceCandidate(cand))
       iceQueueRef.current.set(from, q)
       return
     }
-    try { await pc.addIceCandidate(cand) } catch { /* stale */ }
+    for (const cand of list) {
+      try { await pc.addIceCandidate(new RTCIceCandidate(cand)) }
+      catch { /* stale, or belongs to the offer we deliberately ignored */ }
+    }
   }, [peerFor, drainIce, sendSignal])
 
   /* ---------------- voice activity ----------------
@@ -592,21 +701,6 @@ export function CallProvider({ children }) {
     }
   }, [])
 
-  /** Re-offer to peers I am responsible for. Only from `stable`, so a
-   *  renegotiation can never collide with an in-flight offer. */
-  const renegotiate = React.useCallback(async () => {
-    const me = String(myIdRef.current)
-    for (const [peerId, pc] of pcsRef.current) {
-      if (!(me < peerId)) continue
-      if (pc.signalingState !== 'stable') continue
-      try {
-        const offer = await pc.createOffer()
-        await pc.setLocalDescription(offer)
-        sendSignal(peerId, 'OFFER', pc.localDescription)
-      } catch { /* the next ICE restart recovers */ }
-    }
-  }, [sendSignal])
-
   const switchInput = React.useCallback(async (kind, deviceId) => {
     const stream = localRef.current
     if (!stream) return
@@ -680,14 +774,13 @@ export function CallProvider({ children }) {
       if (!track) return
       const stream = localRef.current
       const cam = stream?.getVideoTracks()[0] || null
-      const hadVideoSender = [...pcsRef.current.values()].some(pc => pc.getSenders().some(s => s.track?.kind === 'video'))
       if (cam) { camTrackRef.current = cam; stream.removeTrack(cam) }
       screenTrackRef.current = track
+      // On a voice call this ADDs a video track rather than replacing one —
+      // the renegotiation that needs happens by itself: addTrack fires
+      // negotiationneeded and perfect negotiation lets EITHER side offer.
       replaceOnPeers('video', track)
       if (stream) { stream.addTrack(track); setLocalStream(new MediaStream(stream.getTracks())) }
-      // A voice call has no video sender yet, so the track had to be ADDED —
-      // which only reaches the peer after a fresh offer.
-      if (!hadVideoSender) renegotiate()
       setScreenOn(true)
       // The browser's own "Stop sharing" bar bypasses this UI entirely.
       track.addEventListener('ended', () => stopScreen(), { once: true })
@@ -695,7 +788,7 @@ export function CallProvider({ children }) {
       // A cancelled picker is a choice, not a failure.
       if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') showToast('Could not share the screen')
     }
-  }, [screenOn, stopScreen, replaceOnPeers, renegotiate])
+  }, [screenOn, stopScreen, replaceOnPeers])
 
   /* ---------------- public actions ---------------- */
 
@@ -727,8 +820,10 @@ export function CallProvider({ children }) {
       beginLog(c, true)
       if (c?.ongoing) {
         setPhase('active'); phaseRef.current = 'active'
-        setStartedAt(Date.now())
-        answeredLog()
+        // Joining a call already in progress: the clock shows how long the
+        // CALL has run (the server's word), not how long I've been in it.
+        setStartedAt(serverMs(c.answeredAt) || Date.now())
+        answeredLog(serverMs(c.answeredAt))
         negotiate(c)
       } else {
         ringerRef.current?.start('outgoing')
@@ -752,8 +847,8 @@ export function CallProvider({ children }) {
       const fresh = await api.chat.calls.accept(c.id)
       setCall(fresh); callRef.current = fresh
       setPhase('active'); phaseRef.current = 'active'
-      setStartedAt(Date.now())
-      answeredLog()
+      setStartedAt(serverMs(fresh?.answeredAt) || Date.now())
+      answeredLog(serverMs(fresh?.answeredAt))
       negotiate(fresh)
     } catch (e) {
       showToast(chatError(e, 'Could not answer the call'))
@@ -818,13 +913,26 @@ export function CallProvider({ children }) {
       }
       case 'call.accepted': {
         if (!c || String(c.id) !== String(callRef.current?.id)) return
+        /* A tab that is still RINGING sees this frame in two very different
+           situations, told apart by MY participant state:
+           · my state is JOINED but this tab holds no media → one of my OTHER
+             devices/tabs answered. Stand down silently — before this guard
+             the ringing tab flipped itself to "active", built a track-less
+             peer connection and fought the real one with a media-less offer.
+           · my state is still RINGING → someone ELSE in a group call
+             answered; my invitation stands, keep ringing. */
+        if (phaseRef.current === 'incoming') {
+          const mine = (c.participants || []).find(p => String(p.userId) === String(myIdRef.current))
+          if (mine?.state === 'JOINED' && !localRef.current) { teardown(); break }
+          if (mine?.state !== 'JOINED') { setCall(c); callRef.current = c; break }
+        }
         setCall(c); callRef.current = c
         ringerRef.current?.stop()
         if (phaseRef.current !== 'active') {
           setPhase('active'); phaseRef.current = 'active'
-          setStartedAt(prev => prev || Date.now())
+          setStartedAt(prev => prev || serverMs(c.answeredAt) || Date.now())
         }
-        answeredLog()
+        answeredLog(serverMs(c.answeredAt))
         negotiate(c)
         break
       }
@@ -851,28 +959,7 @@ export function CallProvider({ children }) {
       }
       case 'call.ended': {
         if (!c || String(c.id) !== String(callRef.current?.id)) return
-        const iRang = String(c.initiatorId) === String(myIdRef.current)
-        /* The terminal status is the server's word for what happened, and the
-           two ends translate it differently — the same CANCELLED is "I hung
-           up before they answered" to the caller and "missed call" to the
-           callee. `commitLog` overrides all of this with "answered" if the
-           call had actually connected. */
-        teardown(
-          c.status === 'MISSED' ? (iRang ? 'noanswer' : 'missed')
-            : c.status === 'CANCELLED' ? (iRang ? 'cancelled' : 'missed')
-              : c.status === 'DECLINED' ? 'declined'
-                : undefined,
-        )
-        /* The same terminal status means opposite things to the two ends, so
-           each gets its own word — and the side that CAUSED the ending is
-           told nothing, because it already knows.
-             MISSED    (rang out ≥60s, set by the server sweep)
-                       → caller: "No answer".  callee: "Missed call".
-             CANCELLED (caller hung up before an answer)
-                       → callee: "Missed call". caller: silent, it was them.
-           An ordinary ENDED after a real conversation is silent both ways. */
-        if (c.status === 'MISSED') showToast(iRang ? 'No answer' : 'Missed call')
-        else if (c.status === 'CANCELLED' && !iRang) showToast('Missed call')
+        endFromStatus(c)
         break
       }
       case 'call.signal':
@@ -882,7 +969,68 @@ export function CallProvider({ children }) {
       default:
         break
     }
-  }), [subscribe, negotiate, onSignal, teardown, beginLog, answeredLog])
+  }), [subscribe, negotiate, onSignal, teardown, endFromStatus, beginLog, answeredLog])
+
+  /* ---------------- lifecycle reconcile ----------------
+     SSE has no replay: a `call.ended` or `call.accepted` emitted while the
+     socket was down is gone forever, which used to leave the overlay (and
+     the ringer) up until the tab was closed. While any call UI is showing,
+     the server's copy is re-read every 5s and treated as authoritative — a
+     terminal status tears down exactly as the lost frame would have; a call
+     that turned ONGOING while this end still showed "ringing…" connects; a
+     participant whose join frame was lost gets negotiated with. The ring
+     phases also carry a hard local timeout a little past the server's 60s
+     MISSED sweep, so even an unreachable server cannot ring a tab forever. */
+  React.useEffect(() => {
+    if (phase === 'idle') return undefined
+
+    const RING_TIMEOUT_MS = 70_000
+    const ringTimer = (phase === 'outgoing' || phase === 'incoming')
+      ? setTimeout(() => {
+        if (phaseRef.current !== phase) return
+        const cur = callRef.current
+        if (phase === 'outgoing') {
+          if (cur?.id) api.chat.calls.end(cur.id).catch(() => { /* the sweep got it */ })
+          teardown('noanswer'); showToast('No answer')
+        } else {
+          teardown('missed'); showToast('Missed call')
+        }
+      }, RING_TIMEOUT_MS)
+      : null
+
+    let busy = false
+    const iv = setInterval(async () => {
+      const cur = callRef.current
+      if (!cur?.id || busy) return
+      busy = true
+      let fresh = null
+      try { fresh = await api.chat.calls.get(cur.id) } catch { busy = false; return }
+      busy = false
+      if (!fresh || String(fresh.id) !== String(callRef.current?.id)) return
+      if (!fresh.live) { endFromStatus(fresh); return }
+      if (phaseRef.current === 'incoming') {
+        // Still authoritative while ringing: if MY participant row moved off
+        // RINGING without this tab doing it, another device answered or
+        // declined — stand down silently.
+        const mine = (fresh.participants || []).find(p => String(p.userId) === String(myIdRef.current))
+        if (mine && mine.state !== 'RINGING' && !localRef.current) teardown()
+        return
+      }
+      setCall(fresh); callRef.current = fresh
+      if (fresh.ongoing && phaseRef.current === 'outgoing') {
+        // The call.accepted frame was lost — connect now.
+        ringerRef.current?.stop()
+        setPhase('active'); phaseRef.current = 'active'
+        setStartedAt(prev => prev || serverMs(fresh.answeredAt) || Date.now())
+        answeredLog(serverMs(fresh.answeredAt))
+        negotiate(fresh)
+      } else if (phaseRef.current === 'active') {
+        negotiate(fresh)
+      }
+    }, 5000)
+
+    return () => { if (ringTimer) clearTimeout(ringTimer); clearInterval(iv) }
+  }, [phase, negotiate, teardown, endFromStatus, answeredLog])
 
   /* ---------------- derived ---------------- */
 

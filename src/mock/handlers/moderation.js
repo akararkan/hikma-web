@@ -10,6 +10,8 @@
 
           text matching  /\bblockme\b/i  →  400 CONTENT_REJECTED  (nothing saved)
           text matching  /\bholdme\b/i   →  2xx, held             (author-only)
+          file named     *nsfwme*        →  400 MEDIA_NSFW_BLOCKED     (image gate)
+          file named     *scandownme*    →  503 MEDIA_MODERATION_UNAVAILABLE
           anything else                  →  clean
 
       Type either word into any composer wired to a mocked create path. Both are
@@ -55,6 +57,10 @@ import { routes as reelRoutes } from './reels.js'
 import {
   BLOCKED_FALLBACK, CONTENT_REJECTED, ENTITY_LABEL, HOLD_CEILING_MS,
 } from '../../lib/moderation.js'
+import {
+  MEDIA_NSFW_BLOCKED, MEDIA_MODERATION_UNAVAILABLE,
+  NSFW_BLOCKED_FALLBACK, SCREENING_DOWN_FALLBACK,
+} from '../../api/uploadErrors.js'
 
 /* =========================================================
    PART 1 — the fake classifier
@@ -120,6 +126,60 @@ export function multipartBlockedError() {
   err.__mockBody.error = 'post_create_failed'
   err.__mockBody.rolledBackFiles = 0
   return err
+}
+
+/* ---- the fake IMAGE gate (docs/moderation/image-moderation-frontend.md) ----
+   The third and fourth markers, exactly as the doctrine above prescribes. The
+   real gate scores BYTES, which a mock cannot; the only author-controlled text
+   an upload carries is its FILE NAME, so that is where the marker lives:
+
+       a file named  *nsfwme*     →  400 MEDIA_NSFW_BLOCKED   (terminal — the
+                                     whole request refuses, nothing "stored")
+       a file named  *scandownme* →  503 MEDIA_MODERATION_UNAVAILABLE
+                                     (the FAIL_CLOSED scorer-down outcome —
+                                     retryable; rename the file to "recover")
+
+   Rename any image to e.g. `photo-nsfwme.jpg` and drop it in a composer wired
+   to a mocked upload path. Word-bounded matching is impossible in file names
+   (dots and dashes break \b unpredictably), so these use plain substring —
+   both words are silly enough that no real file name contains them. */
+export const MOCK_NSFW_MARKER = /nsfwme/i
+export const MOCK_SCANDOWN_MARKER = /scandownme/i
+
+export function nsfwBlockedError() {
+  return mockError(400, MEDIA_NSFW_BLOCKED, NSFW_BLOCKED_FALLBACK)
+}
+
+export function screeningDownError() {
+  return mockError(503, MEDIA_MODERATION_UNAVAILABLE, SCREENING_DOWN_FALLBACK)
+}
+
+/**
+ * Screen a mocked upload the way MediaIngestService would: hand it the
+ * FormData (every File part is checked), a File, a file name, or an array of
+ * any of those; get back the error to throw, or null for a clean upload.
+ * Block outranks scorer-down, mirroring the real gate (a refusal needs no
+ * scorer). Like the real thing, the whole multi-file request fails on one
+ * marked file — the response cannot say which file tripped.
+ */
+export function screenMockUpload(...parts) {
+  const names = []
+  const collect = (p) => {
+    if (!p) return
+    if (typeof p === 'string') { names.push(p); return }
+    if (Array.isArray(p)) { p.forEach(collect); return }
+    if (typeof FormData !== 'undefined' && p instanceof FormData) {
+      for (const v of p.values()) collect(v)
+      return
+    }
+    if (typeof p === 'object' && typeof p.name === 'string' && typeof p.size === 'number') names.push(p.name)   // File/Blob-like
+  }
+  parts.forEach(collect)
+  const joined = names.join('\n')
+  if (!joined) return null
+  if (MOCK_NSFW_MARKER.test(joined)) return nsfwBlockedError()
+  if (MOCK_SCANDOWN_MARKER.test(joined)) return screeningDownError()
+  return null
 }
 
 /**
@@ -271,12 +331,13 @@ function scoreVector(seed, topLabel, topScore) {
 }
 
 /* ---- the queue fixture -------------------------------------------------
-   Twelve cases spread across the entity types a moderator actually meets, with
-   the awkward ones deliberately included: two redacted private-text cases, one
-   blocklist hit with no model label at all, one INFERENCE_UNAVAILABLE case that
-   was held because nothing answered, two already-decided rows, and three that
-   have breached their SLA. A queue of twelve happy POSTs would let a console
-   ship that cannot render any of the above.
+   Fourteen cases spread across the entity types a moderator actually meets,
+   with the awkward ones deliberately included: two redacted private-text cases,
+   one blocklist hit with no model label at all, one INFERENCE_UNAVAILABLE case
+   that was held because nothing answered, two already-decided rows, three that
+   have breached their SLA, and two MEDIA_IMAGE cases from the NSFW gate (one
+   scored in-band, one published unscreened with a dead URL). A queue of happy
+   POSTs would let a console ship that cannot render any of the above.
 
    `entityRef` values point at real fixture rows wherever one exists, so a
    "open the content" link in the console lands on a page instead of a 404. */
@@ -418,6 +479,34 @@ const SEED_CASES = [
       { fieldName: 'option[0]', topLabel: 'toxic', topScore: 0.12, text: 'The Cairo print' },
       { fieldName: 'option[1]', topLabel: 'insult', topScore: 0.47, text: 'The useless Istanbul reprint nobody proofread' },
     ],
+  },
+  {
+    /* An IMAGE case from the NSFW gate (image-moderation.md): entityRef is the
+       MEDIA ASSET id, the one field is named `image` and its text is the URL —
+       which the console renders as the picture, since reviewing it IS the job.
+       Scores are {nsfw, normal}, never the six text labels (fieldScores). */
+    caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a700d',
+    entityType: 'MEDIA_IMAGE', entityRef: 'ma-7f21c003-91aa-4c58-b1de-0a44e09b31aa', authorId: 'u-karwan',
+    status: 'IN_REVIEW', reasonCode: 'MODEL', modelVersion: 'Falconsai/nsfw_image_detection',
+    submittedMinsAgo: 12, slaBreached: false, authorPriorRejections: 0,
+    fields: [{
+      fieldName: 'image', topLabel: 'nsfw', topScore: 0.72,
+      text: 'https://picsum.photos/seed/mod-image-case/900/600',
+    }],
+  },
+  {
+    /* The scorer-down flavour: published UNSCREENED under FAIL_OPEN_SHADOW —
+       no scores at all (maxScore 0.0 means "never scored"), slaBreached, and a
+       DEAD image URL so the console's "already deleted → approve as a no-op"
+       path has a rehearsal too. */
+    caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a700e',
+    entityType: 'MEDIA_IMAGE', entityRef: 'ma-3c9d54f2-6e07-4b19-8c22-51fe98d2c4b7', authorId: 'u-dilan',
+    status: 'IN_REVIEW', reasonCode: 'MODEL_UNAVAILABLE',
+    submittedMinsAgo: 55, slaBreached: true, authorPriorRejections: 1,
+    fields: [{
+      fieldName: 'image', topLabel: null, topScore: 0,
+      text: 'https://files.example.org/ika/deleted/ma-3c9d54f2.jpg',
+    }],
   },
 ]
 
@@ -621,6 +710,10 @@ const fallbackFor = (st, type) =>
 function effectiveSettings(st) {
   const entityTypes = {}
   for (const type of ENTITY_TYPES) {
+    /* The server's own carve-out: MEDIA_IMAGE is not a text-pipeline type —
+       its knobs are the `image` block below, and effective.entityTypes
+       deliberately omits it. */
+    if (type === 'MEDIA_IMAGE') continue
     const k = key(type)
     entityTypes[k] = {
       enabled: st.overrides[`enabled.${k}`] !== 'false',
@@ -639,6 +732,17 @@ function effectiveSettings(st) {
     'livechat.borderline.hidden': st.overrides['livechat.borderline.hidden'] !== 'false',
     'retrain.max-f1-drop': num(st.overrides['retrain.max-f1-drop'], 0.02),
     'retrain.require-human-promote': st.overrides['retrain.require-human-promote'] !== 'false',
+    /* The IMAGE gate's effective block, resolved from the image.* keys the
+       same way the raw editor writes them (image-moderation.md defaults). */
+    image: {
+      enabled: st.overrides['image.enabled'] !== 'false',
+      blockThreshold: num(st.overrides['image.threshold.block'], 0.85),
+      reviewThreshold: Math.min(
+        num(st.overrides['image.threshold.block'], 0.85),           // clamped ≤ block, like the server
+        num(st.overrides['image.threshold.review'], 0.60)),
+      fallback: String(st.overrides['image.fallback'] || 'FAIL_OPEN_SHADOW').toUpperCase().replace(/-/g, '_'),
+      videoPosters: st.overrides['image.video-posters'] !== 'false',
+    },
     entityTypes,
   }
 }
@@ -660,6 +764,14 @@ function modelHealth(st) {
       trainingExamples: active.trainingExamples,
     } : null,
     registryInSync: true,
+    /* The IMAGE scorer rides the same block (ImageModerationGate.health()). */
+    imageInferenceUp: true,
+    imageInferenceError: '',
+    imageModelVersion: 'Falconsai/nsfw_image_detection',
+    imageCircuit: 'CLOSED',
+    imageCalls: 5211,
+    imageFailures: 2,
+    imageAvgLatencyMs: 41,
   })
 }
 
@@ -670,7 +782,16 @@ function modelHealth(st) {
    with an EMPTY score map, and the console has a whole branch for it — "we could
    not read it" rather than six 0.00 bars. Fabricating a vector here would make
    that branch permanently unreachable and quietly assert the model always ran. */
-const fieldScores = (c, f) => (f.topLabel ? scoreVector(`${c.caseId}:${f.fieldName}`, f.topLabel, f.topScore || 0) : {})
+const fieldScores = (c, f) => {
+  /* IMAGE cases store exactly two heads, {nsfw, normal} summing to 1 — or NO
+     map at all when the scorer was down (reasonCode MODEL_UNAVAILABLE), which
+     the console must read as "never scored", not "clean". */
+  if (c.entityType === 'MEDIA_IMAGE') {
+    const nsfw = round3(f.topScore || 0)
+    return f.topLabel === 'nsfw' ? { nsfw, normal: round3(1 - nsfw) } : {}
+  }
+  return f.topLabel ? scoreVector(`${c.caseId}:${f.fieldName}`, f.topLabel, f.topScore || 0) : {}
+}
 
 /** The strongest field carries the case — `case.maxLabel` / `case.maxScore`. */
 function caseTop(c) {
@@ -719,10 +840,13 @@ function fieldView(st, c, f) {
   const scores = fieldScores(c, f)
   /* No scores → no verdict to derive. `verdict` is nullable on the wire and
      compact() drops it, which is exactly what the server sends for a field the
-     classifier never saw. */
-  const verdict = Object.keys(scores).length
-    ? evaluate(scores, bandsFor(st, key(c.entityType))).verdict
-    : null
+     classifier never saw. Image fields are stamped REVIEW by the gate itself —
+     the six text bands never applied to them, so evaluate() must not run. */
+  const verdict = c.entityType === 'MEDIA_IMAGE'
+    ? 'REVIEW'
+    : Object.keys(scores).length
+      ? evaluate(scores, bandsFor(st, key(c.entityType))).verdict
+      : null
   return compact({
     fieldName: f.fieldName,
     /* Redaction is per ENTITY TYPE, not per field: a chat message has no
@@ -820,8 +944,10 @@ function applyDecision(st, c, action, reason, teachModel) {
   c.slaBreached = false                                  // a human decision clears the breach flag
   c.decidedMinsAgo = 0
   /* teachModel is SILENTLY IGNORED for private text — the body staff never saw
-     cannot become a training row — and the call still reports success. */
-  if (teachModel === true && !PRIVATE_TEXT.has(c.entityType)) {
+     cannot become a training row — and for IMAGE cases, whose only "text" is a
+     URL that must never pollute the text training set. The call still reports
+     success in both, exactly as the server does. */
+  if (teachModel === true && !PRIVATE_TEXT.has(c.entityType) && c.entityType !== 'MEDIA_IMAGE') {
     const text = c.fields?.[0]?.text
     if (text) {
       const top = caseTop(c)
@@ -844,6 +970,10 @@ function applyDecision(st, c, action, reason, teachModel) {
  *  the tie that makes the threshold editor demoable: widen a band, rescore, and
  *  the same case really does settle differently. */
 function rescoreCase(st, c) {
+  /* Image cases return the status UNCHANGED, as the real endpoint does:
+     re-scoring would push a URL through the TEXT engine, score it clean, and
+     quietly auto-approve a flagged image. Only a human decides these. */
+  if (c.entityType === 'MEDIA_IMAGE') return c.status
   const bands = bandsFor(st, key(c.entityType))
   let verdict = 'APPROVE'
   for (const f of c.fields || []) {
@@ -931,6 +1061,12 @@ export const routes = [
     fn: (db, ctx) => {
       const body = ctx.body
       const form = !!body && typeof body.get === 'function'
+      /* Image gate first, as at real ingest — a *nsfwme* story photo refuses
+         before the text classifier ever runs. */
+      if (form) {
+        const gateErr = screenMockUpload(body)
+        if (gateErr) throw gateErr
+      }
       const text = String((form ? body.get('textContent') : body?.textContent) || '')
       const verdict = fakeVerdict(text)
       if (verdict === 'BLOCK') throw blockedError()

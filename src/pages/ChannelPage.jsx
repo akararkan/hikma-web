@@ -30,6 +30,7 @@ import { Icon, Avatar, showToast, Verify } from '../components/ui.jsx'
 import { Loader, ErrorState, EmptyState } from '../components/states.jsx'
 import { openShare } from '../components/ShareSheet.jsx'
 import { openReport } from '../components/ReportDialog.jsx'
+import { uiConfirm } from '../components/Dialog.jsx'
 import { useImageViewer } from '../components/ImageLightbox.jsx'
 import { useImageRatio, coverStyle } from '../lib/useImageRatio.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -146,8 +147,19 @@ export function ChannelPage() {
 
   const toggle = async () => {
     if (!ch || busy) return
-    setBusy(true)
     const before = ch.subscribed
+    /* Same confirm the directory card requires — unsubscribing is destructive
+       (the chat leaves the inbox for good, no resurrect on the next post),
+       and the profile used to do it on one hover-swapped click. */
+    if (before) {
+      const ok = await uiConfirm({
+        title: `Unsubscribe from ${ch.title}?`,
+        message: 'The channel leaves your inbox immediately. You can re-subscribe any time.',
+        confirmLabel: 'Unsubscribe', danger: true, icon: 'close',
+      })
+      if (!ok) return
+    }
+    setBusy(true)
     try {
       if (before) {
         await api.channels.unsubscribe(ch.id)
@@ -184,6 +196,9 @@ export function ChannelPage() {
             error: 'The channel could not be loaded right now.',
           }[state] || 'The channel could not be loaded right now.'}
           onRetry={() => (state === 'error' ? setReload(n => n + 1) : navigate('/channels'))}
+          /* missing/denied are not retryable — the button walks back to the
+             directory, so it must say so instead of promising a retry. */
+          actionLabel={state === 'error' ? 'Try again' : 'Back to channels'}
         />
       </div></div>
     )
@@ -239,7 +254,7 @@ export function ChannelPage() {
             </div>
 
             <div className="cp-acts">
-              <button className="btn btn-primary" disabled={busy} onClick={open}>
+              <button className="btn btn-primary" disabled={busy} aria-busy={busy || undefined} onClick={open}>
                 {isMember ? 'Open channel' : ch.pendingJoinRequest ? 'Awaiting approval' : 'Subscribe & open'}
               </button>
 
@@ -247,7 +262,13 @@ export function ChannelPage() {
                   requester has nothing to toggle — so neither gets a disabled
                   control that could only ever 403. */}
               {!isOwner && !ch.pendingJoinRequest && (ch.publicChannel || ch.subscribed) && (
-                <button className={'btn' + (ch.subscribed ? ' on' : '')} disabled={busy} onClick={toggle}>
+                /* The visible "Subscribed" span is this button's accessible
+                   name without the label — a reader hears a state, presses it,
+                   and has left the channel. The card version already says the
+                   action; this is its twin. */
+                <button className={'btn' + (ch.subscribed ? ' on' : '')} disabled={busy} aria-busy={busy || undefined}
+                  aria-label={ch.subscribed ? `Unsubscribe from ${ch.title}` : `Subscribe to ${ch.title}`}
+                  onClick={toggle}>
                   {ch.subscribed
                     ? <><span className="cn-btn-a"><Icon name="check" className="xs"/>Subscribed</span>
                         <span className="cn-btn-b">Unsubscribe</span></>

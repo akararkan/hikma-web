@@ -4,7 +4,7 @@
    ========================================================= */
 import React from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Icon, Avatar, Verify, Badges, fmt, showToast } from '../components/ui.jsx'
+import { Icon, Avatar, Verify, Badges, fmt, linkify, showToast } from '../components/ui.jsx'
 import { ProfileDetails } from '../components/ProfileDetails.jsx'
 import { PostCard } from '../components/PostCard.jsx'
 import { Loader, EmptyState } from '../components/states.jsx'
@@ -149,12 +149,17 @@ export function UserProfilePage() {
           <h1>{u.full} {u.badges?.length ? <Badges items={u.badges}/> : (u.verified && <Verify scholar={u.role==='SCHOLAR'}/>)}</h1>
           <div className="prof-handle">@{u.handle} · <span className="pill role">{(u.role||'member').toLowerCase()}</span>{u.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{u.profileLocked && <span className="pill locked"><Icon name="lock" className="xs"/>Private</span>}</div>
           {u.selfDescriber && <p className="prof-tagline">{u.selfDescriber}</p>}
-          {u.bio && <p className="prof-bio">{u.bio}</p>}
+          {u.bio && <p className="prof-bio" dir="auto">{linkify(u.bio)}</p>}
           <div className="prof-counts">
             <button className={tab==='POSTS' ? 'active' : ''} onClick={() => setTab('POSTS')}><Icon name="feed"/><b>{fmt(stats?.posts ?? onlyPosts.length)}</b><small>Posts</small></button>
             <button className={tab==='REELS' ? 'active' : ''} onClick={() => setTab('REELS')}><Icon name="reels"/><b>{fmt(stats?.reels ?? reels.length)}</b><small>Reels</small></button>
             <button className={tab==='RESEARCH' ? 'active' : ''} onClick={() => setTab('RESEARCH')}><Icon name="research"/><b>{fmt(stats?.research ?? research.length)}</b><small>Research</small></button>
-            <button><Icon name="qna"/><b>{fmt(stats?.questions ?? 0)}</b><small>Questions</small></button>
+            {/* Count only — there is no public questions-by-author read to open
+                (api.qna has `mine` for the owner, nothing for visitors), so the
+                tile says so instead of posing as a button that does nothing. */}
+            <button disabled title="Questions asked — no public list yet" style={{ cursor:'default' }}>
+              <Icon name="qna"/><b>{fmt(stats?.questions ?? 0)}</b><small>Questions</small>
+            </button>
             <button onClick={() => setFollowList({ mode:'followers' })}><Icon name="users"/><b>{fmt(status?.followerCount ?? stats?.followers ?? u.followers)}</b><small>Followers</small></button>
             <button onClick={() => setFollowList({ mode:'following' })}><Icon name="users"/><b>{fmt(stats?.following ?? u.following)}</b><small>Following</small></button>
           </div>
@@ -167,7 +172,7 @@ export function UserProfilePage() {
         </div>
 
         {tab==='POSTS' && (onlyPosts.length ? <div className="feed-list">{onlyPosts.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)}/>)}</div> : <EmptyState icon="feed" title="No posts yet"/>)}
-        {tab==='REELS' && (reels.length ? <div className="feed-list">{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)}/>)}</div> : <EmptyState icon="reels" title="No reels yet"/>)}
+        {tab==='REELS' && (reels.length ? <div className="feed-list">{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} reelScope="author" onOpenComments={() => navigate(`/posts/${p.id}`)}/>)}</div> : <EmptyState icon="reels" title="No reels yet"/>)}
         {tab==='RESEARCH' && (research.length ? <div className="r-list">{research.map(r => (
           <article key={r.id} className="r-card" onClick={() => navigate(`/research/${r.id}`)}>
             <div className="r-cover" style={{ background:r.cover }}><span className="r-irc font-mono">{r.irc}</span></div>

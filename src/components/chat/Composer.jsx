@@ -28,6 +28,8 @@ import { ModerationAlert } from '../Moderation.jsx'
 import { isModerationError } from '../../lib/moderation.js'
 import { Popover } from './Popover.jsx'
 import { ACTIVITY, uploadActivityOf } from './activity.js'
+import { validateFiles, fmtBytes } from '../../lib/fileMeta.js'
+import FileChip from '../FileChip.jsx'
 
 const EMOJI = [
   '😀', '😁', '😂', '🤣', '😊', '😇', '🙂', '😉',
@@ -189,6 +191,10 @@ export function Composer({
   // soon as the draft clears, so a double-click's second hit started a
   // recording instead of being a harmless no-op.
   const [sending, setSending] = React.useState(false)
+  /* Upload progress (0..1) while a file send runs; null otherwise. The
+     AbortController lets the ✕ next to the bar cancel mid-flight. */
+  const [progress, setProgress] = React.useState(null)
+  const abortRef = React.useRef(null)
   /* Seconds left before slow mode lets the next message through. Armed
      locally after a successful send AND corrected by a 429 — the server is the
      authority on the window, and its `retryAfterSeconds` is what a second tab
@@ -197,6 +203,7 @@ export function Composer({
   const [silent, setSilent] = React.useState(false)
 
   const taRef = React.useRef(null)
+  const dragDepthRef = React.useRef(0)   // dragenter/leave pair counter — see the root div
   const fileRef = React.useRef(null)
   const imageRef = React.useRef(null)
   const emojiWrapRef = React.useRef(null)
@@ -310,7 +317,13 @@ export function Composer({
 
   /* ---------- attachments ---------- */
   const addFiles = React.useCallback((incoming) => {
-    const list = Array.from(incoming || []).filter(Boolean)
+    const picked = Array.from(incoming || []).filter(Boolean)
+    if (!picked.length) return
+    /* Fail fast on doomed files (size cap / blocked type) BEFORE the tray:
+       waiting through a 100MB upload the server is guaranteed to refuse is
+       the worst version of this error. The server re-checks everything. */
+    const { ok: list, errors } = validateFiles(picked, 'chat')
+    errors.forEach(({ file, reason }) => showToast(`${file.name}: ${reason}`))
     if (!list.length) return
     setFiles(prev => {
       const room = MAX_FILES - prev.length
@@ -378,7 +391,7 @@ export function Composer({
         onDraftChange?.('')
         stopTyping()
       } catch { /* the page renders the reason and keeps the box open */ }
-      finally { setSending(false) }
+      finally { setSending(false); taRef.current?.focus() }   // see the text branch's note
       return
     }
 
@@ -395,10 +408,20 @@ export function Composer({
       onDraftChange?.('')
       setSending(true)
       let refused = false
+      const controller = new AbortController()
+      abortRef.current = controller
+      setProgress(0)
       // The receiver sees "sending a photo…" for as long as the upload runs.
-      try { await withActivity(uploadActivityOf(payload), () => onSendFiles?.({ files: payload, body })) }
-      catch (e) { refused = isModerationError(e) }
-      finally { setSending(false) }
+      try {
+        await withActivity(uploadActivityOf(payload), () => onSendFiles?.({
+          files: payload, body,
+          onProgress: setProgress, signal: controller.signal,
+        }))
+      }
+      /* A cancel keeps the tray exactly like a refusal does — the user chose
+         to stop, not to lose what they picked. */
+      catch (e) { refused = isModerationError(e) || e?.name === 'AbortError' }
+      finally { setSending(false); setProgress(null); abortRef.current = null; taRef.current?.focus() }
       if (!refused) {
         // Functional, because a file picked DURING the upload must survive.
         setFiles(prev => prev.filter(f => !tray.includes(f)))
@@ -425,7 +448,14 @@ export function Composer({
          composer beyond not being treated as a send that happened — the page
          puts the draft back and hands us `moderationError` to render. */
       if (e?.status === 429) setCooldown(e.retryAfterSeconds ?? slowModeSeconds ?? 5)
-    } finally { setSending(false) }
+    } finally {
+      setSending(false)
+      /* A mouse-click send unmounts the send button (the slot flips back to
+         the mic) and focus fell to <body> — the writing position evaporated
+         for keyboard-and-mouse users. Enter-senders never notice (the
+         textarea kept focus); this makes both paths land the same place. */
+      taRef.current?.focus()
+    }
   }, [sending, text, files, editing, onCommitEdit, onDraftChange, onSendFiles, onSendText,
       revokeTray, stopTyping, withActivity, slowModeSeconds, silent])
 
@@ -448,8 +478,11 @@ export function Composer({
       return
     }
     if (e.key === 'Escape') {
-      if (editing) onCancelEdit?.()
-      else if (replyTo) onCancelReply?.()
+      /* Consume it when it cancels something: the info/search/prefs panels
+         listen for Escape on the document, and one press used to cancel the
+         reply AND slam the open panel shut. Unconsumed Escape still bubbles. */
+      if (editing) { e.stopPropagation(); onCancelEdit?.() }
+      else if (replyTo) { e.stopPropagation(); onCancelReply?.() }
     }
   }
 
@@ -604,10 +637,19 @@ export function Composer({
   return (
     <div
       className={'ch-composer' + (dragging ? ' dropping' : '')}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false) }}
+      /* Enter/leave fire per CHILD crossed, so a boolean stuck `dropping` on
+         whenever the cursor exited over the tray or a button (the old
+         currentTarget===target guard only matched the root). A depth counter
+         is the classic fix: net zero = actually outside. */
+      onDragEnter={(e) => { e.preventDefault(); dragDepthRef.current += 1; setDragging(true) }}
+      onDragOver={(e) => { e.preventDefault() }}
+      onDragLeave={() => {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
+        if (dragDepthRef.current === 0) setDragging(false)
+      }}
       onDrop={(e) => {
         e.preventDefault()
+        dragDepthRef.current = 0
         setDragging(false)
         addFiles(e.dataTransfer?.files)
       }}
@@ -677,23 +719,54 @@ export function Composer({
       {!!files.length && (
         <div className="ch-tray">
           {files.map((f, i) => (
-            <div className="ch-tray-item" key={`${f.file.name}-${i}`}>
-              {f.url && f.file.type.startsWith('image/') && <img src={f.url} alt=""/>}
-              {f.url && f.file.type.startsWith('video/') && <video src={f.url} muted/>}
-              {!f.url && <Icon name={f.file.type.startsWith('audio/') ? 'mic' : 'doc'}/>}
-              {!f.file.type.startsWith('image/') && (
-                <span className="ch-tray-name">{f.file.name}</span>
-              )}
+            /* Visual media keep the thumbnail tile; everything else gets the
+               shared FileChip (type badge + name + size) so the user knows
+               exactly what they're about to send before the upload starts. */
+            f.url ? (
+              <div className="ch-tray-item" key={`${f.file.name}-${i}`}>
+                {f.file.type.startsWith('image/') && <img src={f.url} alt=""/>}
+                {f.file.type.startsWith('video/') && <video src={f.url} muted/>}
+                {!f.file.type.startsWith('image/') && (
+                  <span className="ch-tray-name">{f.file.name} · {fmtBytes(f.file.size)}</span>
+                )}
+                <button
+                  type="button"
+                  className="ch-tray-x"
+                  onClick={() => removeFile(i)}
+                  aria-label={`Remove ${f.file.name}`}
+                >
+                  <Icon name="close"/>
+                </button>
+              </div>
+            ) : (
+              <FileChip
+                key={`${f.file.name}-${i}`}
+                name={f.file.name}
+                size={f.file.size}
+                mime={f.file.type}
+                onRemove={() => removeFile(i)}
+              />
+            )
+          ))}
+          {progress != null && (
+            <div className="ch-tray-progress">
+              <span className="fchip-prog" role="progressbar"
+                    aria-valuemin={0} aria-valuemax={100}
+                    aria-valuenow={Math.round(progress * 100)}>
+                <span className="fchip-prog-fill" style={{ width: `${Math.round(progress * 100)}%` }}/>
+              </span>
+              <span className="ch-tray-pct">{Math.round(progress * 100)}%</span>
               <button
                 type="button"
                 className="ch-tray-x"
-                onClick={() => removeFile(i)}
-                aria-label={`Remove ${f.file.name}`}
+                onClick={() => abortRef.current?.abort()}
+                aria-label="Cancel upload"
+                title="Cancel upload"
               >
                 <Icon name="close"/>
               </button>
             </div>
-          ))}
+          )}
         </div>
       )}
 
@@ -940,7 +1013,12 @@ export function Composer({
             </>
           )}
 
-          {canSend || editing || sending ? (
+          {/* A slow-mode countdown with a TYPED draft keeps showing the
+              (disabled) send — flipping to the mic mid-countdown invited a
+              voice note that would only 429, and the visible morph send→mic
+              read as the draft being lost. The mic returns when the slot is
+              genuinely empty. */}
+          {canSend || editing || sending || (text.trim() && cooldown > 0) ? (
             <button
               type="button"
               className="ch-send"

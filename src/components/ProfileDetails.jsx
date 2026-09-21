@@ -11,14 +11,8 @@ import React from 'react'
 import { Icon, fmt } from './ui.jsx'
 import { useTaxonomyLang } from './Taxonomy.jsx'
 import { api, taxonomyName } from '../api/index.js'
+import FileChip from './FileChip.jsx'
 
-const fmtBytes = (n) => {
-  if (!n || n < 0) return ''
-  if (n < 1024) return `${n} B`
-  const units = ['KB', 'MB', 'GB']; let i = -1; let v = n
-  do { v /= 1024; i++ } while (v >= 1024 && i < units.length - 1)
-  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${units[i]}`
-}
 const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
 
 /* The profile carries the madhhab's ENGLISH name only; the Arabic and Kurdish
@@ -115,13 +109,12 @@ export function ProfileDetails({ u }) {
         <div className="pa-block">
           <h4 className="pa-h">Attachments</h4>
           <ul className="pa-list">
+            {/* Shared chip: real type badge (PDF/DOCX/ZIP…) instead of one
+                generic doc glyph — same renderer as chat and post cards. */}
             {files.map(a => (
               <li key={a.id}>
-                <a href={a.url} target="_blank" rel="noreferrer" download={a.name}>
-                  <span className="pa-ic"><Icon name="doc" className="xs"/></span>
-                  <span className="pa-tx"><b>{a.name}</b><small className="muted">{[a.description, fmtBytes(a.size)].filter(Boolean).join(' · ')}</small></span>
-                  <Icon name="download" className="xs"/>
-                </a>
+                <FileChip name={a.name} size={a.size} href={a.url}/>
+                {a.description && <small className="muted">{a.description}</small>}
               </li>
             ))}
           </ul>

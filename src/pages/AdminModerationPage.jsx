@@ -42,13 +42,13 @@
    challenge dialog the settings panels use.
    ========================================================= */
 import React from 'react'
-import { Icon, showToast } from '../components/ui.jsx'
+import { Icon, MediaImage, showToast } from '../components/ui.jsx'
 import { Loader } from '../components/states.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { runStepUp, parseServerDate, fmtWhen, humanEnum } from '../components/settings/shared.jsx'
 import {
   api, MODERATION_STATUSES, MODERATED_ENTITY_TYPES, MODERATION_LABELS,
-  entityTypeName, isRedactedText, isRedactedType,
+  entityTypeName, isRedactedText, isRedactedType, isImageCase,
 } from '../api/index.js'
 import { ENTITY_LABEL } from '../lib/moderation.js'
 /* Written against the agreed names/paths. Both panels are self-contained and
@@ -105,6 +105,9 @@ const VERDICT_TONE = { APPROVE: 'ok', REVIEW: 'warn', REJECT: 'err' }
 const REASON_TONE = {
   BLOCKLIST: 'err', SLA_BREACH: 'warn', INFERENCE_UNAVAILABLE: 'warn',
   MODEL: 'info', ADMIN: 'plain', DISABLED: 'plain', NO_TEXT: 'plain',
+  /* The image gate's fail-open marker: the scorer was down, this image
+     published UNSCORED (maxScore 0.0 means "never scored", not "clean"). */
+  MODEL_UNAVAILABLE: 'warn',
 }
 
 /** A coarse read of the list's single `maxScore`. The queue rows carry NO
@@ -170,6 +173,7 @@ function QueueRow({ row, now, selected, picked, onOpen, onPick, filterStatus }) 
   const due = parseServerDate(row.holdDeadline)
   const overdue = due ? now - due.getTime() : null
   const redacted = isRedactedText(row.preview) || isRedactedType(row.entityType)
+  const imageCase = isImageCase(row.entityType)
   const topScore = Number(row.topScore || 0)
 
   return (
@@ -201,10 +205,18 @@ function QueueRow({ row, now, selected, picked, onOpen, onPick, filterStatus }) 
         </div>
 
         {/* User text, so dir="auto" — a queue is the one place an Arabic body and
-            a Latin one sit in the same column. */}
-        <p className={'mdq-prev' + (redacted ? ' mdq-redacted' : '')} dir="auto">
-          {row.preview || 'No stored preview for this case.'}
-        </p>
+            a Latin one sit in the same column. An IMAGE case's preview is the
+            image URL itself, so show the picture: this queue exists to put eyes
+            on it. A dead thumbnail is a verdict hint, not a failure — the asset
+            was already deleted, and the right decision is a no-op approve. */}
+        {imageCase
+          ? <span style={{ display: 'block', marginTop: 4 }}>
+              <MediaImage src={row.preview} alt="" loading="lazy" deadLabel="Image gone — already deleted"
+                style={{ height: 56, maxWidth: 120, objectFit: 'cover', borderRadius: 8 }}/>
+            </span>
+          : <p className={'mdq-prev' + (redacted ? ' mdq-redacted' : '')} dir="auto">
+              {row.preview || 'No stored preview for this case.'}
+            </p>}
 
         <div className="mdq-meta">
           {waited && <span title={fmtWhen(row.submittedAt)}>waiting {fmtDur(now - waited.getTime())}</span>}
@@ -270,6 +282,9 @@ function CaseDetail({ caseId, onDecided, onClose }) {
   /* Decided off the entity TYPE, not off the text: it has to be known before any
      field arrives, and a chat case whose fields failed to load is still redacted. */
   const redacted = isRedactedType(summary?.entityType)
+  /* MEDIA_IMAGE breaks the text mold everywhere it matters — see isImageCase()
+     in api/moderation.js for the five wire truths this panel honors below. */
+  const imageCase = isImageCase(summary?.entityType)
 
   const decide = async (action) => {
     setBusy(action)
@@ -277,9 +292,10 @@ function CaseDetail({ caseId, onDecided, onClose }) {
       const row = await api.moderation.review.decide(caseId, {
         action,
         reason: reason.trim() || undefined,
-        /* Never sent for a chat case: the server accepts it, returns
-           outcome "ok", and quietly does nothing. */
-        teachModel: teach && !redacted,
+        /* Never sent for a chat case OR an image case: the server accepts it,
+           returns outcome "ok", and quietly does nothing (an image case holds a
+           URL, and a URL must never enter the text training set). */
+        teachModel: teach && !redacted && !imageCase,
       })
       setData(d => (d && row ? { ...d, summary: row } : d))
       onDecided?.(row)
@@ -342,16 +358,28 @@ function CaseDetail({ caseId, onDecided, onClose }) {
               summary.entityType is UPPERCASE, thresholds.entityType is the
               lowercase key(). Both are shown as the plain noun instead. */}
           <div className="mdq-meta" style={{ marginTop: 2 }}>
-            <span>bands for <b>{kindOf(th?.entityType)}</b></span>
-            {th?.holdMs != null && <span>hold ceiling {fmtDur(th.holdMs)}</span>}
+            {/* The payload ships the six TEXT bands even for an image case
+                (thresholdView is generic) — but they never applied to it, so
+                naming them here would be a lie about how it was decided. */}
+            {!imageCase && <span>bands for <b>{kindOf(th?.entityType)}</b></span>}
+            {th?.holdMs != null && !imageCase && <span>hold ceiling {fmtDur(th.holdMs)}</span>}
             {th?.fallback && <span>fallback {humanEnum(th.fallback)}</span>}
             {summary?.submittedAt && <span>submitted {fmtWhen(summary.submittedAt)}</span>}
             {summary?.decidedAt && <span>decided {fmtWhen(summary.decidedAt)}</span>}
           </div>
-          <p className="mdq-hint" style={{ marginTop: 6 }}>
-            A head at or above its <b>low</b> edge sends the field to review (amber); at or above <b>high</b> it is a
-            reject (red). Everything below both is inside the band and reads as approve.
-          </p>
+          {imageCase ? (
+            <p className="mdq-hint" style={{ marginTop: 6 }}>
+              An image case: it scored inside the <b>image.review–image.block</b> band (Policy tab), published
+              immediately, and is live right now. <b>Approve</b> closes the case and changes nothing.{' '}
+              <b>Reject deletes the whole media asset — every rendition, irreversibly</b> — and notifies the author;
+              the post or story that embedded it keeps its text.
+            </p>
+          ) : (
+            <p className="mdq-hint" style={{ marginTop: 6 }}>
+              A head at or above its <b>low</b> edge sends the field to review (amber); at or above <b>high</b> it is a
+              reject (red). Everything below both is inside the band and reads as approve.
+            </p>
+          )}
 
           {redacted && (
             <p className="stx-note info" role="note">
@@ -375,6 +403,60 @@ function CaseDetail({ caseId, onDecided, onClose }) {
           )}
 
           {(data.fields || []).map((f, i) => {
+            /* IMAGE case: one field named `image` whose `text` is the asset URL
+               and whose scores are keyed `nsfw`/`normal` — none of the six text
+               labels below apply, so it gets its own renderer. `scores` is {}
+               exactly when the scorer was down (reasonCode MODEL_UNAVAILABLE):
+               this image is live and NO model ever saw it. */
+            if (imageCase) {
+              const iScores = f.scores || {}
+              const unscored = Object.keys(iScores).length === 0
+              const url = /^(https?:)?\//i.test(String(f.text || '')) ? f.text : null
+              return (
+                <div className="mdq-field" key={f.fieldName ? `${f.fieldName}-${i}` : i}>
+                  <div className="mdq-field-h">
+                    <span className="mdq-field-n">{f.fieldName || 'image'}</span>
+                    {f.verdict && <span className={'stx-chip ' + (VERDICT_TONE[f.verdict] || 'plain')}>{humanEnum(f.verdict)}</span>}
+                    {f.topLabel && !unscored && <span className="stx-chip plain">{f.topLabel} {score2(f.topScore)}</span>}
+                  </div>
+                  <MediaImage src={url} alt="The image under review" deadLabel="This image no longer loads"
+                    style={{ maxWidth: '100%', maxHeight: 320, borderRadius: 10, marginTop: 8 }}/>
+                  {url && (
+                    <p className="mdq-hint" style={{ marginTop: 6 }}>
+                      <a href={url} target="_blank" rel="noreferrer">Open full size in a new tab</a> — the case stores
+                      this URL, not a copy. A dead link means the asset was already deleted; approve it as a no-op.
+                    </p>
+                  )}
+                  {unscored ? (
+                    <p className="mdq-hint" style={{ marginTop: 8 }}>
+                      <Icon name="alert" className="xs"/> No scores exist for this image — the scorer was unreachable
+                      and the fail-open policy published it unscreened. Your eyes are the first check it has had.
+                    </p>
+                  ) : (
+                    <div className="mdq-labels" style={{ marginTop: 8 }}>
+                      {['nsfw', 'normal'].map(label => {
+                        const raw = iScores[label]
+                        const known = raw != null
+                        const v = known ? Number(raw) : 0
+                        return (
+                          <React.Fragment key={label}>
+                            <span className="mdq-label-n">{label}</span>
+                            {/* No band tint: the image cut points are settings
+                                keys the payload does not carry, and tinting
+                                against a guessed 0.60 would misstate a retuned
+                                gate. The row is here BECAUSE it was in-band. */}
+                            <span className="mdq-label-bar" aria-hidden="true">
+                              {known && <span className="mdq-label-fill" style={{ width: pctW(v) }}/>}
+                            </span>
+                            <span className="mdq-label-v"><b>{known ? score2(v) : '—'}</b></span>
+                          </React.Fragment>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            }
             const isRedacted = isRedactedText(f.text)
             const scores = f.scores || {}
             const unreadable = Object.keys(scores).length === 0
@@ -458,11 +540,13 @@ function CaseDetail({ caseId, onDecided, onClose }) {
               placeholder="Reason (optional, 500 characters)" aria-label="Reason for this decision"
               value={reason} onChange={e => setReason(e.target.value)}
             />
-            <label className="flex-c gap-8 text-sm" style={{ cursor: redacted ? 'default' : 'pointer' }}
-              title={redacted ? 'The server ignores teachModel for chat and live-chat cases.' : 'Promote this text into the labelled training set.'}>
-              <input type="checkbox" className="stx-tick" checked={teach && !redacted} disabled={redacted}
+            <label className="flex-c gap-8 text-sm" style={{ cursor: (redacted || imageCase) ? 'default' : 'pointer' }}
+              title={imageCase
+                ? 'The server ignores teachModel for image cases — there is no image retraining loop, and a URL must never enter the text training set.'
+                : redacted ? 'The server ignores teachModel for chat and live-chat cases.' : 'Promote this text into the labelled training set.'}>
+              <input type="checkbox" className="stx-tick" checked={teach && !redacted && !imageCase} disabled={redacted || imageCase}
                 onChange={e => setTeach(e.target.checked)}/>
-              <span className={redacted ? 'muted' : undefined}>Teach the model</span>
+              <span className={(redacted || imageCase) ? 'muted' : undefined}>Teach the model</span>
             </label>
             <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={() => decide('APPROVE')}>
               <Icon name="check" className="xs"/>{busy === 'APPROVE' ? 'Approving…' : 'Approve'}
@@ -471,17 +555,30 @@ function CaseDetail({ caseId, onDecided, onClose }) {
               <Icon name="close" className="xs"/>{busy === 'REJECT' ? 'Rejecting…' : 'Reject'}
             </button>
             <span className="mdq-bar-sp"/>
-            <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy} onClick={rescore}>
+            {/* Disabled, not hidden, for image cases: the endpoint answers but
+                deliberately returns the status unchanged (re-scoring would push
+                the URL through the TEXT model, which would score it clean and
+                quietly auto-approve a flagged image). */}
+            <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy || imageCase} onClick={rescore}
+              title={imageCase ? 'Image cases cannot be re-scored — only a human decides them.' : undefined}>
               <Icon name="refresh" className="xs"/>{busy === 'rescore' ? 'Re-scoring…' : 'Re-score'}
             </button>
           </div>
 
-          <p className="mdq-hint" style={{ marginTop: 8 }}>
-            A decision really applies: rejecting un-publishes the content and approving re-publishes it, because the
-            server clears the applied/notified stamps and re-runs the applier. Deciding an already-decided case is
-            allowed and silent, so a mistake here is fixed by deciding again — not by an undo.
-            {redacted && ' Training promotion is off for chat cases: the server accepts the flag and ignores it.'}
-          </p>
+          {imageCase ? (
+            <p className="mdq-hint" style={{ marginTop: 8 }}>
+              <b>Reject is irreversible for an image</b>: the whole media asset — original and every rendition — goes
+              to the delete queue, and no re-decision can bring the bytes back. Approve is always safe (the image is
+              already public), including on a dead link, where it is the correct no-op close.
+            </p>
+          ) : (
+            <p className="mdq-hint" style={{ marginTop: 8 }}>
+              A decision really applies: rejecting un-publishes the content and approving re-publishes it, because the
+              server clears the applied/notified stamps and re-runs the applier. Deciding an already-decided case is
+              allowed and silent, so a mistake here is fixed by deciding again — not by an undo.
+              {redacted && ' Training promotion is off for chat cases: the server accepts the flag and ignores it.'}
+            </p>
+          )}
         </>
       )}
     </div>
@@ -570,6 +667,7 @@ function QueueTab({ filters, setFilters, onCounts }) {
      the list carries no memory of the rows it has scrolled past. So the warning
      below says "on this page" rather than claiming a count it cannot know. */
   const redactedPicks = rows.filter(r => picked.has(r.caseId) && isRedactedType(r.entityType)).length
+  const imagePicks = rows.filter(r => picked.has(r.caseId) && isImageCase(r.entityType)).length
 
   const bulk = async (action) => {
     const ids = [...picked]
@@ -708,6 +806,13 @@ function QueueTab({ filters, setFilters, onCounts }) {
         <p className="stx-note info"><Icon name="eyeoff"/>
           {redactedPicks} selected case{redactedPicks === 1 ? '' : 's'} on this page {redactedPicks === 1 ? 'is a chat case' : 'are chat cases'} —
           the server ignores training promotion for those and still reports success.
+        </p>
+      )}
+      {picked.size > 0 && imagePicks > 0 && (
+        <p className="stx-note warn"><Icon name="image"/>
+          {imagePicks} selected case{imagePicks === 1 ? ' is an image' : 's are images'} on this page. Rejecting an
+          image case <b>permanently deletes the media asset</b> — there is no un-reject that restores the bytes
+          {bulkTeach ? ' — and training promotion is silently skipped for image cases' : ''}.
         </p>
       )}
       {bulkErrors && (
@@ -945,6 +1050,39 @@ function MetricsTab() {
             trained on {count(model.activeVersion.trainingExamples)} examples · promoted {fmtWhen(model.activeVersion.promotedAt)}
           </p>
         )}
+
+        {/* ---- the IMAGE scorer, riding the same model block ----
+            `imageInferenceUp` is present whenever the backend runs the image
+            gate; an absent key means an older backend, and the section simply
+            doesn't render rather than claiming an outage. Down ≠ blocked
+            uploads: under the default FAIL_OPEN_SHADOW they publish unscreened
+            and pile into the queue flagged MODEL_UNAVAILABLE. */}
+        {model.imageInferenceUp !== undefined && (
+          <>
+            <div className="mdq-bar" style={{ marginTop: 14 }}>
+              <b className="text-sm">Image screening</b>
+              <span className={'stx-chip ' + (model.imageInferenceUp ? 'ok' : 'err')}>
+                <Icon name={model.imageInferenceUp ? 'check' : 'close'} className="xs"/>
+                {model.imageInferenceUp ? 'Scorer up' : 'Scorer down'}
+              </span>
+              <span className={'stx-chip ' + (model.imageCircuit === 'OPEN' ? 'err' : 'ok')}>Circuit {humanEnum(model.imageCircuit) || 'unknown'}</span>
+              {model.imageModelVersion && <span className="stx-chip plain">{model.imageModelVersion}</span>}
+            </div>
+            <div className="mdq-kpis">
+              <Kpi value={count(model.imageCalls)} label="Images scored"/>
+              <Kpi value={count(model.imageFailures)} label="Failures" tone={model.imageFailures > 0 ? 'warn' : 'good'}/>
+              <Kpi value={`${count(model.imageAvgLatencyMs)} ms`} label="Average latency"/>
+            </div>
+            {model.imageInferenceError && <p className="stx-note err"><Icon name="alert"/>{model.imageInferenceError}</p>}
+            {!model.imageInferenceUp && (
+              <p className="mdq-hint" style={{ marginTop: 8 }}>
+                While the scorer is down, uploads follow the <code>image.fallback</code> policy — the default publishes
+                them unscreened and files queue cases flagged <b>MODEL_UNAVAILABLE</b>. Work that backlog newest-first
+                once the container is back.
+              </p>
+            )}
+          </>
+        )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 14 }}>
@@ -1072,10 +1210,11 @@ export function AdminModerationPage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <h1>Moderation <span className="phead-ar" lang="ar" dir="rtl">الإشراف الآلي</span></h1>
+            <h1>Moderation</h1>
             <p className="sub">
               Every text-bearing post, comment, question, answer and message is scored before anyone but its author can
-              see it. This is where the cases the model would not decide alone come to a person.
+              see it, and every uploaded image is screened for explicit content at ingest. This is where the cases the
+              models would not decide alone come to a person.
             </p>
           </div>
         </div>

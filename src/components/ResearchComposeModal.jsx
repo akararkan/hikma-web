@@ -672,7 +672,7 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
 
           {/* ---- LEFT RAIL: contents ---- */}
           <nav className="rm-rail" aria-label="Contents">
-            <div className="rm-rail-cap">Contents <b lang="ar" dir="rtl">الفهرس</b></div>
+            <div className="rm-rail-cap">Contents</div>
             <div className="rm-rail-list">
               <div className="rm-rail-marker" style={{ transform: `translateY(${activeIndex * 56}px)` }}/>
               <div className="rm-rail-bar" style={{ transform: `translateY(${activeIndex * 56}px)` }}/>

@@ -25,6 +25,7 @@
 import React from 'react'
 import { useNavigate, NavLink } from 'react-router-dom'
 import { Icon, Avatar, Verify, linkify, fmt, showToast } from './ui.jsx'
+import { MentionBox } from './MentionBox.jsx'
 import { openShare } from './ShareSheet.jsx'
 import { openReport } from './ReportDialog.jsx'
 import { uiPrompt } from './Dialog.jsx'
@@ -46,7 +47,7 @@ import { overlaySpoken, parseOverlay } from '../lib/reelOverlay.js'
    promised the author when they attached the photo. */
 const STILL_SECS = 30
 
-export function Reels({ onClose, initialId }) {
+export function Reels({ onClose, initialId, authorId }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [followed, setFollowed] = React.useState({})   // authorId → following?
@@ -62,6 +63,16 @@ export function Reels({ onClose, initialId }) {
   const [progress, setProgress] = React.useState(0) // 0..1 of the active clip
   const [capOpen, setCapOpen] = React.useState(false) // caption expanded?
   const [burst, setBurst] = React.useState(null)    // {x,y,key} double-tap heart
+  /* Following-tab badge: ids of unwatched reels from followed accounts (last
+     7 days). Read once per mount; a reel leaves the set the moment it is
+     watched here, so the number falls as you go without a refetch. */
+  const [freshIds, setFreshIds] = React.useState(() => new Set())
+  React.useEffect(() => {
+    if (!user?.id) { setFreshIds(new Set()); return undefined }
+    let alive = true
+    api.reels.followingNew().then(r => { if (alive) setFreshIds(new Set(r?.postIds || [])) }).catch(() => {})
+    return () => { alive = false }
+  }, [user?.id])
   const videoRef = React.useRef(null)
 
   // Load the list for the active tab. Prefer the dedicated ranked / following
@@ -72,6 +83,20 @@ export function Reels({ onClose, initialId }) {
     let alive = true
     setLoading(true); setIdx(0)
     ;(async () => {
+      /* Opened from a profile (/reels/:id?by=author): the list IS that
+         author's reels in grid order and we land ON the tapped one, so a
+         swipe walks their reels exactly as the grid reads — not the global
+         feed with one reel pinned in front of it. */
+      if (authorId) {
+        let list = []
+        try { list = (await api.reels.byAuthor(authorId, { pageSize: 50 })) || [] } catch { /* the single reel below */ }
+        let at = initialId ? list.findIndex(r => String(r.id) === String(initialId)) : 0
+        if (at < 0) {
+          try { const r = await api.posts.get(initialId); if (r) { list = [r, ...list]; at = 0 } } catch { at = 0 }
+        }
+        if (alive) { setReels(list); setIdx(Math.max(0, at)); setLoading(false) }
+        return
+      }
       // deep-linked reel (/reels/:id) → fetch it and show it first
       let head = []
       if (initialId) { try { const r = await api.posts.get(initialId); if (r) head = [r] } catch { /* fall back to feed */ } }
@@ -98,7 +123,7 @@ export function Reels({ onClose, initialId }) {
       if (alive) { setReels([...head, ...(list || []).filter(x => !seen.has(x.id))]); setLoading(false) }
     })()
     return () => { alive = false }
-  }, [tab, initialId])
+  }, [tab, initialId, authorId])
 
   const reel = reels[idx]
   const m0 = reel?.media?.[0]
@@ -123,6 +148,11 @@ export function Reels({ onClose, initialId }) {
      after a swipe would otherwise write the answer onto whichever reel happens
      to be on screen. */
   const [stillReady, setStillReady] = React.useState(0)
+  /* A photo reel whose image URL died (a moderator-deleted asset) keeps its
+     stage, clock and sound — only the picture swaps to the quiet placeholder.
+     Nulling stillUrl instead would tear down the StillClock mid-play. */
+  const [stillDead, setStillDead] = React.useState(false)
+  React.useEffect(() => { setStillDead(false) }, [stillUrl])
   const patchById = (id, fn) => setReels(rs => rs.map(r => (r.id === id ? fn(r) : r)))
 
   /* ---- What the feed row does not carry --------------------------------
@@ -256,6 +286,7 @@ export function Reels({ onClose, initialId }) {
       if (reel) {
         const watched = Math.round((Date.now() - seenAt.current) / 1000)
         api.reels.recordWatch(reel.id, watched).catch(() => {})   // watch-history session (§12.1)
+        setFreshIds(ids => { if (!ids.has(String(reel.id))) return ids; const n = new Set(ids); n.delete(String(reel.id)); return n })
       }
     }
   }, [reel?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -484,21 +515,9 @@ export function Reels({ onClose, initialId }) {
   }, [reel?.author, user?.id])
 
   const step = (d) => setIdx(i => Math.max(0, Math.min(reels.length - 1, i + d)))
-  // Desktop paging: one wheel/trackpad gesture = one reel (throttled), and
-  // arrow keys page too — same feel as the touch swipe below.
-  const wheelLock = React.useRef(0)
-  const wheelLast = React.useRef(0)
-  const onWheel = (e) => {
-    const now = Date.now()
-    const sinceLast = now - wheelLast.current
-    wheelLast.current = now
-    if (Math.abs(e.deltaY) < 24) return
-    // momentum tail arrives <90ms apart — only a fresh gesture may page,
-    // and never more than one page per 550ms
-    if (now - wheelLock.current < 550 || sinceLast < 90) return
-    wheelLock.current = now
-    step(e.deltaY > 0 ? 1 : -1)
-  }
+  /* In profile scope the tabs are the way OUT: pick one and the route drops
+     the ?by= so the load effect above fetches that feed instead. */
+  const pickTab = (t) => { setTab(t); if (authorId) navigate('/reels', { replace: true }) }
   /* Comments-sheet state, declared ABOVE the keydown effect that closes over
      `setCmtOpen`. It read fine before only because the listener runs after the
      first render, by which point the binding is initialised — but the source
@@ -595,6 +614,52 @@ export function Reels({ onClose, initialId }) {
   }
   const onTouchEnd = (e) => endDrag(e)
   const onTouchCancel = () => endDrag(null)             // OS-interrupted gesture springs home
+  /* Two-finger scroll (and a mouse wheel) — the desktop way to move between
+     reels; there is deliberately NO hold-and-drag with a mouse. The track
+     follows the fingers live (same imperative transform as the touch drag,
+     rubber-banded at the ends) and SNAPS once the gesture has travelled a
+     page's worth; a gesture that stops short springs home. Deltas are
+     normalised (Firefox mice report lines) and summed per gesture; after a
+     page the gesture is DISARMED until the stream pauses, because a
+     trackpad's momentum tail keeps sending events for a second after the
+     fingers lift. (A per-event threshold never fired on a trackpad at all —
+     its events are small and arrive every frame.) */
+  const wheelAcc = React.useRef(0)
+  const wheelAt = React.useRef(0)
+  const wheelArmed = React.useRef(true)
+  const wheelLive = React.useRef(false)          // the track is following the fingers
+  const wheelIdle = React.useRef(0)              // stopped short of a page → spring home
+  const onWheel = (e) => {
+    if (scrubbing.current || e.target.closest?.('.rvm-caption.open,.rvc')) return   // those scroll natively
+    const now = Date.now()
+    if (now - wheelAt.current > 220) { wheelAcc.current = 0; wheelArmed.current = true }   // a pause = a new gesture
+    wheelAt.current = now
+    if (!wheelArmed.current) return
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1
+    wheelAcc.current += e.deltaY * unit
+    const acc = wheelAcc.current
+    const threshold = e.deltaMode === 1 ? 40 : 80          // a mouse notch pages at once; fingers travel a little first
+    clearTimeout(wheelIdle.current)
+    if (Math.abs(acc) >= threshold) {
+      const target = acc > 0 ? Math.min(idx + 1, reels.length - 1) : Math.max(idx - 1, 0)
+      wheelArmed.current = false; wheelAcc.current = 0; wheelLive.current = false
+      cancelAnimationFrame(rafId.current)
+      setDragging(false)                                   // transition back on → the snap animates from where the fingers left it
+      if (target !== idx) setIdx(target); else settleTrack(idx)
+      return
+    }
+    if (!wheelLive.current) { wheelLive.current = true; setDragging(true) }
+    let dy = -acc
+    if ((idx === 0 && dy > 0) || (idx === reels.length - 1 && dy < 0)) dy *= .35
+    cancelAnimationFrame(rafId.current)
+    rafId.current = requestAnimationFrame(() => {
+      if (trackRef.current) trackRef.current.style.transform = `translateY(calc(${idx * -100}% + ${dy}px))`
+    })
+    wheelIdle.current = setTimeout(() => {
+      wheelLive.current = false; wheelAcc.current = 0
+      setDragging(false); settleTrack(idx)
+    }, 220)
+  }
   const isSelf = !!(reel && user?.id && String(reel.author) === String(user.id))
   /* Something is on screen and running (a clip, or a photo on its clock) → the
      scrim, the pause glyph and the seek bar all belong to it. */
@@ -832,8 +897,16 @@ export function Reels({ onClose, initialId }) {
       <div className="rv-top">
         <span className="rv-top-spacer" aria-hidden="true"/>
         <div className="rv-segs">
-          <button className={'rv-tab ' + (tab === 'FOR_YOU' ? 'on' : '')} onClick={() => setTab('FOR_YOU')}>For you</button>
-          <button className={'rv-tab ' + (tab === 'FOLLOWING' ? 'on' : '')} onClick={() => setTab('FOLLOWING')}>Following</button>
+          {authorId && (
+            <span className="rv-tab rv-scope on" title="Reels from this profile">
+              <Icon name="user" className="xs"/><span className="rv-scope-t">{u?.handle ? '@' + u.handle : 'Profile'}</span>
+            </span>
+          )}
+          <button className={'rv-tab ' + (!authorId && tab === 'FOR_YOU' ? 'on' : '')} onClick={() => pickTab('FOR_YOU')}>For you</button>
+          <button className={'rv-tab ' + (!authorId && tab === 'FOLLOWING' ? 'on' : '')} onClick={() => pickTab('FOLLOWING')}
+            aria-label={freshIds.size ? `Following, ${freshIds.size} new` : 'Following'}>
+            Following{freshIds.size > 0 && <span className="rv-tab-n" aria-hidden="true">{freshIds.size > 99 ? '99+' : freshIds.size}</span>}
+          </button>
         </div>
         <button className="rv-close" onClick={onClose} aria-label="Close reels"><Icon name="close"/></button>
       </div>
@@ -909,9 +982,14 @@ export function Reels({ onClose, initialId }) {
                  seconds the seek bar and the sound run against. */
               <div className="rv-video-wrap" onClick={onTap}>
                 <div className="rv-ambient" aria-hidden="true" style={{ backgroundImage: `url(${stillUrl})` }}/>
-                <img className={'rv-video rv-still' + (playing ? ' is-live' : '')} src={stillUrl}
-                  alt={reel.body ? reel.body.slice(0, 120) : 'Photo reel'} draggable={false}
-                  ref={readIntrinsics} onLoad={e => readIntrinsics(e.currentTarget)}/>
+                {stillDead
+                  ? <span className="img-dead rv-video rv-still" role="img" aria-label="Image unavailable">
+                      <Icon name="image"/><small>Image unavailable</small>
+                    </span>
+                  : <img className={'rv-video rv-still' + (playing ? ' is-live' : '')} src={stillUrl}
+                      alt={reel.body ? reel.body.slice(0, 120) : 'Photo reel'} draggable={false}
+                      ref={readIntrinsics} onLoad={e => readIntrinsics(e.currentTarget)}
+                      onError={() => setStillDead(true)}/>}
                 {/* `drift`: the photo pans slowly for 30s, so the layer takes the
                     same animation or the two would separate by ~8% of the frame. */}
                 {overlay && <ReelOverlay doc={overlay} media={mediaSize} playing={playing} drift/>}
@@ -1211,7 +1289,7 @@ export function Reels({ onClose, initialId }) {
             )}
             <div className="rvc-box">
               <Avatar initials={(user?.full || 'Y').slice(0,1).toUpperCase()} color="linear-gradient(135deg,#1f4e7e,#00172f)" size={30} src={user?.profileImage}/>
-              <input className="rvc-field" dir="auto" placeholder={replyTo ? `Reply to @${replyTo.handle}…` : 'Add a comment…'} value={cText}
+              <MentionBox className="rvc-field" dir="auto" placeholder={replyTo ? `Reply to @${replyTo.handle}…` : 'Add a comment…'} value={cText}
                 onChange={e => { setCText(e.target.value); if (cErr) setCErr(null) }}   // the refusal was about the OLD text
                 onKeyDown={e => { if (e.key === 'Enter') postCmt() }}/>
               <button className="rvc-send" disabled={cBusy || !cText.trim()} onClick={postCmt} aria-label={replyTo ? 'Post reply' : 'Post comment'}><Icon name="send" className="sm"/></button>

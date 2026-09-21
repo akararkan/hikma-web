@@ -48,6 +48,9 @@ import './styles/warm/channels-pro.css'
    (the red wash) that exists only as a light literal. */
 import './styles/warm/moderation.css'
 import './styles/warm/moderation-admin.css'
+/* Shared attachment chip (FileChip) — theme-agnostic (currentColor +
+   translucency), so it can sit before the dark repair layer safely. */
+import './styles/attachments.css'
 /* DARK MODE — the repair layer for `appearance.theme` (prefs.js sets
    data-theme="dark" on <html>). It must be LAST in the warm layer:
    every rule is scoped under :root[data-theme="dark"], so it is inert

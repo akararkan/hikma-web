@@ -17,6 +17,7 @@ import { maxId, cmpId } from '../api/ids.js'
 import { showToast } from '../components/ui.jsx'
 import { useAuth } from './AuthContext.jsx'
 import { chatError } from '../components/chat/chatErrors.js'
+import { clearCallsFor } from '../components/chat/callLog.js'
 import { playChime } from '../lib/chime.js'
 
 const ChatCtx = React.createContext(null)
@@ -95,6 +96,8 @@ export function ChatProvider({ children }) {
   const myIdRef = React.useRef(null)
   const activeIdRef = React.useRef(null)
   const seenRef = React.useRef(new Set())            // recently-seen messageIds (badge dedupe)
+  const convoFetchRef = React.useRef(new Set())      // conversationIds with a hydration GET in flight
+  const localClearsRef = React.useRef(new Map())     // convId -> Date.now() of THIS tab's own clear (echo guard)
   const subscribersRef = React.useRef(new Set())     // firehose subscribers
   const stageInvitesRef = React.useRef(new Map())    // streamId -> { member, at } — pending stage invites
   const typingRef = React.useRef({})                 // { convId: { userId: { until, activity } } }
@@ -281,7 +284,9 @@ export function ChatProvider({ children }) {
        only sound an online user gets for chat; chime.js's global throttle
        absorbs any overlap with the channel-post notification bell. */
     if (bump) {
-      const row = convosRef.current.find(c => String(c.id) === String(conversationId))
+      // findConvo, NOT a bare inbox scan: a muted conversation living in the
+      // ARCHIVED list read as unknown here and chimed anyway.
+      const row = findConvo(conversationId)
       if (!row?.muted) playChime('message')
     }
 
@@ -305,15 +310,29 @@ export function ChatProvider({ children }) {
       bumpTyping()
     }
 
-    const known = convosRef.current.some(c => c.id === conversationId)
+    // findConvo, not an inbox-only scan: an ARCHIVED conversation counted as
+    // unknown here, so every message to it fired a full conversation GET whose
+    // upsert replaced the archived row wholesale.
+    const known = !!findConvo(conversationId)
     if (!known) {
-      // A conversation we don't hold yet (someone just messaged us) — pull it in.
-      api.chat.conversations.get(conversationId).then(c => { if (c) upsertConvo(c) }).catch(() => {})
+      /* A conversation we don't hold yet (someone just messaged us, or a
+         thread we deleted-for-me is resurrecting) — pull it in ONCE. A burst
+         of frames used to fire one GET each, and whichever response resolved
+         LAST overwrote the row, even when it was the stalest. */
+      if (!convoFetchRef.current.has(conversationId)) {
+        convoFetchRef.current.add(conversationId)
+        api.chat.conversations.get(conversationId)
+          .then(c => { if (c) upsertConvo(c) })
+          .catch(() => {})
+          .finally(() => convoFetchRef.current.delete(conversationId))
+      }
       if (bump) setTotalUnread(t => t + 1)
       return
     }
     if (bump) setTotalUnread(t => t + 1)
-    setConversations(prev => prev.map(c => (
+    // The row can live in EITHER list; the same updater serves both (the
+    // inbox re-sorts, the archived list keeps its server order).
+    const bumpRow = (c) => (
       c.id === conversationId
         ? {
             ...c,
@@ -327,8 +346,10 @@ export function ChatProvider({ children }) {
             hasUnread: bump ? true : c.hasUnread,
           }
         : c
-    )).sort(byRecency))
-  }, [upsertConvo, bumpTyping])
+    )
+    setConversations(prev => prev.map(bumpRow).sort(byRecency))
+    setArchivedList(prev => prev.map(bumpRow))
+  }, [upsertConvo, bumpTyping, findConvo])
 
   /* ---------------- the ONE stream (guarded self-heal) ---------------- */
 
@@ -446,6 +467,35 @@ export function ChatProvider({ children }) {
           const { conversationId, conversation, memberChange } = evt
           if (conversation) upsertConvo(conversation)
           if (memberChange === 'DELETED') removeConvo(conversationId)
+          else if (memberChange === 'CLEARED') {
+            /* My own "clear chat" on another device/tab (the server sends this
+               to the actor's sessions only — the peer must see nothing). The
+               ACTING tab already patched itself optimistically, so its own
+               echo is dropped: re-blanking here would clobber a message that
+               legitimately arrived between the clear and the echo (and
+               double-count its badge decrement). The open thread empties via
+               the firehose copy of this same frame (useThread's CLEARED). */
+            if (Date.now() - (localClearsRef.current.get(conversationId) || 0) < 15000) return
+            const c = findConvo(conversationId)
+            if (!c) {
+              /* This session dropped the row on an earlier delete-for-me, and
+                 clear() un-hides it server-side (deletedAt = null) — pull the
+                 authoritative (cleared-view, already blank) DTO like the
+                 REQUEST_ACCEPTED branch does. */
+              api.chat.conversations.get(conversationId).then(x => { if (x) upsertConvo(x) }).catch(() => {})
+              return
+            }
+            const dec = c.unreadCount || 0
+            if (dec) setTotalUnread(t => Math.max(0, t - dec))
+            // Large groups carry hasUnread with unreadCount stuck at 0 — the
+            // badge's +1s can only be reconciled by the server (same rule as
+            // markRead).
+            else if (c.hasUnread) reseedUnread()
+            patchConvo(conversationId, {
+              lastMessagePreview: '', lastMessageId: null,
+              unreadCount: 0, hasUnread: false, markedUnread: false,
+            })
+          }
           else if (memberChange === 'REQUEST_ACCEPTED') {
             api.chat.conversations.get(conversationId).then(c => { if (c) upsertConvo(c) }).catch(() => {})
           }
@@ -676,12 +726,89 @@ export function ChatProvider({ children }) {
     }
   }, [refreshInbox, loadArchived, findConvo])
 
+  /** Returns `true` on success and `false` after a rolled-back failure, so a
+   *  caller can gate its own success toast / navigation — announcing "deleted"
+   *  over a row that just came back is the exact lie this layer exists to
+   *  prevent. (It never throws: the rollback + error toast happen here.) */
   const deleteConvo = React.useCallback(async (convId) => {
     const snapshot = findConvo(convId)
     removeConvo(convId)
     try { await api.chat.conversations.remove(convId) }
-    catch (e) { if (snapshot) upsertConvo(snapshot); showToast(chatError(e, 'Could not delete conversation')) }
+    catch (e) {
+      if (snapshot) {
+        upsertConvo(snapshot)
+        // removeConvo took the row's unread out of the badge; the rollback has
+        // to put it back or the total under-counts until the next reconnect
+        // reseed corrects it.
+        if (snapshot.unreadCount) setTotalUnread(t => t + snapshot.unreadCount)
+      }
+      showToast(chatError(e, 'Could not delete conversation'))
+      return false
+    }
+    /* Sweep once more: a message frame racing the DELETE can slip through the
+       unknown-conversation branch between the optimistic remove and the 204
+       and re-upsert the row (its GET resolves with a pre-delete DTO). */
+    removeConvo(convId)
+    // Local call cards must not outlive the thread they annotated — a
+    // resurrected conversation would otherwise open on pre-delete call
+    // history floating above "the beginning of the conversation".
+    clearCallsFor(convId)
+    return true
   }, [removeConvo, upsertConvo, findConvo])
+
+  /** Push a synthetic frame to the firehose subscribers (useThread, ChatPage…)
+   *  when THIS tab is the actor and must not wait for its own SSE echo — which
+   *  may lag, or never come at all in mock mode. Handlers are idempotent, so
+   *  the echo arriving later is harmless. */
+  const emitLocal = React.useCallback((evt) => {
+    for (const h of subscribersRef.current) { try { h(evt) } catch { /* isolate a bad subscriber */ } }
+  }, [])
+
+  /** Per-user "Clear chat" — the thread empties on MY side but the row STAYS
+   *  in the inbox (deleteConvo is the one that hides it). Optimistic: the rail
+   *  row and the open thread are wiped immediately; on failure the row is
+   *  restored from its snapshot and the thread reloads from the server (its
+   *  message map is gone, and the server is the only honest source left).
+   *  Same boolean contract as deleteConvo. */
+  const clearConvo = React.useCallback(async (convId) => {
+    const before = findConvo(convId)
+    const dec = before?.unreadCount || 0
+    if (dec) setTotalUnread(t => Math.max(0, t - dec))
+    // Large groups carry hasUnread with unreadCount stuck at 0 — only the
+    // server knows how many +1s this thread contributed (same rule as markRead).
+    else if (before?.hasUnread) reseedUnread()
+    patchConvo(convId, {
+      lastMessagePreview: '', lastMessageId: null,
+      unreadCount: 0, hasUnread: false, markedUnread: false,
+    })
+    /* `_local` marks the acting tab's synthetic copy; the SSE echo of this
+       same clear arrives unmarked and is dropped by the guard (here and in
+       useThread) — applying it twice would eat anything that landed between. */
+    localClearsRef.current.set(convId, Date.now())
+    emitLocal({ type: 'conversation.updated', conversationId: convId, conversation: null, memberChange: 'CLEARED', _local: true })
+    try {
+      await api.chat.conversations.clear(convId)
+      clearCallsFor(convId)     // same rule as deleteConvo: cards below the clear point go too
+      return true
+    }
+    catch (e) {
+      localClearsRef.current.delete(convId)
+      if (dec) setTotalUnread(t => t + dec)
+      else if (before?.hasUnread) reseedUnread()
+      if (before) {
+        patchConvo(convId, {
+          lastMessagePreview: before.lastMessagePreview ?? '',
+          lastMessageId: before.lastMessageId ?? null,
+          unreadCount: before.unreadCount || 0,
+          hasUnread: !!before.hasUnread,
+          markedUnread: !!before.markedUnread,
+        })
+      }
+      emitLocal({ type: 'conversation.clear.failed', conversationId: convId })
+      showToast(chatError(e, 'Could not clear the conversation'))
+      return false
+    }
+  }, [findConvo, patchConvo, emitLocal, reseedUnread])
 
   const acceptRequest = React.useCallback(async (id) => {
     const req = requestsRef.current.find(r => r.id === id)
@@ -915,7 +1042,7 @@ export function ChatProvider({ children }) {
     inboxHasMore, archivedHasMore, inboxLoadingMore, loadMoreInbox, loadMoreArchived,
     getConvo, upsertConvo, patchConvo, removeConvo,
     openDirect, createGroup,
-    markRead, markUnread, setPinned, setMuted, setArchived, setDisappearing, deleteConvo,
+    markRead, markUnread, setPinned, setMuted, setArchived, setDisappearing, deleteConvo, clearConvo,
     chatSettings, updateChatSettings,
     acceptRequest, declineRequest, blockRequest,
     sendTyping, typingIn, presenceOf, watchPresence,

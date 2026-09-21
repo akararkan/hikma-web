@@ -22,6 +22,7 @@ import { useChat } from '../../context/ChatContext.jsx'
 import { chatError, isThrottle } from './chatErrors.js'
 import { isModerationError } from '../../lib/moderation.js'
 import { newTmpId, isTmpId, cmpId, gtId } from '../../api/ids.js'
+import { uploadChunked, toMediaRef, CHUNK_THRESHOLD } from '../../api/uploads.js'
 
 /* Message ids are Snowflake STRINGS (see api/ids.js): 18 digits, well past
    Number.MAX_SAFE_INTEGER. Optimistic bubbles get a `t<seq>` id instead —
@@ -116,6 +117,16 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
   const outboxRef = React.useRef(new Map())          // clientNonce -> resend payload (retry)
   const readTimerRef = React.useRef(null)
   const convIdRef = React.useRef(conversationId)
+  /* Staleness fence for every async loader. The lifecycle reset bumps it on
+     each conversation switch (and the CLEARED wipe bumps it too); a fetch that
+     was in flight for the PREVIOUS conversation compares its captured value
+     and discards its result instead of writing another thread's messages into
+     this one (and then advancing THIS conversation's read marker with that
+     thread's ids — the worst version of the bug, because the server believed it). */
+  const genRef = React.useRef(0)
+  /* When THIS tab last applied its own synthetic CLEARED wipe — arms the
+     guard that drops the SSE echo of the same clear (see the CLEARED case). */
+  const clearLocalAtRef = React.useRef(0)
   const scheduledCountRef = React.useRef(0)          // "is anything queued?" — read inside the stream handler
   /* messageId -> (userId -> emoji). The reaction summary carries COUNTS, not
      member lists, so this is the only record of who currently holds what —
@@ -220,9 +231,11 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
 
   const reload = React.useCallback(async () => {
     if (!conversationId) return
+    const gen = genRef.current
     setLoading(true); setError(null)
     try {
       const res = await api.chat.messages.page(conversationId, { limit: 40 })
+      if (genRef.current !== gen) return              // stale — the hook moved to another conversation
       const map = new Map()
       for (const m of res.items) map.set(m.id, m)     // items are newest→older; Map order doesn't matter (we sort)
       setMsgMap(map)
@@ -231,17 +244,21 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
       highestRef.current = highestRealId(map)
       scheduleRead()
     } catch (e) {
-      setError(e?.message || 'Could not load messages')
+      if (genRef.current === gen) setError(e?.message || 'Could not load messages')
     } finally {
-      setLoading(false)
+      // Guarded: a stale finally must not blank the spinner of the load that
+      // superseded it. The fresh reload always clears its own.
+      if (genRef.current === gen) setLoading(false)
     }
   }, [conversationId, scheduleRead])
 
   const loadOlder = React.useCallback(async () => {
     if (loadingOlderRef.current || !hasMoreRef.current || !cursorRef.current) return
+    const gen = genRef.current
     setLoadingOlder(true)
     try {
       const res = await api.chat.messages.page(conversationId, { cursor: cursorRef.current, limit: 40 })
+      if (genRef.current !== gen) return              // stale — do not merge another thread's page
       setMsgMap(prev => {
         const next = new Map(prev)
         for (const m of res.items) if (!next.has(m.id)) next.set(m.id, m)   // never clobber a fresher copy
@@ -250,21 +267,32 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
       setCursor(res.nextCursor); cursorRef.current = res.nextCursor
       setHasMore(res.hasMore); hasMoreRef.current = res.hasMore
     } catch (e) {
-      showToast(chatError(e, 'Could not load older messages'))
+      if (genRef.current === gen) showToast(chatError(e, 'Could not load older messages'))
     } finally {
+      // UNguarded, unlike reload's: this flag gates re-entry via
+      // loadingOlderRef, and a skipped clear would deadlock paging for the
+      // conversation the hook moved to.
       setLoadingOlder(false)
     }
   }, [conversationId])
 
   const reloadPinned = React.useCallback(async () => {
     if (!conversationId) return
-    try { setPinned(await api.chat.messages.pinned(conversationId)) }
+    const gen = genRef.current
+    try {
+      const rows = await api.chat.messages.pinned(conversationId)
+      if (genRef.current === gen) setPinned(rows)     // stale pins belong to another thread
+    }
     catch { /* pinned bar is non-critical */ }
   }, [conversationId])
 
   const reloadScheduled = React.useCallback(async () => {
     if (!conversationId) return
-    try { setScheduled(await api.chat.scheduled.list(conversationId)) }
+    const gen = genRef.current
+    try {
+      const rows = await api.chat.scheduled.list(conversationId)
+      if (genRef.current === gen) setScheduled(rows)
+    }
     catch { /* the queue is an extra, never a blocker */ }
   }, [conversationId])
 
@@ -375,7 +403,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     }
   }, [conversationId, buildOptimistic, reconcile, markFailed, dropPending])
 
-  const sendFiles = React.useCallback(async ({ files, body, replyToId, durationMs, waveform } = {}) => {
+  const sendFiles = React.useCallback(async ({ files, body, replyToId, durationMs, waveform, onProgress, signal } = {}) => {
     const list = Array.from(files || [])
     if (!list.length || !conversationId) return
     const nonce = api.chat.newNonce()
@@ -401,11 +429,48 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     const optimistic = buildOptimistic(nonce, { type: media[0]?.kind || 'FILE', body, media, replyToId })
     setMsgMap(prev => new Map(prev).set(optimistic.id, optimistic))
     try {
-      const real = await api.chat.messages.sendFiles(conversationId, {
-        clientNonce: nonce, body, files: list, replyToId, durationMs, waveform,
-      })
+      let real
+      if (list.some(f => (f.size || 0) >= CHUNK_THRESHOLD)) {
+        /* Big-file path: every file rides a resumable chunked session (a
+           dropped connection resumes instead of restarting a 100MB PDF), then
+           ONE JSON send attaches all the resulting media refs. Small files in
+           the same batch take the session path too so the batch stays one
+           message, matching the multipart behavior. */
+        const totalBytes = list.reduce((s, f) => s + (f.size || 0), 0) || 1
+        let doneBytes = 0
+        const uploaded = []   // raw IngestResults — kept for rollback (assetId)
+        try {
+          for (const f of list) {
+            const r = await uploadChunked(f, {
+              surface: 'CHAT_MEDIA', signal,
+              onProgress: (p) => onProgress?.((doneBytes + p * (f.size || 0)) / totalBytes),
+            })
+            uploaded.push({ r, f })
+            doneBytes += f.size || 0
+          }
+          const refs = uploaded.map(({ r, f }) => toMediaRef(r, f))
+          real = await api.chat.messages.send(conversationId, {
+            clientNonce: nonce, type: refs[0]?.kind || 'FILE',
+            body, media: refs, replyToId,
+          })
+        } catch (e) {
+          /* The send never happened — don't leak the already-ingested assets. */
+          for (const { r } of uploaded) {
+            if (r?.assetId) api.media.remove(r.assetId).catch(() => {})
+          }
+          throw e
+        }
+      } else {
+        real = await api.chat.messages.sendFiles(conversationId, {
+          clientNonce: nonce, body, files: list, replyToId, durationMs, waveform, onProgress, signal,
+        })
+      }
       reconcile(nonce, real)
     } catch (e) {
+      /* A deliberate cancel removes the bubble outright — a "failed" bubble
+         for something the user stopped on purpose would just demand a second
+         dismissal. Re-thrown so the composer knows to KEEP its tray. */
+      if (e?.name === 'AbortError') { dropPending(nonce); throw e }
       /* A caption can be refused even when the files are fine, and the
          multipart controller then DELETES the objects it had already put in R2
          — so there is no half-uploaded message to resume and the files must be
@@ -645,6 +710,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
 
   const jumpTo = React.useCallback(async (messageId) => {
     if (msgMapRef.current.has(messageId)) return true
+    const gen = genRef.current
     let curCursor = cursorRef.current
     let more = hasMoreRef.current
     let guard = 0
@@ -653,6 +719,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
       let res
       try { res = await api.chat.messages.page(conversationId, { cursor: curCursor, limit: 50 }) }
       catch { return false }
+      if (genRef.current !== gen) return false        // stale — stop walking another thread's history
       setMsgMap(prev => {
         const next = new Map(prev)
         for (const m of res.items) if (!next.has(m.id)) next.set(m.id, m)
@@ -671,8 +738,10 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
   const gapSync = React.useCallback(async () => {
     const after = highestRef.current
     if (!after || !convIdRef.current) return
+    const gen = genRef.current
     try {
       const rows = await api.chat.messages.sync(convIdRef.current, after, 100)
+      if (genRef.current !== gen) return              // stale — the anchor belonged to another thread
       if (!rows.length) return
       setMsgMap(prev => {
         const next = new Map(prev)
@@ -691,6 +760,8 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
 
   React.useEffect(() => {
     // reset per-conversation state
+    genRef.current += 1                // fence off every in-flight loader above
+    clearLocalAtRef.current = 0        // the echo guard belongs to the previous conversation
     lastReadSentRef.current = null
     highestRef.current = null
     deliveredRef.current = new Set()
@@ -809,6 +880,41 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
           // bar only ever reflected pins made by THIS client.
           if (evt.conversationId !== conversationId) return
           if (evt.memberChange === 'PINNED' || evt.memberChange === 'UNPINNED') reloadPinned()
+          /* My own "clear chat" — emitted synthetically by the acting tab
+             (marked `_local`) and echoed over SSE to my sessions. The acting
+             tab must NOT apply both: a peer message landing between the local
+             wipe and the echo would be eaten by the second wipe (SSE ordering
+             only protects the pure-remote tabs, where the single frame always
+             precedes any post-clear message). So a local wipe arms a short
+             guard and the unmarked echo inside it is dropped.
+             Everything at or below the new floor is gone for me, so drop the
+             local state rather than refetch: the server would only answer with
+             the same emptiness. A send still in flight survives by
+             construction — it lands ABOVE the floor and reconcile()/the echo
+             re-adds it. `highestRef` is kept: it is the gap-sync anchor, and
+             the server floors sync reads anyway. */
+          if (evt.memberChange === 'CLEARED') {
+            if (!evt._local && Date.now() - clearLocalAtRef.current < 15000) break
+            if (evt._local) clearLocalAtRef.current = Date.now()
+            /* Same fence as a conversation switch: a loadOlder/reload/jumpTo
+               already in flight would otherwise resolve AFTER this wipe and
+               repopulate the emptied map with the pre-clear page (and re-arm
+               cursor/hasMore). Bumping the generation makes them self-discard. */
+            genRef.current += 1
+            setMsgMap(new Map())
+            setPinned([])
+            setCursor(null); cursorRef.current = null
+            setHasMore(false); hasMoreRef.current = false
+          }
+          break
+
+        case 'conversation.clear.failed':
+          /* Synthetic (never on the wire): the optimistic wipe above was
+             wrong — the server still has the history, so pull it back. Both
+             stores the wipe emptied, not just the timeline. */
+          if (evt.conversationId !== conversationId) return
+          reload()
+          reloadPinned()
           break
 
         case 'poll.updated': {
@@ -872,7 +978,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     })
     return off
   }, [conversationId, subscribe, gapSync, addIncoming, markDelivered, scheduleRead, patchMsg,
-      reloadPinned, reloadScheduled])
+      reload, reloadPinned, reloadScheduled])
 
   /* ---------------- advance the read marker when the tab becomes visible ---------------- */
 

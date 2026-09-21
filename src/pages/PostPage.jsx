@@ -131,6 +131,9 @@ export function PostPage() {
     Promise.all([api.posts.get(id), api.posts.comments(id).catch(() => [])])
       .then(([p, c]) => {
         if (!alive) return
+        // A reel lives in the full-screen Reels player (TikTok/FB style): open it
+        // there at the head of the feed, so the viewer can keep scrolling.
+        if (p?.type === 'REEL') { navigate(`/reels/${p.id}`, { replace: true }); return }
         // Fetched rows are inside the fetched counters — a replayed create
         // for any of them must not bump again.
         ;(c || []).forEach(x => seenC.current.add(x.id))

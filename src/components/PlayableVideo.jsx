@@ -4,9 +4,89 @@ import { createPortal } from 'react-dom'
 function isDirectVideoUrl(src) {
   if (!src) return false
   if (/^(data|blob):/i.test(src)) return true
+  if (isHlsUrl(src)) return true
   const lower = String(src).toLowerCase()
   return /\.(mp4|webm|ogg|ogv|m4v|mov|avi|mkv|3gp|3g2)([?#].*)?$/i.test(lower)
     || /video\/(mp4|webm|ogg|quicktime|x-matroska)/i.test(lower)
+}
+
+/** HLS playlists — `.m3u8` (query/hash allowed) or anything under an `/hls/`
+ *  path segment (where the backend packager keeps every rendition). */
+function isHlsUrl(src) {
+  if (!src) return false
+  const s = String(src)
+  return /\.m3u8([?#]|$)/i.test(s) || /\/hls\//i.test(s)
+}
+
+/** Native HLS is Safari-only; everywhere else a bare <video> can't play .m3u8. */
+function canPlayNativeHls(el) {
+  if (!el) return false
+  return !!el.canPlayType?.('application/vnd.apple.mpegurl')
+}
+
+/** One element, two refs: ours (for the attach effect) and the caller's. */
+function mergeRefs(a, b) {
+  return (el) => {
+    if (typeof a === 'function') a(el); else if (a) a.current = el
+    if (typeof b === 'function') b(el); else if (b) b.current = el
+  }
+}
+
+/** An HLS source can't ride a bare `src=`: Safari plays it natively, every
+ *  other engine needs hls.js over MediaSource — imported on demand, the same
+ *  shape as LivePage's attachHls minus `lowLatencyMode` (this is VOD; let it
+ *  buffer freely). Media errors recover in place, network errors get a few
+ *  retries, and the instance is destroyed on unmount / src change. A final
+ *  fatal error re-dispatches as a plain element `error` event so the existing
+ *  onError fallbacks (poster, hydrate-on-error) fire exactly as they would
+ *  for a broken MP4. */
+function HlsVideo({ src, innerRef, autoPlay = false, ...videoProps }) {
+  const localRef = React.useRef(null)
+  // Merged so the attach effect gets the element AND the caller's videoRef
+  // keeps working; memoized so re-renders don't detach/reattach the ref.
+  const setRef = React.useMemo(() => mergeRefs(localRef, innerRef), [innerRef])
+
+  React.useEffect(() => {
+    const el = localRef.current
+    if (!el || !src) return undefined
+    let dead = false
+    let hls = null
+    let netRetries = 0
+
+    if (canPlayNativeHls(el)) {
+      el.src = src
+      if (autoPlay) el.play?.().catch(() => { /* autoplay policy — the controls are there */ })
+      return () => { el.removeAttribute('src'); el.load?.() }
+    }
+
+    import('hls.js')
+      .then(({ default: Hls }) => {
+        if (dead) return
+        if (!Hls.isSupported()) { el.src = src; return }   // last resort: let the engine try
+        hls = new Hls({ enableWorker: true })
+        hls.on(Hls.Events.ERROR, (_evt, data) => {
+          if (dead || !data?.fatal) return
+          /* Media errors are usually a decoder hiccup — recoverable in place.
+             Network errors get a few retries before giving up honestly. */
+          if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { hls?.recoverMediaError(); return }
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetries < 3) {
+            netRetries += 1
+            setTimeout(() => { if (!dead) hls?.startLoad() }, 1500 * netRetries)
+            return
+          }
+          hls?.destroy(); hls = null
+          el.dispatchEvent(new Event('error'))
+        })
+        hls.loadSource(src)
+        hls.attachMedia(el)
+        if (autoPlay) el.play?.().catch(() => { /* autoplay policy */ })
+      })
+      .catch(() => { if (!dead) el.dispatchEvent(new Event('error')) })
+
+    return () => { dead = true; hls?.destroy() }
+  }, [src, autoPlay])
+
+  return <video ref={setRef} autoPlay={autoPlay} {...videoProps} />
 }
 
 function getEmbedUrl(src) {
@@ -114,23 +194,43 @@ export function PlayableVideo({
             </div>
           </div>
         ) : null}
-        <video
-          ref={videoRef}
-          className={className}
-          src={src}
-          poster={poster || undefined}
-          controls={controls}
-          autoPlay={autoPlay}
-          muted={muted}
-          loop={loop}
-          playsInline={playsInline}
-          preload={preload}
-          onError={onError}
-          onEnded={onEnded}
-          onCanPlay={onCanPlay}
-          onTimeUpdate={onTimeUpdate}
-          style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', background:'#000', position:'relative', zIndex:0 }}
-        />
+        {isHlsUrl(src) ? (
+          <HlsVideo
+            innerRef={videoRef}
+            src={src}
+            className={className}
+            poster={poster || undefined}
+            controls={controls}
+            autoPlay={autoPlay}
+            muted={muted}
+            loop={loop}
+            playsInline={playsInline}
+            preload={preload}
+            onError={onError}
+            onEnded={onEnded}
+            onCanPlay={onCanPlay}
+            onTimeUpdate={onTimeUpdate}
+            style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', background:'#000', position:'relative', zIndex:0 }}
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            className={className}
+            src={src}
+            poster={poster || undefined}
+            controls={controls}
+            autoPlay={autoPlay}
+            muted={muted}
+            loop={loop}
+            playsInline={playsInline}
+            preload={preload}
+            onError={onError}
+            onEnded={onEnded}
+            onCanPlay={onCanPlay}
+            onTimeUpdate={onTimeUpdate}
+            style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', background:'#000', position:'relative', zIndex:0 }}
+          />
+        )}
         {controls && !poster ? (
           <div style={{ position:'absolute', inset:0, display:'grid', placeItems:'center', pointerEvents:'none', zIndex:2 }}>
             <div style={{ width:64, height:64, borderRadius:'50%', display:'grid', placeItems:'center', background:'rgba(0,0,0,.56)', boxShadow:'0 12px 34px rgba(0,0,0,.34)', backdropFilter:'blur(10px)', transform: hovered ? 'scale(1.06)' : 'scale(1)', transition:'transform .16s ease' }}>

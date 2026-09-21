@@ -446,7 +446,7 @@ export function StoryEditor({ initialMedia, onCancel, onSave, error = null, onDi
         <button className="se-bar-btn" onClick={onCancel} aria-label="Cancel">
           <Icon name="chevleft"/>
         </button>
-        <div className="se-bar-title"><span className="se-kicker">Story atelier</span><b lang="ar" dir="rtl">قِصّة</b></div>
+        <div className="se-bar-title"><span className="se-kicker">Story atelier</span></div>
         <div className="se-bar-spacer"/>
         <button className="se-bar-btn ghost" onClick={addText} title="Add text">
           <Icon name="compose" className="sm"/><span>Text</span>

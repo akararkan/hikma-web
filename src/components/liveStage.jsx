@@ -112,6 +112,11 @@ export function useStageVideos(members) {
             const h = await playWhep(m.whepUrl, el, {
               onState: (st) => {
                 if (c.dead) return
+                // playWhep itself now retries a 'failed' connection from scratch
+                // (1s/2s/4s backoff) before ever calling us — this redial loop is
+                // a second, outer safety net for once that's exhausted (or for
+                // 'disconnected'/'closed', which playWhep passes straight
+                // through, same as before). Composes fine: no change needed here.
                 if (st === 'failed' || st === 'disconnected' || st === 'closed') {
                   c.handle?.stop?.()
                   c.handle = null
@@ -278,8 +283,9 @@ export function StageGrid({
         <figure className="stg-cell me">
           {/* Muted ALWAYS: hearing your own mic back half a second late is
               unusable. attachMyTile also (re)attaches the captured media, so a
-              cell that mounts AFTER capture still gets the picture. */}
-          <video ref={attachMyTile} autoPlay playsInline muted/>
+              cell that mounts AFTER capture still gets the picture.
+              lv-mirror: my own camera, so selfie-mirrored like the host's. */}
+          <video ref={attachMyTile} className="lv-mirror" autoPlay playsInline muted/>
           {!guestCamOn && (
             <CellPlate name="You" card={cardOf?.(myId)} note="Your camera is off"/>
           )}

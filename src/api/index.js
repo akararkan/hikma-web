@@ -43,8 +43,12 @@ export {
   MODERATION_STATUSES, MODERATION_VERDICTS, MODERATED_ENTITY_TYPES, MODERATION_LABELS,
   FALLBACK_POLICIES, MODEL_VERSION_STATUSES, TRAINING_SOURCES, REASON_CODES,
   BLOCKLIST_SEVERITIES, REVIEW_SORTS, QUEUE_SOURCES, QUEUE_BULK_ACTIONS, REQUIRES_STEP_UP,
-  entityTypeName, entityTypeKey, labelsTo, goldenLabelsOf,
+  entityTypeName, entityTypeKey, labelsTo, goldenLabelsOf, isImageCase,
 } from './moderation.js'
+export {
+  MEDIA_NSFW_BLOCKED, MEDIA_MODERATION_UNAVAILABLE,
+  isNsfwBlocked, isScreeningDown, describeUploadError,
+} from './uploadErrors.js'
 export * as adapters from './adapters.js'
 
 import { auth } from './auth.js'

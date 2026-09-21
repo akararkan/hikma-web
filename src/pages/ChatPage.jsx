@@ -14,7 +14,7 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
-import { Icon, showToast } from '../components/ui.jsx'
+import { Icon, MediaImage, showToast } from '../components/ui.jsx'
 import { Loader, ErrorState } from '../components/states.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -85,6 +85,7 @@ function MediaLightbox({ items, index, onClose }) {
   const [i, setI] = React.useState(index || 0)
   const many = items.length > 1
   const boxRef = React.useRef(null)
+  const touch = React.useRef(null)   // swipe origin — arrows/keys already exist; this is the touch path
 
   React.useEffect(() => {
     // Remember what had focus so it can be restored on close — otherwise
@@ -129,7 +130,22 @@ function MediaLightbox({ items, index, onClose }) {
   return (
     <div className="ch-lightbox" role="dialog" aria-modal="true" aria-label="Media viewer"
       ref={boxRef}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      /* Horizontal swipe = previous/next, mirroring the arrow keys. Mostly-
+         horizontal only (1.5× dominance) so scrubbing/scrolling gestures
+         aren't hijacked, and the video player keeps its own gestures. */
+      onTouchStart={(e) => { if (e.touches.length === 1) touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+      onTouchEnd={(e) => {
+        const t0 = touch.current
+        touch.current = null
+        if (!t0 || !many) return
+        if (e.target instanceof Element && e.target.closest('.vp')) return
+        const dx = e.changedTouches[0].clientX - t0.x
+        const dy = e.changedTouches[0].clientY - t0.y
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          setI(v => (v + (dx < 0 ? 1 : -1) + items.length) % items.length)
+        }
+      }}>
       <a className="ch-lightbox-dl" href={m.url || undefined} target="_blank" rel="noopener noreferrer"
         download={m.fileName || undefined} onClick={(e) => e.stopPropagation()}>
         <Icon name="download" className="sm"/>Download
@@ -147,7 +163,7 @@ function MediaLightbox({ items, index, onClose }) {
         ? <VideoPlayer key={m.storageKey || m.url || i} className="vp-lightbox"
             src={m.url || undefined} poster={m.thumbnailUrl || undefined}
             fileName={m.fileName || m.altText || ''} autoPlay/>
-        : <img src={m.url || m.thumbnailUrl || undefined} alt={m.altText || ''}/>}
+        : <MediaImage src={m.url || m.thumbnailUrl || undefined} alt={m.altText || ''}/>}
       {many && (
         <>
           <button className="ch-lightbox-nav prev" aria-label="Previous"
@@ -299,6 +315,17 @@ export function ChatPage() {
       .catch(e => { if (alive && !knownRef.current) { hydratedRef.current = null; setLoadErr(e) } })
     return () => { alive = false }
   }, [id, upsertConvo, patchConvo])
+
+  /* The rail row menu can delete the OPEN conversation without this page's own
+     handlers running. `known` then misses, but `fetched` still holds the
+     open-time DTO — so the transcript kept rendering, live-looking but dead:
+     header actions silently no-oped (patchConvo maps over the lists, and the
+     row is in neither). The rail reports the delete through this callback so
+     the page can walk back to the rail; deletes from OTHER tabs arrive over
+     SSE and are handled (with a toast) by the `gone` subscriber below. */
+  const onRowDeleted = React.useCallback((convId) => {
+    if (String(convId) === String(id)) navigate('/chat', { replace: true })
+  }, [id, navigate])
 
   // Tell the badge model which thread is open so it never self-counts.
   React.useEffect(() => {
@@ -452,6 +479,8 @@ export function ChatPage() {
      replaying an outbox entry that dropPending is about to delete, so the File
      objects have to be handed forward or they are gone. */
   const [restage, setRestage] = React.useState(null)
+  const [dropVeil, setDropVeil] = React.useState(false)   // pane dropzone highlight
+  const dropDepthRef = React.useRef(0)
   const takeRefusal = React.useCallback((e, { body, reply, files } = {}) => {
     if (!isModerationError(e)) return false
     setRefused(e)
@@ -502,7 +531,7 @@ export function ChatPage() {
   React.useEffect(() => {
     if (!convo) return
     const prev = document.title
-    document.title = `${convo.displayTitle || 'Chat'} · IKA`
+    document.title = `${convo.displayTitle || 'Chat'} · Hikmah Web`
     return () => { document.title = prev }
   }, [convo])
 
@@ -634,30 +663,40 @@ export function ChatPage() {
      Everyone it says no to falls to DELETE, whose meaning depends on the role
      in turn — see conversationActions. `members.leave` covers a channel too:
      the server delegates it to unsubscribe on a channel id. */
+  /* Guarded like the header's menu (`guard`/busy there): DialogHost STACKS
+     dialogs, so an unguarded double-click queued a second confirm whose
+     acceptance replayed the leave against a conversation already left — a 4xx
+     error toast right after the success toast. */
+  const leaveBusyRef = React.useRef(false)
   const onLeaveOrDelete = React.useCallback(async () => {
-    if (!convo) return
-    const leave = leaveIntentOf(convo)
-    const intent = deleteIntentOf(convo)
-    const act = leave.allowed ? leave : intent
-    const ok = await uiConfirm({
-      title: act.title,
-      message: act.message,
-      danger: true,
-      confirmLabel: act.confirmLabel,
-    })
-    if (!ok) return
+    if (!convo || leaveBusyRef.current) return
+    leaveBusyRef.current = true
     try {
-      if (leave.allowed) {
-        await api.chat.members.leave(convo.id)
-        removeConvo(convo.id)            // the member.changed frame may lag — drop it now
-      } else {
-        await deleteConvo(convo.id)      // the context rolls itself back and toasts on failure
+      const leave = leaveIntentOf(convo)
+      const intent = deleteIntentOf(convo)
+      const act = leave.allowed ? leave : intent
+      const ok = await uiConfirm({
+        title: act.title,
+        message: act.message,
+        danger: true,
+        confirmLabel: act.confirmLabel,
+      })
+      if (!ok) return
+      try {
+        if (leave.allowed) {
+          await api.chat.members.leave(convo.id)
+          removeConvo(convo.id)            // the member.changed frame may lag — drop it now
+        } else if (!await deleteConvo(convo.id)) {
+          return                           // context rolled back + toasted — no success theatre
+        }
+        showToast(act.toast)
+        setPanel(null)
+        navigate('/chat')
+      } catch (e) {
+        showToast(chatError(e, leave.allowed ? `Could not leave the ${convo.isChannel ? 'channel' : 'group'}` : 'Could not delete'))
       }
-      showToast(act.toast)
-      setPanel(null)
-      navigate('/chat')
-    } catch (e) {
-      showToast(chatError(e, leave.allowed ? `Could not leave the ${convo.isChannel ? 'channel' : 'group'}` : 'Could not delete'))
+    } finally {
+      leaveBusyRef.current = false
     }
   }, [convo, removeConvo, deleteConvo, navigate])
 
@@ -826,14 +865,38 @@ export function ChatPage() {
           <div className="ch-list-search">
             <Icon name="search" className="sm"/>
             <input className="field" value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Search conversations…" aria-label="Search conversations"/>
+              placeholder="Search conversations…" aria-label="Search conversations"
+              /* Escape clears before it bubbles — a filtered rail with no way
+                 out except select-all-delete is a small daily paper cut. */
+              onKeyDown={e => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery('') } }}/>
+            {/* The trailing message-search toggle LOOKS like a clear button
+                (it borrowed .ch-search-clear for its geometry) — so while a
+                query is live, give the pill a real ×, ahead of it. */}
+            {query && (
+              <button className="icon-btn ch-search-clear" onClick={() => setQuery('')}
+                aria-label="Clear search" title="Clear search">
+                <Icon name="close" className="sm"/>
+              </button>
+            )}
             <button className="icon-btn ch-search-clear" onClick={toggleSearchAll}
               aria-label="Search all messages" title="Search all messages"
               aria-pressed={panel === PANELS.SEARCH_ALL}>
               <Icon name="message" className="sm"/>
             </button>
           </div>
-          <div className="tabs ch-list-tabs" role="tablist">
+          <div className="tabs ch-list-tabs" role="tablist"
+            /* role=tablist announces the ARIA tabs pattern; these are the
+               arrow keys that pattern promises (they cycle, so the physical
+               direction stays serviceable in RTL too). */
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+              e.preventDefault()
+              const keys = LIST_TABS.map(([k]) => k)
+              const step = e.key === 'ArrowRight' ? 1 : keys.length - 1
+              const next = keys[(keys.indexOf(view) + step) % keys.length]
+              onViewChange(next)
+              e.currentTarget.querySelectorAll('[role="tab"]')[keys.indexOf(next)]?.focus()
+            }}>
             {LIST_TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={view === key}
                 className={'tab' + (view === key ? ' on' : '')}
@@ -861,17 +924,54 @@ export function ChatPage() {
             activeId={id || null}
             query={query}
             onOpen={onSelect}
+            onDeleted={onRowDeleted}
             hasMore={view === 'archived' ? archivedHasMore : inboxHasMore}
             loadingMore={inboxLoadingMore}
             onLoadMore={view === 'archived' ? loadMoreArchived : loadMoreInbox}
             emptyHint={view === 'archived'
               ? 'Nothing archived yet.'
-              : 'No conversations yet — start one with the pencil above.'}
+              : 'Start a conversation and it will live here.'}
+            emptyAction={view === 'inbox'
+              ? { label: 'New message', icon: 'compose', onClick: () => setNewChatOpen(true) }
+              : null}
           />
         )}
       </aside>
 
-      <section className="ch-pane ch-pane-thread">
+      <section
+        className="ch-pane ch-pane-thread"
+        /* Pane-wide dropzone. The transcript is the biggest thing on screen,
+           and a file dropped on it used to NAVIGATE THE BROWSER AWAY (only
+           the composer strip had handlers). Dropped files ride the same
+           `restage` door moderation refusals use, so the composer stages
+           them with its own validation/caps and no new API. Depth counter,
+           not a boolean: enter/leave fire per child crossed. */
+        onDragEnter={(e) => {
+          /* No composer (read-only channel, restricted member) = no drop. */
+          if (!threadOpen || lockedReason || !e.dataTransfer?.types?.includes?.('Files')) return
+          e.preventDefault()
+          dropDepthRef.current += 1
+          setDropVeil(true)
+        }}
+        onDragOver={(e) => { if (threadOpen && !lockedReason) e.preventDefault() }}
+        onDragLeave={() => {
+          dropDepthRef.current = Math.max(0, dropDepthRef.current - 1)
+          if (dropDepthRef.current === 0) setDropVeil(false)
+        }}
+        onDrop={(e) => {
+          if (!threadOpen || lockedReason) return
+          e.preventDefault()
+          dropDepthRef.current = 0
+          setDropVeil(false)
+          const dropped = Array.from(e.dataTransfer?.files || [])
+          if (dropped.length) setRestage(dropped)
+        }}
+      >
+        {dropVeil && threadOpen && (
+          <div className="ch-dropveil" aria-hidden="true">
+            <Icon name="paperclip"/> Drop to attach
+          </div>
+        )}
         {!threadOpen ? (
           <div className="ch-blank">
             <div className="ch-blank-mark"><Icon name="chat" className="lg"/></div>
@@ -957,6 +1057,7 @@ export function ChatPage() {
               hasMore={thread.hasMore}
               error={thread.error}
               onLoadOlder={thread.loadOlder}
+              onReload={thread.reload}
               myId={myId}
               isGroup={!!convo.isGroup}
               isChannel={!!convo.isChannel}
@@ -1028,13 +1129,13 @@ export function ChatPage() {
                   (e) => { takeRefusal(e, { body, reply }); throw e },
                 )
               }}
-              onSendFiles={({ files, body, durationMs, waveform }) => {
+              onSendFiles={({ files, body, durationMs, waveform, onProgress, signal }) => {
                 /* Returned now, so the composer can hold its attachment tray
                    until the server has actually taken the upload — a refused
                    multipart send is rolled back in R2 and the files must go up
                    again from here. */
                 const reply = replyTo
-                const p = thread.sendFiles({ files, body, durationMs, waveform, replyToId: reply?.id ?? null })
+                const p = thread.sendFiles({ files, body, durationMs, waveform, onProgress, signal, replyToId: reply?.id ?? null })
                 draftSent()
                 setReplyTo(null); setDraft('')
                 return p.then(
@@ -1062,7 +1163,10 @@ export function ChatPage() {
               }}
               onCancelReply={() => setReplyTo(null)}
               onCancelEdit={() => { setEditing(null); setDraft(''); setRefused(null) }}
-              onTyping={(isTyping) => sendTyping(convo.id, isTyping)}
+              /* Pass the ACTIVITY through — the wrapper used to drop the second
+                 argument, so "recording a voice note" / "sending a photo"
+                 always degraded to a plain "typing…" for the other side. */
+              onTyping={(isTyping, activity) => sendTyping(convo.id, isTyping, activity)}
               onSchedule={onSchedule}
               onOpenScheduled={toggleScheduled}
               onExtras={() => setExtrasOpen(true)}

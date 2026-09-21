@@ -377,11 +377,7 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
     <div className="auth-page">
       <div className="auth-left">
         <div className="auth-brand">
-          <div className="auth-mark"><BrandMark/></div>
-          <div>
-            <div className="auth-name">IKA<b>.</b></div>
-            <div className="auth-tag">Islamic Knowledge Archive</div>
-          </div>
+          <div className="auth-name"><BrandMark/>ikmah Web<b>.</b></div>
         </div>
         {/* mobile hides the <br> (styles-responsive §) — the explicit space keeps "community, built" intact there */}
         <h1 className="auth-hero">A scholarly community,<br/>{' '}built on <em>trust</em> and <em>isnad</em>.</h1>
@@ -392,7 +388,7 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
           <li><span><Icon name="users" className="sm"/></span> Follow, learn, and collaborate with colleagues</li>
           <li><span><Icon name="shield" className="sm"/></span> Moderation &amp; dispute resolution by elected scholars</li>
         </ul>
-        <div className="auth-foot"><small className="muted">© 2026 Islamic Knowledge Archive · Erbil, Iraq</small></div>
+        <div className="auth-foot"><small className="muted">© 2026 Hikmah Web · Erbil, Iraq</small></div>
       </div>
 
       <div className="auth-right">

@@ -170,13 +170,30 @@ export function ChannelSubscribers({ channel, myId, me, subscribe }) {
 
   const canInvite = !!me && (me.isOwner || me.rights?.canInviteUsers !== false)
 
+  /* The wire returns EVERY member row, tombstones included — a kick keeps the
+     row as status REMOVED (a leave as LEFT), and rendering those "subscribers"
+     resurrected every kicked user with live Remove/Restrict buttons the next
+     time member.changed made this panel reload. Same filter the group info
+     panel applies to its roster. */
+  const living = (items) => (items || []).filter(m => m.status === 'ACTIVE' || m.status === 'RESTRICTED')
+
+  /* The wire `total` counts tombstones too, so the visible count subtracts the
+     ones each fetched page filtered out. It over-states until every page has
+     been seen — the honest direction to be wrong in ("Show more" still has
+     something behind it). */
+  const tombstonesRef = React.useRef(0)
+
   const load = React.useCallback(async (silent) => {
     // Silent reloads keep the rows on screen — wiping a list an admin is
     // mid-click on makes the action land on the wrong person after the reflow.
     if (!silent) setState('loading')
     try {
       const res = await api.chat.members.list(channel.id, { page: 0, size: PAGE_SIZE })
-      setRows(res.items); setTotal(res.total); setHasMore(res.hasMore); setPage(0)
+      const keep = living(res.items)
+      tombstonesRef.current = res.items.length - keep.length
+      setRows(keep)
+      setTotal(res.total == null ? res.total : Math.max(keep.length, res.total - tombstonesRef.current))
+      setHasMore(res.hasMore); setPage(0)
       setErr(null); setState('ready')
     } catch (e) { setErr(e); setState('error') }
   }, [channel.id])
@@ -188,11 +205,14 @@ export function ChannelSubscribers({ channel, myId, me, subscribe }) {
     setMore(true)
     try {
       const res = await api.chat.members.list(channel.id, { page: page + 1, size: PAGE_SIZE })
+      const keep = living(res.items)
+      tombstonesRef.current += res.items.length - keep.length
       setRows(prev => {
         const seen = new Set(prev.map(m => String(m.userId)))
-        return [...prev, ...res.items.filter(m => !seen.has(String(m.userId)))]
+        return [...prev, ...keep.filter(m => !seen.has(String(m.userId)))]
       })
-      setTotal(res.total); setHasMore(res.hasMore); setPage(p => p + 1)
+      setTotal(res.total == null ? res.total : Math.max(0, res.total - tombstonesRef.current))
+      setHasMore(res.hasMore); setPage(p => p + 1)
     } catch (e) { showToast(chatError(e, 'Could not load more')) }
     finally { setMore(false) }
   }

@@ -21,7 +21,7 @@
    ========================================================= */
 import React from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { Icon, Verify, Avatar, fmt, linkify, bidiIsolate, showToast } from '../components/ui.jsx'
+import { Icon, Verify, Avatar, MediaImage, fmt, linkify, bidiIsolate, showToast } from '../components/ui.jsx'
 import { MentionBox } from '../components/MentionBox.jsx'
 import { openShare } from '../components/ShareSheet.jsx'
 import { openReport } from '../components/ReportDialog.jsx'
@@ -183,6 +183,11 @@ export function ResearchDetailPage() {
   const [cFile, setCFile] = React.useState(null); const cFileRef = React.useRef(null)
   const [replyTo, setReplyTo] = React.useState(null)
   const [replyText, setReplyText] = React.useState('')
+  /* Who the open reply answers — drives the "@handle " prefill, the composer
+     placeholder, and the send-time re-prepend. Distinct from `replyTo`
+     because replying to a nested reply still posts under the PARENT comment
+     (depth-1 thread) while naming the reply's author. */
+  const [replyHandle, setReplyHandle] = React.useState(null)
   const [editing, setEditing] = React.useState(false)
   const [showVideo, setShowVideo] = React.useState(false)
   const [lightbox, setLightbox] = React.useState(-1)         // index into image-only media (-1 = closed)
@@ -472,7 +477,7 @@ export function ResearchDetailPage() {
   const commentMedia = (c) => (<>
     {c.mediaUrl && (c.mediaType === 'VIDEO'
       ? <video src={c.mediaUrl} poster={c.mediaThumbnailUrl || undefined} controls playsInline style={{ width:'100%', borderRadius:10, marginTop:8, background:'#000' }}/>
-      : <img src={c.mediaUrl} alt="" style={{ width:'100%', borderRadius:10, marginTop:8 }}/>)}
+      : <MediaImage src={c.mediaUrl} style={{ width:'100%', borderRadius:10, marginTop:8 }}/>)}
     {c.voiceUrl && <VoicePlayer src={c.voiceUrl} duration={c.voiceDurationSeconds} className="vnp-flush"/>}
   </>)
   const copyCite = () => { navigator.clipboard?.writeText(r.citation); showToast('Citation copied') }
@@ -517,12 +522,17 @@ export function ResearchDetailPage() {
     }
   }
   const submitReply = async (c) => {
-    const v = replyText.trim(); if (!v || replyBusy) return
+    const raw = replyText.trim(); if (!raw || replyBusy) return
+    /* The box prefills "@handle " but the author can edit it away mid-thought —
+       re-prepend at send time so the reply always names who it answers (same
+       belt-and-braces as PostPage). */
+    const v = replyHandle && !new RegExp(`^@${replyHandle}(\\s|$)`, 'i').test(raw)
+      ? `@${replyHandle} ${raw}` : raw
     setReplyErr(null); setReplyBusy(true)
     try {
       const rep = adapters.researchCommentFrom(await api.research.addComment(id, v, c.id))
       setComments(cs => cs.map(x => x.id===c.id ? { ...x, replyCount:(x.replyCount||0)+1, replies:[...(x.replies||[]), rep] } : x)); bumpC(1)
-      setReplyText(''); setReplyTo(null)          // same rule as above: only a saved reply clears the box
+      setReplyText(''); setReplyTo(null); setReplyHandle(null)   // same rule as above: only a saved reply clears the box
     } catch (e) {
       if (isModerationError(e)) { setReplyErr(e); return }   // box stays open with the text in it
       showToast('Could not reply')
@@ -742,7 +752,9 @@ export function ResearchDetailPage() {
                   {images.map((m, i) => (
                     <figure key={m.id || i} className="rd-figure" onClick={() => setLightbox(i)}>
                       <div className="rd-figure-img">
-                        {m.url ? <img src={m.url} alt={m.altText || m.caption || ''} loading="lazy"/> : <div className="rd-figure-fallback"/>}
+                        {/* deadClassName: a 404ing figure keeps the tile's own
+                            fallback look rather than the generic chip. */}
+                        {m.url ? <MediaImage src={m.url} alt={m.altText || m.caption || ''} loading="lazy" deadClassName="rd-figure-fallback"/> : <div className="rd-figure-fallback"/>}
                         <span className="rd-figure-num">Fig. {i + 1}</span>
                       </div>
                       {(m.caption || m.altText) && <figcaption dir="auto"><span dir="ltr" className="rd-figure-label"><b>Fig. {i + 1}.</b></span> {m.caption || m.altText}</figcaption>}
@@ -863,7 +875,13 @@ export function ResearchDetailPage() {
                         refusal with it: `replyText` is shared across comments,
                         so a refusal left behind would render under a DIFFERENT
                         comment's empty box, accusing text that isn't there. */}
-                    <button onClick={() => { setReplyErr(null); setReplyText(''); setReplyTo(replyTo === c.id ? null : c.id) }}>Reply</button>
+                    <button onClick={() => {
+                      const open = replyTo === c.id
+                      setReplyErr(null)
+                      setReplyTo(open ? null : c.id)
+                      setReplyHandle(open ? null : cu.handle)
+                      setReplyText(open ? '' : `@${cu.handle} `)   // name who this answers; editable
+                    }}>Reply</button>
                     {own && <button onClick={() => editComment(c)}>Edit</button>}
                     {own && <button onClick={() => deleteComment(c)} style={{ color:'var(--rose)' }}>Delete</button>}
                     {/* `subject` shows the comment's own text on the dialog's plate — see PostPage */}
@@ -875,7 +893,7 @@ export function ResearchDetailPage() {
                   {replyTo === c.id && (
                     <div className="cmt-box" style={{ marginTop:8 }}>
                       <Avatar initials={(user?.full || 'Y').slice(0,1).toUpperCase()} color="linear-gradient(135deg,#1f4e7e,#00172f)" size={28} src={user?.profileImage}/>
-                      <MentionBox className="field" autoFocus placeholder={`Reply to ${cu.full}…`} value={replyText} onChange={e => setReplyText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') submitReply(c); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyErr(null) } }}/>
+                      <MentionBox className="field" autoFocus placeholder={`Replying to @${replyHandle || cu.handle}…`} value={replyText} onChange={e => setReplyText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') submitReply(c); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyHandle(null); setReplyErr(null) } }}/>
                       <button className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c)}><Icon name="send" className="sm"/></button>
                     </div>
                   )}
@@ -894,6 +912,11 @@ export function ResearchDetailPage() {
                           </div>
                           <div className="cmt-meta">
                             <button onClick={() => reactComment(rr, c.id)} style={rr.liked ? { color:'var(--rose)' } : undefined}><Icon name="heart" className="xs"/>{rr.likes || 0}</button>
+                            {/* Replying to a reply posts under the PARENT
+                                comment (depth-1 thread) but names the reply's
+                                author — the PostPage pattern. This row had no
+                                Reply at all before, making threads one-shot. */}
+                            <button onClick={() => { setReplyErr(null); setReplyTo(c.id); setReplyHandle(ru.handle); setReplyText(`@${ru.handle} `) }}>Reply</button>
                             {rown && <button onClick={() => editComment(rr, c.id)}>Edit</button>}
                             {rown && <button onClick={() => deleteComment(rr, c.id)} style={{ color:'var(--rose)' }}>Delete</button>}
                             {!rown && rr.id && <button onClick={() => openReport({ targetType:'COMMENT', targetId:rr.id, targetLabel:'this reply', subject:rr.body })}>Report</button>}
@@ -1003,7 +1026,7 @@ export function ResearchDetailPage() {
             <button className="lb-close" onClick={() => setLightbox(-1)} aria-label="Close (Esc)"><Icon name="close"/></button>
             {imgs.length > 1 && <button className="lb-nav lb-prev" onClick={prev} aria-label="Previous"><Icon name="chevleft"/></button>}
             {imgs.length > 1 && <button className="lb-nav lb-next" onClick={next} aria-label="Next"><Icon name="chevright"/></button>}
-            <img className="lb-img" src={m.url} alt={m.altText || m.caption || ''}/>
+            <MediaImage className="lb-img" deadClassName="" src={m.url} alt={m.altText || m.caption || ''}/>
             {(m.caption || m.altText) && (
               <div className="lb-count" dir="auto"><span dir="ltr" className="rd-figure-label"><b>Fig. {lightbox + 1}.</b></span> {m.caption || m.altText}</div>
             )}

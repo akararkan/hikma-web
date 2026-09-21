@@ -77,7 +77,7 @@ function ViewersSheet({ storyId, bump = 0, onClose }) {
   React.useEffect(() => {
     let alive = true
     api.stories.viewers(storyId).then(async rows => {
-      const ids = (rows?.content || rows || []).map(v => v.viewerId || v.id).filter(Boolean).slice(0, 50)
+      const ids = [...new Set((rows?.content || rows || []).map(v => v.viewerId || v.id).filter(Boolean))].slice(0, 50)
       const users = await Promise.all(ids.map(id => api.users.get(id).catch(() => null)))
       if (alive) setList(users.filter(Boolean))
     }).catch(() => { if (alive) setList([]) })
@@ -224,6 +224,7 @@ function PollWidget({ poll, isOwner, live }) {
 const mapStories = (rows) => (rows || []).map(r => ({
   id: r.storyId, type: r.storyType, visibility: r.visibility,
   bg: r.mediaUrl ? `#0b131d center/contain no-repeat url("${assetUrl(r.mediaUrl)}")` : gradientFor(r.storyId),
+  mediaUrl: r.mediaUrl ? assetUrl(r.mediaUrl) : null,   // bare URL so the NEXT frame can be preloaded
   text: r.textContent || '',
   hasMedia: !!r.mediaUrl,
   time: adapters.timeAgo(r.createdAt),
@@ -250,7 +251,19 @@ export function StoryViewer({ authorId, author, onClose }) {
   const [addHl, setAddHl] = React.useState(false)
   const [reporting, setReporting] = React.useState(false)   // holds the auto-advance while the report dialog is up
   const [loading, setLoading] = React.useState(true)
+  /* Press-and-hold pause. `held` freezes the advance timer (below) and, via
+     the .is-held class, the CSS progress fill. elapsedRef accumulates how much
+     of the current frame has actually played so the timer resumes with the
+     REMAINING time instead of a fresh 6s. */
+  const [held, setHeld] = React.useState(false)
+  const elapsedRef = React.useRef(0)
+  const holdT = React.useRef(0)                 // long-press threshold timer (handler-scoped only)
+  const suppressClick = React.useRef(false)     // a release after a hold must not also click
   const u = author || { full: 'Member', handle: 'member', initials: '··', avc: gradientFor(authorId) }
+
+  /* Defined up here (not below the early returns) so the keyboard effect can
+     use it directly instead of smuggling it through a ref. */
+  const step = (d) => { const n = idx + d; if (n < 0) return; if (n >= items.length) { onClose(); return } setIdx(n) }
 
   /* Tray SSE: the author's live poll tallies (POLL_VOTE_CAST) — and, for
      EVERYONE, `story_removed` for this author: the per-story stream 4 is not
@@ -318,15 +331,47 @@ export function StoryViewer({ authorId, author, onClose }) {
   // Poll stories don't auto-advance so viewers have time to vote — and neither
   // does a story being reported: 6s is nowhere near long enough to pick a reason,
   // and advancing would pull the story out from under the open dialog.
+  // A HELD frame (press-and-hold) pauses too: the cleanup below banks the time
+  // already played, and the re-run after release schedules only the remainder.
+  // The reset effect is declared FIRST so an idx change zeroes the bank AFTER
+  // the outgoing timer's cleanup deposited into it.
+  React.useEffect(() => { elapsedRef.current = 0 }, [idx])
   React.useEffect(() => {
-    if (!item || poll || reporting) return
+    if (!item || poll || reporting || held) return
+    const startedAt = Date.now()
     const t = setTimeout(() => {
       if (idx + 1 >= items.length) onClose()
       else setIdx(idx + 1)
-    }, 6000)
-    return () => clearTimeout(t)
+    }, Math.max(250, 6000 - elapsedRef.current))
+    return () => { clearTimeout(t); elapsedRef.current += Date.now() - startedAt }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, items.length, poll, reporting])
+  }, [idx, items.length, poll, reporting, held])
+
+  /* Keyboard: ← / → step through frames, Esc closes. Stands down while any
+     sub-sheet is up (voters / seen-by / highlight / report all render
+     .overlay.open and own the keys then) or while focus is in a field. */
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented) return
+      const t = e.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (document.querySelector('.overlay.open')) return
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowRight') step(1)
+      else if (e.key === 'ArrowLeft') step(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, items.length, onClose])
+
+  /* Warm the NEXT frame's media while this one plays, so advancing paints from
+     cache instead of flashing — the same trick as Reels' hidden .rv-preload.
+     Videos are skipped: pulling a whole clip ahead of time is not a warm-up. */
+  React.useEffect(() => {
+    const next = items[idx + 1]
+    if (next?.mediaUrl && next.type !== 'VIDEO') { const img = new Image(); img.src = next.mediaUrl }
+  }, [idx, items])
 
   React.useEffect(() => { pollRef.current = poll }, [poll])
 
@@ -394,8 +439,6 @@ export function StoryViewer({ authorId, author, onClose }) {
     return null   // truly empty → the close effect above handles it
   }
 
-  const step = (d) => { const n = idx + d; if (n < 0) return; if (n >= items.length) { onClose(); return } setIdx(n) }
-
   // Author-only delete (full backend cascade: story + poll tables + tray story_removed fan-out).
   const removeCurrent = async () => {
     if (!item) return
@@ -411,7 +454,7 @@ export function StoryViewer({ authorId, author, onClose }) {
   }
 
   return (
-    <div className="reels-view is-story">
+    <div className={'reels-view is-story' + (held ? ' is-held' : '')}>
       <div className="rv-top">
         <div className="rvm-author" style={{ margin:0 }}>
           <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
@@ -440,7 +483,24 @@ export function StoryViewer({ authorId, author, onClose }) {
         {items.map((_, i) => <i key={i} className={i < idx ? 'done' : i === idx ? 'cur' : ''}/>)}
       </div>
 
-      <div className="rv-stage">
+      <div className="rv-stage"
+        /* Press-and-hold anywhere on the stage pauses playback (180ms
+           threshold keeps ordinary taps as taps). The capture-phase click
+           guard swallows the click a released hold would otherwise fire —
+           without it, long-press over a tap zone or the reply pill would
+           also activate it on release. */
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return
+          suppressClick.current = false
+          clearTimeout(holdT.current)
+          holdT.current = setTimeout(() => { suppressClick.current = true; setHeld(true) }, 180)
+        }}
+        onPointerUp={() => { clearTimeout(holdT.current); setHeld(false) }}
+        onPointerLeave={() => { clearTimeout(holdT.current); setHeld(false) }}
+        onPointerCancel={() => { clearTimeout(holdT.current); setHeld(false) }}
+        onClickCapture={(e) => {
+          if (suppressClick.current) { suppressClick.current = false; e.preventDefault(); e.stopPropagation() }
+        }}>
         {/* keyed per story → the page-turn animation replays on every step */}
         <div key={idx} className="rv-card">
           <div className="rv-bg" style={{ background: item.bg }}/>

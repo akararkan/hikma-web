@@ -236,7 +236,7 @@ export function AdminSearchPage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <h1>Search index <span className="phead-ar" lang="ar" dir="rtl">فهرسة البحث</span></h1>
+            <h1>Search index</h1>
             <p className="sub">Rebuild a search corpus from its canonical store. Administrators only — every run is synchronous and can take a long time.</p>
           </div>
         </div>

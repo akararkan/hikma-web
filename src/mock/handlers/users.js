@@ -22,6 +22,7 @@
    reload puts it back. Anything else makes the demo lie.
    ========================================================= */
 import { page, paging, NO_CONTENT, mockError, agoIso } from '../util.js'
+import { screenMockUpload } from './moderation.js'
 
 /* ---------- fixture access ---------- */
 
@@ -410,6 +411,10 @@ export const routes = [
   {
     m: 'POST', p: /^\/api\/v1\/users\/me\/profile\/avatar$/,
     fn: (db, { body }) => {
+      /* The NSFW image gate screens avatars like everything else — rename a
+         file to *nsfwme* / *scandownme* to rehearse the two refusals. */
+      const gateErr = screenMockUpload(body)
+      if (gateErr) throw gateErr
       const me = meUser(db)
       me.profile.avatarUrl = uploadedImageUrl(body, GENERIC_AVATAR)
       return userResponse(db, me, me.id)
@@ -422,6 +427,8 @@ export const routes = [
   {
     m: 'POST', p: /^\/api\/v1\/users\/me\/profile\/cover$/,
     fn: (db, { body }) => {
+      const gateErr = screenMockUpload(body)
+      if (gateErr) throw gateErr
       const me = meUser(db)
       me.profile.coverImageUrl = uploadedImageUrl(body, GENERIC_COVER)
       return userResponse(db, me, me.id)

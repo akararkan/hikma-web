@@ -14,7 +14,7 @@
    publishing, uploading and deleting all stick until reload.
    ========================================================= */
 import { page, paging, NO_CONTENT, mockError, agoIso } from '../util.js'
-import { fakeVerdict, blockedError, MOCK_HOLD_MS } from './moderation.js'
+import { fakeVerdict, blockedError, screenMockUpload, MOCK_HOLD_MS } from './moderation.js'
 import { CONTENT_UNDER_REVIEW, UNDER_REVIEW_FALLBACK } from '../../lib/moderation.js'
 
 /* ---------- shared helpers ---------- */
@@ -535,6 +535,9 @@ export const routes = [
     const text = isForm(b) ? String(b.get('content') || '') : String(b?.content || '')
     const parentId = (isForm(b) ? b.get('parentId') : b?.parentId) || null
     const file = formFile(b, 'file', 'media', 'image', 'video', 'voice', 'audio')
+    /* The NSFW image gate — *nsfwme* / *scandownme* file names refuse here. */
+    const gateErr = screenMockUpload(file)
+    if (gateErr) throw gateErr
     const url = file ? (localUrl(file) || `https://files.example.org/ika/${file.name}`) : null
     const isVoice = !!file && /^audio\//.test(file.type || '')
     const row = {
@@ -690,6 +693,8 @@ export const routes = [
     const r = mustFind(db, ctx.params[0])
     const f = formFile(ctx.body, 'file', 'files', 'media', 'image', 'video')
     if (!f) throw mockError(400, 'FILE_REQUIRED', 'A file part is required')
+    const gateErr = screenMockUpload(f)
+    if (gateErr) throw gateErr
     const row = {
       id: newId('rmed'), researchId: r.id,
       fileUrl: localUrl(f) || `https://files.example.org/ika/${f.name}`,
@@ -723,6 +728,8 @@ export const routes = [
     const r = mustFind(db, ctx.params[0])
     const f = formFile(ctx.body, 'image', 'file', 'cover')
     if (!f) throw mockError(400, 'FILE_REQUIRED', 'The multipart part must be named `image`')
+    const gateErr = screenMockUpload(f)
+    if (gateErr) throw gateErr
     r.coverImageUrl = localUrl(f) || `https://picsum.photos/seed/${encodeURIComponent(r.id)}-cover/1600/900`
     return fullDto(db, r, ctx.lang)
   } },
@@ -738,6 +745,10 @@ export const routes = [
     const v = formFile(ctx.body, 'video', 'file')
     if (!v) throw mockError(400, 'FILE_REQUIRED', 'A `video` part is required')
     const thumb = formFile(ctx.body, 'thumbnail', 'poster')
+    /* Video POSTER frames are screened too — a marked video or its thumbnail
+       rejects the whole promo upload, as the real poster screen would. */
+    const gateErr = screenMockUpload(v, thumb)
+    if (gateErr) throw gateErr
     r.videoPromoUrl = localUrl(v) || `https://files.example.org/ika/${v.name}`
     r.videoPromoDurationSeconds = 45
     r.videoPromoThumbnailUrl = thumb ? (localUrl(thumb) || null) : `https://picsum.photos/seed/${encodeURIComponent(r.id)}-promo/1280/720`

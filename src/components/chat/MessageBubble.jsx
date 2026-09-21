@@ -24,16 +24,17 @@
      hover rail exposes (the rail itself is hidden under 720px).
    ========================================================= */
 import React from 'react'
-import { Icon, Avatar, Verify, linkify, showToast } from '../ui.jsx'
+import { Icon, Avatar, Verify, MediaImage, linkify, showToast } from '../ui.jsx'
 import { openReport } from '../ReportDialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
-import { Popover } from './Popover.jsx'
+import { Popover, useMenuRoving } from './Popover.jsx'
 import { systemNoticeOf } from './systemEvents.js'
 import { VoiceNote } from './VoiceNote.jsx'
 import { durationOf } from './mediaPrefs.js'
 import { gteId } from '../../api/ids.js'
 import { PollCard, LocationCard, ContactCard, PostRail, CommentsBar, VideoNote } from './PostExtras.jsx'
 import { nfmt } from '../channels/channelArt.js'
+import FileChip from '../FileChip.jsx'
 
 /* Reaction strip offered on hover — mirrors the platform's reaction set. */
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🤲']
@@ -69,14 +70,6 @@ function clockOf(iso) {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-}
-
-/** bytes → "1.4 MB". */
-function sizeOf(bytes) {
-  const n = Number(bytes) || 0
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
-  return `${(n / 1048576).toFixed(1)} MB`
 }
 
 /* URLs first, then the platform's #tag/@mention linkifier on what's left —
@@ -136,6 +129,9 @@ function VideoTile({ m, onOpen, label }) {
       onClick={(e) => { e.stopPropagation(); onOpen() }}
       onPointerEnter={() => preview(true)}
       onPointerLeave={() => preview(false)}
+      /* keyboard parity for the pointer preview — same gates apply */
+      onFocus={() => preview(true)}
+      onBlur={() => preview(false)}
       aria-label={label}
     >
       <video
@@ -198,7 +194,11 @@ function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
                     resizes after the measurement restores the scroll to the
                     wrong place — the exact failure the content-visibility ban
                     exists to prevent. */}
-                <img src={m.thumbnailUrl || m.url || undefined} alt={m.altText || ''} loading="lazy"
+                {/* A rejected review-band image is deleted server-side while the
+                    message row survives — the tile must go placeholder, never
+                    broken-glyph (the intrinsic size is kept so scroll anchoring
+                    still measures right). */}
+                <MediaImage src={m.thumbnailUrl || m.url || undefined} alt={m.altText || ''} loading="lazy"
                   width={m.width || undefined} height={m.height || undefined}/>
                 {i === shown.length - 1 && overflow > 0 && (
                   <span className="ch-asset-more">+{overflow}</span>
@@ -213,23 +213,16 @@ function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
         <VoiceNote key={m.storageKey || i} media={m} messageId={messageId} mine={mine} senderName={senderName}/>
       ))}
 
+      {/* Shared renderer: type badge/icon + name + size; PDFs preview in a
+          tab, everything else downloads. Same chip as post cards + trays. */}
       {files.map((m, i) => (
-        <a
+        <FileChip
           key={m.storageKey || i}
-          className="ch-file"
+          name={m.fileName}
+          size={m.bytes}
+          mime={m.mime}
           href={m.url || undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          download={m.fileName || undefined}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="ch-file-ico"><Icon name="doc"/></span>
-          <span className="ch-file-body">
-            <span className="ch-file-name">{m.fileName || 'Attachment'}</span>
-            <span className="ch-file-size">{sizeOf(m.bytes)}</span>
-          </span>
-          <Icon name="download" className="sm"/>
-        </a>
+        />
       ))}
     </>
   )
@@ -287,6 +280,13 @@ export function MessageBubble({
   const pressRef = React.useRef(null)
   const reactBtnRef = React.useRef(null)
   const menuBtnRef = React.useRef(null)
+  /* Roving focus for the two Popover menus — the shared half of the ARIA
+     menu pattern (see useMenuRoving). Both advertise aria-haspopup/role and
+     until now delivered no keyboard entry: the Popover portals to the end of
+     <body>, so a keyboard user had to Tab through the whole page. Called
+     HERE, above the system-message early return, per the rules of hooks. */
+  const qrRove = useMenuRoving(reactOpen)
+  const menuRove = useMenuRoving(menuOpen)
 
   // The wire has no avatar for a sender — ask the directory for the rest of
   // the card. Only the bubble that actually renders an avatar needs to.
@@ -600,7 +600,7 @@ export function MessageBubble({
 
       <div className="ch-stack">
         {showSender && isGroup && !mine && (
-          <div className="ch-sender">
+          <div className="ch-sender" dir="auto">
             {senderName}
             {sender?.verified && <Verify scholar={sender.role === 'SCHOLAR'}/>}
           </div>
@@ -613,13 +613,33 @@ export function MessageBubble({
             (msg.failed ? ' failed' : '') +
             (msg.deleted ? ' deleted' : '') +
             (isVisualOnly ? ' media-only' : '') +
+            (protectedContent ? ' protected' : '') +
             (flash ? ' flash' : '')
           }
           onTouchStart={startPress}
           onTouchEnd={endPress}
           onTouchMove={endPress}
-          onContextMenu={(e) => { e.preventDefault(); setMenuOpen(true) }}
+          onContextMenu={(e) => {
+            /* Two escapes from the custom menu: (1) a non-collapsed selection
+               inside the bubble means the user right-clicked to COPY those
+               words — hand them the native menu, ours only offers whole-body
+               copy; (2) Android synthesizes contextmenu at ~500ms of press,
+               right after our 460ms long-press sheet — without the guard one
+               press opened BOTH surfaces. */
+            const sel = typeof window !== 'undefined' ? window.getSelection() : null
+            if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return
+            e.preventDefault()
+            if (sheetOpen) return
+            setMenuOpen(true)
+          }}
         >
+          {/* Who + when, for ears: visually the answer is alignment and color,
+              which a screen reader cannot see — every bubble now opens with
+              its provenance. user-select:none (the class) keeps drag-copies
+              clean, same rule as .ch-meta. */}
+          <span className="sr-only ch-srmeta">
+            {mine ? 'You' : senderName}, {clockOf(msg.createdAt)}.{' '}
+          </span>
           {msg.deleted ? (
             <span className="ch-text ch-deleted-note">
               <Icon name="eyeoff" className="ch-deleted-ico" aria-hidden="true"/>
@@ -700,9 +720,14 @@ export function MessageBubble({
                 <span className="sr-only">Starred</span>
               </span>
             )}
-            {msg.editedAt && !msg.deleted && <span className="ch-meta-edited">edited</span>}
+            {msg.editedAt && !msg.deleted && (
+              // The WHEN of the edit exists in the data; a hover away, not hidden.
+              <span className="ch-meta-edited" title={`Edited ${new Date(msg.editedAt).toLocaleString()}`}>
+                edited
+              </span>
+            )}
             {msg.failed
-              ? <span style={{ color: 'inherit', fontWeight: 600 }}>failed</span>
+              ? <span className="ch-meta-failed">failed</span>
               : <span>{clockOf(msg.createdAt)}</span>}
             {receipt}
           </span>
@@ -776,24 +801,29 @@ export function MessageBubble({
             <Popover
               anchorRef={reactBtnRef}
               open={reactOpen}
-              onClose={() => setReactOpen(false)}
+              onClose={() => { setReactOpen(false); reactBtnRef.current?.focus() }}
               className="ch-quickreact"
               ariaLabel="Quick reactions"
               align={mine ? 'end' : 'start'}
               prefer="top"
             >
-              {quick.map(e => (
+              <div role="none" className="ch-menu-rove" onKeyDown={qrRove.onKeyDown}>
+              {quick.map((e, i) => (
                 <button
                   key={e}
                   type="button"
                   className="ch-qr"
                   role="menuitem"
-                  onClick={() => { setReactOpen(false); onReact?.(msg.id, e) }}
+                  tabIndex={qrRove.idx === i ? 0 : -1}
+                  ref={(el) => { qrRove.refs.current[i] = el }}
+                  onMouseEnter={() => qrRove.setIdx(i)}
+                  onClick={() => { setReactOpen(false); reactBtnRef.current?.focus(); onReact?.(msg.id, e) }}
                   aria-label={`React ${e}`}
                 >
                   {e}
                 </button>
               ))}
+              </div>
             </Popover>
           </div>
 
@@ -823,24 +853,29 @@ export function MessageBubble({
             <Popover
               anchorRef={menuBtnRef}
               open={menuOpen}
-              onClose={() => setMenuOpen(false)}
+              onClose={() => { setMenuOpen(false); menuBtnRef.current?.focus() }}
               className="ch-tool-menu"
               ariaLabel="Message actions"
               align={mine ? 'end' : 'start'}
               prefer="bottom"
             >
-              {menuItems.map(it => (
+              <div role="none" className="ch-menu-rove" onKeyDown={menuRove.onKeyDown}>
+              {menuItems.map((it, i) => (
                 <button
                   key={it.key}
                   type="button"
                   role="menuitem"
+                  tabIndex={menuRove.idx === i ? 0 : -1}
+                  ref={(el) => { menuRove.refs.current[i] = el }}
+                  onMouseEnter={() => menuRove.setIdx(i)}
                   className={'ch-menu-item' + (it.danger ? ' danger' : '')}
-                  onClick={() => { closeAll(); it.run() }}
+                  onClick={() => { closeAll(); menuBtnRef.current?.focus(); it.run() }}
                 >
                   <Icon name={it.icon} className="sm"/>
                   <span>{it.label}</span>
                 </button>
               ))}
+              </div>
             </Popover>
           </div>
         </div>

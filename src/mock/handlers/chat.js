@@ -21,7 +21,7 @@
    until the page is reloaded.
    ========================================================= */
 import { page, paging, mockError, agoIso, seeded, NO_CONTENT } from '../util.js'
-import { fakeVerdict, blockedError } from './moderation.js'
+import { fakeVerdict, blockedError, screenMockUpload } from './moderation.js'
 
 /* The viewer the fixture was written around. If another slice of the
    fixture names a different signed-in user, the two ids are swapped
@@ -316,7 +316,10 @@ function convoDto(db, c, lang) {
     ownerId: c.ownerId || null,
     memberCount: c.memberCount ?? 2,
     lastMessageId: last ? last.messageId : 0,
-    lastMessageAt: agoIso(last ? (last._ago ?? 0) : (c._createdAgo ?? 0)),
+    // `_clearedLastAgo` mirrors the real mapper's cleared view: the trio blanks
+    // but lastMessageAt SURVIVES for sort order, or the freshly-cleared row
+    // teleports to its creation date on the next inbox fetch.
+    lastMessageAt: agoIso(last ? (last._ago ?? 0) : (c._clearedLastAgo ?? c._createdAgo ?? 0)),
     lastMessagePreview: preview(last, lang),
     groupSettings: c.groupSettings || null,
     disappearingSeconds: c.disappearingSeconds ?? 0,
@@ -644,6 +647,11 @@ export const routes = [
     m: 'POST', p: re('\\/conversations\\/([^/]+)\\/messages\\/upload'),
     fn: (db, { params, body }) => {
       init(db)
+      /* Chat images skip the human review QUEUE (private correspondence), but
+         the BLOCK threshold still applies at upload — a *nsfwme* file refuses
+         here exactly as it does on a public surface. */
+      const gateErr = screenMockUpload(body)
+      if (gateErr) throw gateErr
       const files = typeof body?.getAll === 'function' ? body.getAll('files') : []
       const text = typeof body?.get === 'function' ? body.get('body') : ''
       const replyToId = typeof body?.get === 'function' ? body.get('replyToId') : null
@@ -1023,6 +1031,27 @@ export const routes = [
       if (body?.description != null) c.description = body.description
       if (body?.settings) c.groupSettings = { ...(c.groupSettings || {}), ...body.settings }
       return convoDto(db, c, lang)
+    },
+  },
+  /* Per-user "clear chat". The fixture is single-user, so "my side" and "the
+     thread" coincide: empty the message log in place (the log ARRAY is kept —
+     thread() must keep handing out the same identity) and the conversation
+     DTO recomputes its blank preview from the now-empty log. The row stays in
+     the inbox — that is the whole point of clear vs delete. */
+  {
+    m: 'POST', p: re('\\/conversations\\/([^/]+)\\/clear'),
+    fn: (db, { params }) => {
+      init(db)
+      const c = convo(db, params[0])
+      if (!c) throw mockError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found')
+      const log = thread(db, params[0])
+      const last = log[log.length - 1]
+      if (last) c._clearedLastAgo = last._ago ?? 0   // keep the row's sort position (see convoDto)
+      log.length = 0
+      c.unreadCount = 0
+      c.hasUnread = false
+      c.markedUnread = false
+      return NO_CONTENT
     },
   },
   /* One call, FOUR blast radii — the server picks from what you are:
@@ -1412,6 +1441,8 @@ export const routes = [
       init(db)
       const ch = channel(db, params[0])
       if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
+      const gateErr = screenMockUpload(body)
+      if (gateErr) throw gateErr
       const file = typeof body?.get === 'function' ? body.get('file') : null
       const url = file && typeof URL !== 'undefined' && URL.createObjectURL
         ? URL.createObjectURL(file)

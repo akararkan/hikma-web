@@ -33,14 +33,18 @@
 import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon, showToast, Verify } from '../components/ui.jsx'
+import { validateFiles } from '../lib/fileMeta.js'
 import { EmptyState, ErrorState } from '../components/states.jsx'
+import { uiConfirm } from '../components/Dialog.jsx'
 import { ModerationAlert } from '../components/Moderation.jsx'
 import { isModerationError } from '../lib/moderation.js'
 import { openShare } from '../components/ShareSheet.jsx'
 import { useChat } from '../context/ChatContext.jsx'
 import { api } from '../api/index.js'
+import { describeUploadError } from '../api/uploadErrors.js'
 import { chatError } from '../components/chat/chatErrors.js'
 import { tintOf, crestOf, nfmt } from '../components/channels/channelArt.js'
+import { useModalFocus } from '../lib/useModalFocus.js'
 
 const HANDLE_RE = /^[a-z0-9_]{3,32}$/
 
@@ -84,19 +88,57 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
   const coverUrl = React.useMemo(() => (coverFile ? URL.createObjectURL(coverFile) : null), [coverFile])
   React.useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
   React.useEffect(() => () => { if (coverUrl) URL.revokeObjectURL(coverUrl) }, [coverUrl])
-  const pickFile = (set) => (e) => { set(e.target.files?.[0] || null); e.target.value = '' }
+  const pickFile = (set, context) => (e) => {
+    const f = e.target.files?.[0] || null
+    e.target.value = ''
+    if (!f) { set(null); return }
+    // Fail fast (image-only, 10MB) before staging; server re-checks on upload.
+    const { ok, errors } = validateFiles([f], context)
+    if (!ok.length) { errors.forEach(({ reason }) => showToast(`${f.name}: ${reason}`)); return }
+    set(ok[0])
+  }
+
+  /* Closing used to drop a filled form — name, handle, staged art — without
+     a word. Any content makes the draft worth a question; the ref keeps the
+     close path stable while the answer changes under it. */
+  const dirtyRef = React.useRef(false)
+  const dirty = !!(title.trim() || description.trim() || category.trim()
+    || handle.trim() || photoFile || coverFile)
+  React.useEffect(() => { dirtyRef.current = dirty }, [dirty])
+  const shellRef = React.useRef(null)
+  useModalFocus(shellRef)
+  const requestClose = React.useCallback(async () => {
+    if (dirtyRef.current) {
+      const ok = await uiConfirm({
+        title: 'Discard this draft?',
+        message: 'The channel has not been created — the name, description and any staged art will be lost.',
+        confirmLabel: 'Discard', danger: true,
+      })
+      if (!ok) return
+    }
+    onClose?.()
+  }, [onClose])
 
   React.useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      // a stacked confirm dialog owns this press — see ChannelManage's twin
+      if (document.querySelector('.dlg-overlay')) return
+      requestClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [requestClose])
 
   // The handle is required and unique for PUBLIC channels only — a private one
   // is joined through a group invite link, so it needs no address at all.
   const cleanHandle = handle.trim().replace(/^@/, '').toLowerCase()
   const handleBad = isPublic && !!cleanHandle && !HANDLE_RE.test(cleanHandle)
-  const canSubmit = !!title.trim() && (!isPublic || HANDLE_RE.test(cleanHandle)) && taken !== true && !busy
+  /* `taken === 'checking'` blocks too: offering Create while the
+     availability probe is mid-flight races an answer the button pretends to
+     already have. */
+  const canSubmit = !!title.trim() && (!isPublic || HANDLE_RE.test(cleanHandle))
+    && taken !== true && taken !== 'checking' && !busy
 
   /* Availability, checked while typing rather than on submit. `byHandle` 404s
      for a free address — that is the ANSWER, not an error, so it resolves to
@@ -135,13 +177,16 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
       /* Art is best-effort: the channel exists either way, and a failed image
          is re-uploadable from Manage — never roll a created channel back. */
       let final = ch
+      /* When the NSFW gate refused the image, its sentence explains WHY the
+         art is missing — "add it later" alone would invite re-uploading the
+         same photo into the same refusal. */
       if (photoFile) {
         try { final = await api.channels.photo(ch.id, photoFile) }
-        catch { showToast('The photo could not be uploaded — add it later from Manage') }
+        catch (err) { showToast(describeUploadError(err)?.message || 'The photo could not be uploaded — add it later from Manage', 'err') }
       }
       if (coverFile) {
         try { final = await api.channels.cover(ch.id, coverFile) }
-        catch { showToast('The cover could not be uploaded — add it later from Manage') }
+        catch (err) { showToast(describeUploadError(err)?.message || 'The cover could not be uploaded — add it later from Manage', 'err') }
       }
       showToast('Channel created')
       onCreated?.(final)
@@ -168,11 +213,11 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
 
   return (
     <div className="ch-modal-overlay" role="dialog" aria-modal="true" aria-label="Create a channel"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
-      <div className="ch-modal cn-modal">
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}>
+      <div className="ch-modal cn-modal" ref={shellRef}>
         <div className="ch-modal-head">
           <h3><Icon name="broadcast" className="sm"/>New channel</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close">
+          <button className="icon-btn" onClick={requestClose} aria-label="Close" title="Close">
             <Icon name="close" className="sm"/>
           </button>
         </div>
@@ -181,14 +226,16 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
           <div className="cn-form">
             {/* Identity banner — cover and photo are pickable from the start,
                 previewed live with the same art the card will wear. */}
-            <div className={'cm-art cn-create-art tint-' + tintOf(cleanHandle || title)}>
+            <div className={'cm-art tint-' + tintOf(cleanHandle || title)}>
               <div className={'cm-art-cover' + (coverUrl ? ' has-img' : '')}
                 style={coverUrl ? { '--cover': `url("${coverUrl}")` } : undefined}>
                 <div className="cm-art-acts">
                   <label className="cm-art-btn">
                     <Icon name="image" className="xs"/>
                     {coverUrl ? 'Replace cover' : 'Add cover'}
-                    <input type="file" accept="image/*" hidden onChange={pickFile(setCoverFile)}/>
+                    {/* sr-only, not `hidden` — a display:none input can never
+                        take focus, which made art pickable by mouse only */}
+                    <input type="file" accept="image/*" className="sr-only" onChange={pickFile(setCoverFile, 'channelCover')}/>
                   </label>
                   {coverUrl && (
                     <button type="button" className="cm-art-btn" onClick={() => setCoverFile(null)}
@@ -205,7 +252,8 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
                     : <span className="cm-art-crest" aria-hidden="true">{crestOf({ title })}</span>}
                   <label className="cm-art-cam" title={photoUrl ? 'Replace the photo' : 'Add a photo'}>
                     <Icon name="image" className="xs"/>
-                    <input type="file" accept="image/*" hidden onChange={pickFile(setPhotoFile)}/>
+                    <input type="file" accept="image/*" className="sr-only" aria-label={photoUrl ? 'Replace the photo' : 'Add a photo'}
+                      onChange={pickFile(setPhotoFile, 'channelPhoto')}/>
                   </label>
                 </div>
                 <div className="cm-art-meta">
@@ -292,7 +340,7 @@ function CreateChannel({ onClose, onCreated, cats = [] }) {
         </div>
 
         <div className="ch-modal-foot">
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn" onClick={requestClose}>Cancel</button>
           <button className="btn btn-primary" disabled={!canSubmit} onClick={submit}>
             {busy ? 'Creating…' : 'Create channel'}
           </button>
@@ -378,8 +426,12 @@ function ChannelCard({ ch, onOpen, onToggle, onProfile, busy, mine, preview }) {
             {/* "About" is the profile — cover, badges, admin console. "Open"
                 is the posts. They are different places and the card offers
                 both rather than making one of them a mystery. */}
-            <button className="cn-btn" onClick={() => onProfile?.(ch)}>About</button>
-            <button className="cn-btn" onClick={() => onOpen?.(ch)}>Open</button>
+            <button className="cn-btn" aria-label={`About ${ch.title}`}
+              onClick={() => onProfile?.(ch)}>About</button>
+            {/* Open may silently subscribe-then-navigate — while that flight
+               is up, a second press re-fires it. Same guard as the toggle. */}
+            <button className="cn-btn" disabled={busy} aria-busy={busy || undefined}
+              aria-label={`Open ${ch.title}`} onClick={() => onOpen?.(ch)}>Open</button>
             {canToggle && (
               /* The subscribed state deliberately swaps its label on hover:
                  a button that still says "Subscribed" when clicking it will
@@ -387,6 +439,7 @@ function ChannelCard({ ch, onOpen, onToggle, onProfile, busy, mine, preview }) {
               <button
                 className={'cn-btn' + (ch.subscribed ? ' on' : ' primary')}
                 disabled={busy}
+                aria-busy={busy || undefined}
                 onClick={() => onToggle?.(ch)}
                 aria-label={ch.subscribed ? `Unsubscribe from ${ch.title}` : `Subscribe to ${ch.title}`}
               >
@@ -555,8 +608,19 @@ export function ChannelsPage() {
   }, [navigate, myId, upsertConvo])
 
   const toggle = React.useCallback(async (ch) => {
-    setBusyId(ch.id)
     const before = ch.subscribed
+    /* Leaving is destructive — the conversation drops out of the inbox for
+       good, not merely out of this list — so it earns a confirm. Subscribing
+       stays one tap. */
+    if (before) {
+      const ok = await uiConfirm({
+        title: `Unsubscribe from ${ch.title}?`,
+        message: 'The channel leaves your inbox immediately. You can re-subscribe any time.',
+        confirmLabel: 'Unsubscribe', danger: true, icon: 'close',
+      })
+      if (!ok) return
+    }
+    setBusyId(ch.id)
     setRows(prev => prev.map(r => (r.id === ch.id
       ? { ...r, subscribed: !before, subscriberCount: Math.max(0, r.subscriberCount + (before ? -1 : 1)) }
       : r)))
@@ -695,8 +759,11 @@ export function ChannelsPage() {
                     </span>
                   </span>
                   {c.hasUnread && (
-                    <span className="cn-mine-dot" aria-label="Unread">
-                      {c.unreadCount > 0 ? Math.min(99, c.unreadCount) : ''}
+                    /* aria-label on a bare span is dropped by several reader/
+                       browser pairs — hidden TEXT survives them all */
+                    <span className="cn-mine-dot">
+                      <span aria-hidden="true">{c.unreadCount > 0 ? Math.min(99, c.unreadCount) : ''}</span>
+                      <span className="sr-only">{c.unreadCount > 0 ? `${Math.min(99, c.unreadCount)} unread` : 'unread'}</span>
                     </span>
                   )}
                 </button>
@@ -709,6 +776,12 @@ export function ChannelsPage() {
         <div className="cn-section-head">
           <h2 className="cn-section-t">Discover</h2>
           {state === 'ready' && <span className="cn-section-n">{shown.length}</span>}
+          {/* the count chip is visual only; this line is the same fact for a
+              reader — results swap silently otherwise as the search narrows */}
+          <span className="sr-only" role="status">
+            {state === 'loading' ? 'Loading channels…'
+              : state === 'ready' ? `${shown.length} channel${shown.length === 1 ? '' : 's'} shown` : ''}
+          </span>
         </div>
 
         {/* One browse container: search + audience filters, and beneath them

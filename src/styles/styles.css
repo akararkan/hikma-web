@@ -1,10 +1,12 @@
 /* =============================================================
-   IKA — Islamic Knowledge Archive · Frontend
+   Hikmah Web — Islamic Knowledge Archive · Frontend
    MIDAD (مداد) — the Critical Edition theme
    Pure-white paper · warm black ink · cinnabar rubrication
    Lora (Latin) · Amiri (Arabic) · IBM Plex Sans (UI)
    ============================================================= */
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Amiri:ital,wght@0,400;0,700&display=swap');
+/* Fonts load from the <link> in index.html (same families + Plex Mono, and it
+   starts fetching before this bundle parses) — the @import that used to sit
+   here double-fetched the overlapping families and blocked first paint. */
 
 :root{
   /* Ink / paper — pure white body, archival quiet surfaces */
@@ -153,6 +155,23 @@ img{display:block;max-width:100%}
 }
 .avatar.sq{border-radius:10px}
 
+/* ---------- Dead media (MediaImage in ui.jsx) ----------
+   The quiet placeholder for a media URL that stopped resolving — usually an
+   image the moderation queue deleted after it had already published. Flat and
+   token-driven so it reads correctly on every surface and theme; the text
+   simply clips away via overflow in thumbnail-sized slots, leaving the glyph. */
+.img-dead{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:var(--paper-2);color:var(--muted);
+  border:1px dashed var(--line);border-radius:10px;
+  min-height:48px;min-width:48px;overflow:hidden;text-align:center;padding:8px;
+}
+.img-dead .ico{width:20px;height:20px;opacity:.65;flex:none}
+.img-dead small{font-size:11.5px;line-height:1.2}
+/* Full-screen viewers: a 48px chip floating in a black void reads as a bug —
+   give the dead slot a photo-like footprint there. */
+.lightbox .img-dead,.ch-lightbox .img-dead,.rd-lightbox .img-dead{min-width:260px;min-height:180px}
+
 /* ---------- Verify badge ---------- */
 .verify{
   display:inline-grid;place-items:center;
@@ -264,13 +283,16 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
   position:relative;overflow:hidden;flex:none;
 }
 .brand .mark::after{content:none}
-.brand .mark svg{width:18px;height:18px;position:relative;stroke:var(--rubric);stroke-width:1.8;fill:none}
+.brand .mark svg:not(.brand-img){width:18px;height:18px;position:relative;stroke:var(--rubric);stroke-width:1.8;fill:none}
 /* When the real logo image is present, the mark becomes a clean round badge. */
 .brand-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .brand .mark:has(.brand-img){background:#fff;border-radius:50%;box-shadow:0 6px 16px -8px rgba(13,21,32,.32),0 0 0 1px rgba(13,21,32,.06)}
 .brand .mark:has(.brand-img)::after{display:none}
 .brand .word{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.2px;color:var(--ink)}
 .brand .word b{color:var(--rubric)}
+/* The ℏ glyph is the wordmark's CAPITAL LETTER ("ℏikmah Web", mobile-style):
+   sized to the type beside it, inked by currentColor, no badge around it. */
+.word .brand-glyph,.auth-name .brand-glyph{height:1.18em;width:auto;vertical-align:-0.2em;margin-inline-end:1px;display:inline-block}
 .brand small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;display:block;line-height:1;margin-top:2px}
 
 .tb-search{flex:1;max-width:460px;position:relative}

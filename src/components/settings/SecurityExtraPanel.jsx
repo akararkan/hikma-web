@@ -1,8 +1,9 @@
 /* =========================================================
    Settings v2 — security extras: the security checkup score,
    TOTP two-factor enrolment (QR + one-time recovery codes),
-   and phone binding. Step-up-guarded calls go through
-   runStepUp; everything renders on the stx-* vocabulary.
+   email verification, and phone binding. Step-up-guarded
+   calls go through runStepUp; everything renders on the
+   stx-* vocabulary.
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -14,7 +15,18 @@ import { api } from '../../api/index.js'
 import { saveBlob } from '../../api/http.js'
 import { errorText, cooldownSecondsFrom } from '../../api/errors.js'
 import { COUNTRIES, dialOf, flagOf } from '../../lib/dialCodes.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 import { SetCard, ControlRow, runStepUp, copyText, humanEnum } from './shared.jsx'
+
+/* Every OTP in this file travels by EMAIL — there is no SMS gateway — so both
+   the email card and the phone card tell the user which inbox to check.
+   "a.tahir@example.com" → "a***@example.com": enough to say where the code
+   went without printing a whole address into a toast. */
+const maskEmail = (email) => {
+  const [local, domain] = String(email || '').split('@')
+  if (!domain) return 'your account email'
+  return `${local.slice(0, 1)}***@${domain}`
+}
 
 /* ---------- security checkup ---------- */
 
@@ -31,11 +43,14 @@ const LEVEL_LABEL = { LOW: 'At risk', MEDIUM: 'Fair', HIGH: 'Strong', EXCELLENT:
 
 /* SecurityScoreService emits stable per-check keys precisely so a client can
    route the user to the fix (SecurityScoreService.java: two_factor / recovery /
-   email_verified / recent_review). Only two have a destination in this app —
-   there is no email-verification endpoint on the backend at all, and `recovery`
-   is scored off the same isEmailVerified() flag — so those two stay inert text. */
+   email_verified / recent_review). `recovery` and `email_verified` both point
+   at the verify-email card BY DESIGN — the backend scores one flag twice
+   (email IS the recovery channel), so the two rows clear together the moment
+   it flips and can never disagree. */
 const SCORE_ACTION = {
   two_factor: { label: 'Set up 2FA', to: '/settings/security#two-factor' },
+  recovery: { label: 'Verify email', to: '/settings/security#verify-email' },
+  email_verified: { label: 'Verify email', to: '/settings/security#verify-email' },
   recent_review: { label: 'Review sessions', to: '/settings/sessions#sessions' },
 }
 
@@ -53,6 +68,16 @@ export function SecurityScorePanel() {
       .catch(() => { if (alive) setError(true) })
     return () => { alive = false }
   }, [tick])
+
+  /* Verifying an email moves TWO checklist rows and the headline number at
+     once — a stale 50/100 next to a freshly verified address is the most
+     visible way to get this wrong. The verify-email card fires this event;
+     re-running the same `tick` the retry button uses keeps one refresh path. */
+  React.useEffect(() => {
+    const bump = () => setTick(t => t + 1)
+    window.addEventListener('ika:security-score-refresh', bump)
+    return () => window.removeEventListener('ika:security-score-refresh', bump)
+  }, [])
 
   /* Two-factor is a card on THIS tab, so a plain navigate() would leave the
      #hash unchanged and the page's anchor effect would never re-fire. Scroll
@@ -315,10 +340,154 @@ export function TwoFactorPanel() {
   )
 }
 
+/* ---------- email verification ----------
+   Worth building carefully: this one action is 50 of the 100 security-checkup
+   points — it clears both "Account recovery configured" (30) and "Email
+   address verified" (20), because both read the same emailVerifiedAt flag.
+   Unlike the phone card the state IS readable back (/users/me carries
+   isEmailVerified → me.emailVerified), so this card survives a reload. */
+
+export function EmailVerifyPanel() {
+  const uid = React.useId()                          // label/control pairs — see the note in TwoFactorPanel
+  const { user, refreshUser } = useAuth()
+  const [sent, setSent] = React.useState(false)
+  const [code, setCode] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const [cooldown, setCooldown] = React.useState(0)  // seconds until Send/Resend re-enables
+  /* Local truth until the /users/me refetch lands — ALSO set on a 409
+     EMAIL_ALREADY_VERIFIED, so a stale card flips green even if that refetch
+     fails (otherwise Send would keep answering 409 into an unverified UI). */
+  const [verifiedNow, setVerifiedNow] = React.useState(false)
+  const [celebrate, setCelebrate] = React.useState(false)              // verified THIS session → green note
+  const [noEmail, setNoEmail] = React.useState(false)                  // 400 EMAIL_MISSING — the phone-primary seam
+
+  const verified = verifiedNow || !!user?.emailVerified
+  const email = user?.email || ''
+
+  /* Sends are scarce (3 per account/hour, 10 per IP/hour) — same cooldown
+     discipline as the phone card: sit out 30s after every send, and stretch
+     the timer to the server's own retryAfterSeconds on a 429. Four taps of
+     Resend would otherwise lock the account out for the rest of the hour. */
+  React.useEffect(() => {
+    if (cooldown <= 0) return
+    const t = setInterval(() => setCooldown(s => (s > 1 ? s - 1 : 0)), 1000)
+    return () => clearInterval(t)
+  }, [cooldown > 0])
+
+  /* Two checkup rows and the headline score all read this one flag, so both
+     refreshes go out together: refetch /users/me AND bump the score panel
+     (it re-runs on its own `tick` — the event reuses that mechanism). */
+  const settle = (fresh) => {
+    setVerifiedNow(true)
+    if (fresh) setCelebrate(true)
+    setSent(false)
+    setCode('')
+    setCooldown(0)
+    refreshUser()
+    window.dispatchEvent(new CustomEvent('ika:security-score-refresh'))
+  }
+
+  const send = async () => {
+    if (busy || cooldown > 0) return   // Enter bypasses the disabled button; resends are rate-limited
+    setBusy(true)
+    try {
+      await api.security.email.request()
+      setSent(true)
+      setCode('')
+      setCooldown(30)
+      /* 202 means the code was GENERATED — delivery is async. And the first
+         mail from a new sender is exactly the one spam filters eat, so say so
+         up front rather than after the "it never arrived" complaint. */
+      showToast(`We emailed a code to ${maskEmail(email)} — check spam if it doesn't arrive`)
+    } catch (e) {
+      /* Already verified = the UI was stale, not a failure to report: flip to
+         the green state and refetch. */
+      if (e?.code === 'EMAIL_ALREADY_VERIFIED') settle(false)
+      else if (e?.code === 'EMAIL_MISSING') setNoEmail(true)
+      else if (e?.status === 429) setCooldown(cooldownSecondsFrom(e))   // http.js already toasted the "slow down" copy
+      else showToast('Could not send the code', 'err')
+    } finally { setBusy(false) }
+  }
+
+  const verify = async () => {
+    if (busy) return   // Enter bypasses the disabled button; each submit burns one of only 5 attempts
+    const c = code.trim()
+    if (!/^\d{6}$/.test(c)) { showToast('Enter the 6-digit code from the email', 'err'); return }
+    setBusy(true)
+    try {
+      await api.security.email.verify(c)
+      settle(true)
+      showToast('Email address verified')
+    } catch (e) {
+      /* One code covers wrong, expired AND already-used — only the server's
+         message says which, so surface it instead of a fixed guess. */
+      if (e?.code === 'OTP_INVALID') showToast(errorText(e, 'That code is wrong or has expired'), 'err')
+      else if (e?.code === 'EMAIL_ALREADY_VERIFIED') settle(false)
+      /* The ATTEMPT budget 429s too, not just sends — honor the server's
+         retryAfterSeconds here as well, or the buttons re-enable the moment
+         http.js's toast fades and every tap burns more of the hourly budget. */
+      else if (e?.status === 429) setCooldown(cooldownSecondsFrom(e))
+      else showToast('Could not verify the code', 'err')
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <SetCard id="verify-email" icon="mail" title="Verify your email"
+      sub="Confirm the address on your account. It's how the account is recovered, and it clears two security-checkup items at once.">
+      {verified ? (
+        <ControlRow title={email || 'Your email address'}
+          desc="Verified email on this account — it receives sign-in alerts and is your way back in if you lose access.">
+          <span className="stx-chip ok"><Icon name="check"/>Verified</span>
+        </ControlRow>
+      ) : noEmail ? (
+        <p className="muted text-sm">There is no email address on this account to verify.</p>
+      ) : (
+        <>
+          <ControlRow title={email || 'Your email address'}
+            desc="Not verified yet. We'll email a 6-digit code to this address — there's nothing to type in first, because the code can only go to the address already on the account.">
+            <button className="btn btn-secondary btn-sm" disabled={busy || cooldown > 0} onClick={send}>
+              <Icon name="send" className="xs"/>
+              {cooldown > 0 ? `Resend in ${cooldown}s` : sent ? 'Resend code' : 'Send code'}
+            </button>
+          </ControlRow>
+          {sent && (
+            <>
+              <label className="field-label" htmlFor={`${uid}-code`} style={{ marginTop: 12 }}>Verification code</label>
+              <div className="flex gap-8">
+                <input className="field" id={`${uid}-code`} style={{ flex: 1 }} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+                  placeholder="000000" value={code}
+                  onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                  onKeyDown={e => { if (e.key === 'Enter') verify() }}/>
+                <button className="btn btn-primary btn-sm" disabled={busy || code.trim().length !== 6} onClick={verify}>
+                  <Icon name="check" className="xs"/>Verify
+                </button>
+              </div>
+              {/* 15 minutes — NOT the phone card's 5. New accounts are sent a
+                  code at registration, so a fresh signup may already have one
+                  waiting before this card is ever opened. */}
+              <p className="muted text-xs" style={{ marginTop: 6 }}>
+                The code expires in 15 minutes and allows 5 attempts. Nothing arriving? Check your spam
+                folder — and a new account may already have a code waiting from sign-up.
+              </p>
+            </>
+          )}
+        </>
+      )}
+      {celebrate && (
+        <div className="stx-note ok">
+          <Icon name="check"/>
+          <span>Your email is verified. Account recovery is configured, and your security checkup just cleared two items at once.</span>
+        </div>
+      )}
+    </SetCard>
+  )
+}
+
 /* ---------- phone binding ---------- */
 
 export function PhonePanel() {
   const uid = React.useId()                              // label/control pairs — see the note in TwoFactorPanel
+  const { user } = useAuth()                             // the code is EMAILED to the account address — show which inbox
   const [cc, setCc] = React.useState('IQ')           // picker country (iso2 — dials like +1 are shared)
   const [phone, setPhone] = React.useState('')
   const [code, setCode] = React.useState('')
@@ -372,10 +541,11 @@ export function PhonePanel() {
       setSent(true)
       setCode('')
       setCooldown(30)
-      /* 202 means the code was GENERATED, not that an SMS arrived — with no
-         gateway configured it only reaches the server log, so don't promise
-         delivery the backend isn't making. */
-      showToast('Code requested — it expires in 5 minutes')
+      /* 202 means the code was GENERATED — delivery is async. And it goes by
+         EMAIL: there is no SMS gateway (OtpDeliveryService defaults to the
+         account address), so name the inbox — showing the phone number here
+         leaves the user staring at it for an SMS that never comes. */
+      showToast(`We emailed a code to ${maskEmail(user?.email)} — it expires in 5 minutes`)
     } catch (e) {
       if (e?.code === 'PHONE_INVALID' || e?.code === 'PHONE_REQUIRED') showToast(errorText(e, 'That doesn’t look like a valid phone number'), 'err')
       else if (e?.status === 429) setCooldown(cooldownSecondsFrom(e))   // http.js already toasted the "slow down" copy
@@ -386,7 +556,7 @@ export function PhonePanel() {
   const verify = async () => {
     if (busy) return   // Enter bypasses the disabled button; each submit burns one of 5 OTP attempts
     const c = code.trim()
-    if (!/^\d{6}$/.test(c)) { showToast('Enter the 6-digit code from the SMS', 'err'); return }
+    if (!/^\d{6}$/.test(c)) { showToast('Enter the 6-digit code from the email', 'err'); return }
     setBusy(true)
     try {
       /* Show the CANONICAL number from the response, never what was typed —
@@ -407,7 +577,10 @@ export function PhonePanel() {
          strangers — so the refusal is a feature, and it deserves its own copy
          rather than the generic "could not verify". */
       else if (e?.code === 'PHONE_ALREADY_BOUND') showToast('That number is already verified on another account', 'err')
-      else if (e?.status !== 429) showToast('Could not verify the code', 'err')
+      /* Attempt-budget 429: hold Resend for the server's own interval instead
+         of re-enabling it the moment the global toast fades. */
+      else if (e?.status === 429) setCooldown(cooldownSecondsFrom(e))
+      else showToast('Could not verify the code', 'err')
     } finally { setBusy(false) }
   }
 
@@ -459,7 +632,10 @@ export function PhonePanel() {
               <Icon name="check" className="xs"/>Verify
             </button>
           </div>
-          <p className="muted text-xs" style={{ marginTop: 6 }}>The code expires in 5 minutes and allows 5 attempts.</p>
+          <p className="muted text-xs" style={{ marginTop: 6 }}>
+            The code was emailed to {maskEmail(user?.email)} — not texted. It expires in 5 minutes and
+            allows 5 attempts; check your spam folder if it hasn’t arrived.
+          </p>
         </>
       )}
       {bound && (

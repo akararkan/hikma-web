@@ -241,7 +241,210 @@ function ModelHealth({ model }) {
         </span>
       )}
       {model.lastError && <span className="stx-chip err" title={model.lastError}>Last error recorded</span>}
+      {/* The IMAGE scorer rides the same model block (imageInferenceUp &co).
+          An absent key is an older backend, not an outage — render nothing. */}
+      {model.imageInferenceUp !== undefined && (
+        <span className={'stx-chip ' + (model.imageInferenceUp ? 'ok' : 'err')}
+          title={model.imageInferenceError || undefined}>
+          <Icon name={model.imageInferenceUp ? 'check' : 'alert'} className="xs"/>
+          {model.imageInferenceUp ? 'Image scorer up' : 'Image scorer down'}
+        </span>
+      )}
+      {model.imageCircuit === 'OPEN' && <span className="stx-chip err">Image circuit OPEN</span>}
     </div>
+  )
+}
+
+/* ---------------------------------------------------------
+   The IMAGE gate (docs/moderation/image-moderation.md).
+   Not an entity type in the band editor: images are scored by ONE model head
+   (`nsfw`) against ONE pair of cut points, live in the `image.*` settings keys,
+   and the server ships their effective view as `effective.image` — which is
+   also why MEDIA_IMAGE is filtered out of the type select below. Writes go
+   through the raw-override endpoint (the sanctioned path per the admin
+   runbook): ADMIN-only + step-up, one challenge covering the whole batch.
+   --------------------------------------------------------- */
+const IMAGE_KEYS = {
+  enabled: 'image.enabled',
+  block: 'image.threshold.block',
+  review: 'image.threshold.review',
+  fallback: 'image.fallback',
+  videoPosters: 'image.video-posters',
+}
+
+const IMAGE_FALLBACK_COPY = {
+  FAIL_CLOSED: 'Refuse every image upload with a 503 while the scorer is down. Treat as an incident.',
+  FAIL_OPEN_SHADOW: 'Publish unscreened, flagged MODEL_UNAVAILABLE for priority human review.',
+}
+
+function ImageGateCard({ image, overrides, masterOn, onSaved }) {
+  const [draft, setDraft] = React.useState(null)
+  const [err, setErr] = React.useState(null)
+  const [saving, setSaving] = React.useState(false)
+
+  /* The server's effective view, normalised to form shape. Booleans default
+     ON to match the backend's own defaults when a key is absent. */
+  const server = {
+    enabled: image?.enabled !== false,
+    block: fmtBand(image?.blockThreshold),
+    review: fmtBand(image?.reviewThreshold),
+    fallback: image?.fallback || 'FAIL_OPEN_SHADOW',
+    videoPosters: image?.videoPosters !== false,
+  }
+  const d = draft || server
+  const set = (k, v) => { setErr(null); setDraft({ ...d, [k]: v }) }
+
+  const block = num(d.block)
+  const review = num(d.review)
+  const rangeBad = [block, review].some(v => v !== null && (!Number.isFinite(v) || v < 0 || v > 1))
+  /* The server clamps review ≤ block at READ time rather than refusing the
+     write, so an inverted pair would save silently and the review band would
+     quietly collapse to empty. Refuse it here, where it can still be a
+     sentence — compared against the value that would remain in force, same as
+     validateBands above. */
+  const effBlock = block ?? num(server.block)
+  const effReview = review ?? num(server.review)
+  const inverted = !rangeBad && Number.isFinite(effBlock) && Number.isFinite(effReview) && effReview > effBlock
+
+  /* Only what moved becomes a stored override row (same doctrine as bandDiff:
+     writing an unchanged value would freeze a default that should stay one). */
+  const patch = {}
+  if (!!d.enabled !== server.enabled) patch[IMAGE_KEYS.enabled] = String(!!d.enabled)
+  if (block !== null && fmtBand(block) !== server.block) patch[IMAGE_KEYS.block] = String(block)
+  if (review !== null && fmtBand(review) !== server.review) patch[IMAGE_KEYS.review] = String(review)
+  if (d.fallback !== server.fallback) patch[IMAGE_KEYS.fallback] = d.fallback
+  if (!!d.videoPosters !== server.videoPosters) patch[IMAGE_KEYS.videoPosters] = String(!!d.videoPosters)
+  const dirty = Object.keys(patch).length > 0
+
+  const save = async () => {
+    if (!dirty || rangeBad || inverted) return
+    setSaving(true); setErr(null)
+    try {
+      const res = await runStepUp(async () => {
+        /* Sequential rawPuts: the step-up window (~5 min) covers the batch, and
+           each write invalidates the settings cache, so partial failure leaves
+           a consistent, re-readable state rather than a torn form. */
+        let last
+        for (const [key, value] of Object.entries(patch)) {
+          last = await api.moderation.settings.rawPut(key, value)
+        }
+        return last
+      })
+      if (res === undefined) return                    // cancelled at the challenge
+      setDraft(null)
+      showToast('Image gate saved — in force within ~30s on every node', 'ok')
+      onSaved?.()
+    } catch (e) {
+      setErr(e)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="card card-pad mt-16">
+      <h3 className="title"><Icon name="image" className="sm"/>Image gate</h3>
+      <p className="stx-sub">
+        Every uploaded image — and the poster frame of every video — is scored for explicit content <b>before a byte
+        is stored</b>. At or above the block cut the upload is refused outright; between the two cuts it publishes
+        immediately and lands in this queue as an <b>image</b> case; below the review cut nothing happens.
+      </p>
+
+      {!masterOn && (
+        <p className="stx-note warn"><Icon name="alert"/>
+          The platform-wide moderation switch is off, and it is ANDed with the switch below — images are not being
+          screened regardless of what this card says.
+        </p>
+      )}
+
+      <ToggleRow
+        title="Screen uploaded images"
+        desc="Off means every image uploads unscored — no blocks, no review cases."
+        on={!!d.enabled}
+        onToggle={() => set('enabled', !d.enabled)}
+      >
+        <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.enabled}/>
+      </ToggleRow>
+
+      <div className="flex gap-16 mt-12" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+        <div style={{ flex: '1 1 170px' }}>
+          <Field label="Review at ≥" hint="Publishes, but a human sees it. Lower = more eyes on borderline images.">
+            <input className="field" type="number" step="0.01" min="0" max="1" inputMode="decimal"
+              aria-invalid={rangeBad || inverted || undefined}
+              value={d.review} onChange={e => set('review', e.target.value)}/>
+          </Field>
+          <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.review}/>
+        </div>
+        <div style={{ flex: '1 1 170px' }}>
+          <Field label="Block at ≥" hint="Upload refused, nothing stored. Lower = stricter, more false positives.">
+            <input className="field" type="number" step="0.01" min="0" max="1" inputMode="decimal"
+              aria-invalid={rangeBad || inverted || undefined}
+              value={d.block} onChange={e => set('block', e.target.value)}/>
+          </Field>
+          <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.block}/>
+        </div>
+        <div style={{ flex: '1 1 260px' }}>
+          <Field label="When the scorer is down" hint={IMAGE_FALLBACK_COPY[d.fallback] || ''}>
+            <select className="field" value={d.fallback} onChange={e => set('fallback', e.target.value)}>
+              {FALLBACK_POLICIES.map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </Field>
+          <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.fallback}/>
+        </div>
+      </div>
+
+      <ToggleRow
+        title="Screen video poster frames"
+        desc="The representative frame of every uploaded video runs through the same bands; a blocked poster rejects the whole video."
+        on={!!d.videoPosters}
+        onToggle={() => set('videoPosters', !d.videoPosters)}
+      >
+        <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.videoPosters}/>
+      </ToggleRow>
+
+      {rangeBad && (
+        <div className="stx-note err" role="alert">
+          <Icon name="alert" className="xs"/>
+          <span>Both cut points must be numbers between 0 and 1.</span>
+        </div>
+      )}
+      {inverted && (
+        <div className="stx-note err" role="alert">
+          <Icon name="alert" className="xs"/>
+          <span>
+            The review cut sits above the block cut. The server would silently clamp review down to block, emptying the
+            review band — every borderline image would then publish with no human ever seeing it.
+          </span>
+        </div>
+      )}
+      {err && (
+        <div className="stx-note err" role="alert">
+          <Icon name="alert" className="xs"/>
+          <span>{err.message || 'The image gate settings were not saved.'}</span>
+        </div>
+      )}
+
+      <div className="mdq-acts">
+        <span className="mdq-hint">
+          Chat images are exempt from the review queue by policy (private correspondence), but the block cut still
+          applies to them. There is no retraining loop for images — these two cut points are the whole lever.
+        </span>
+        <span className="mdq-bar-sp"/>
+        <button type="button" className="btn btn-secondary btn-sm"
+          disabled={!dirty || saving} onClick={() => { setDraft(null); setErr(null) }}>
+          Discard
+        </button>
+        <button type="button" className="btn btn-primary btn-sm"
+          disabled={!dirty || rangeBad || inverted || saving} onClick={save}>
+          <Icon name="lock" className="xs"/>
+          {saving ? 'Saving…' : 'Save image gate'}
+        </button>
+      </div>
+      <p className="stx-hint">
+        Writes go through the raw settings endpoint — <b>administrator only</b>, step-up guarded; a moderator's save
+        will be refused with a 403.
+      </p>
+    </section>
   )
 }
 
@@ -475,6 +678,9 @@ export function ModerationPolicyPanel() {
         )}
       </section>
 
+      {/* ---------- the image gate (its own bands, not the type editor's) ---------- */}
+      <ImageGateCard image={eff.image} overrides={overrides} masterOn={masterOn} onSaved={load}/>
+
       {/* ---------- the type under edit ---------- */}
       <section className="card card-pad mt-16">
         <h3 className="title"><Icon name="filter" className="sm"/>Entity type</h3>
@@ -487,7 +693,11 @@ export function ModerationPolicyPanel() {
             className="field" aria-label="Entity type" value={type}
             onChange={e => setType(e.target.value)} style={{ minWidth: 220 }}
           >
-            {MODERATED_ENTITY_TYPES.map(t => (
+            {/* MEDIA_IMAGE is deliberately absent: it is not a text-pipeline
+                type — no per-label bands, no hold, and the server's
+                effective.entityTypes map skips it. Its knobs are the Image
+                gate card above. */}
+            {MODERATED_ENTITY_TYPES.filter(t => t !== 'MEDIA_IMAGE').map(t => (
               <option key={t} value={t}>{ENTITY_LABEL[t] || t} — {entityTypeKey(t)}</option>
             ))}
           </select>

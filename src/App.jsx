@@ -1,5 +1,5 @@
 /* =========================================================
-   IKA — Islamic Knowledge Archive
+   Hikmah Web — Islamic Knowledge Archive
    Router + providers. The Layout renders the shell; protected
    routes require auth. All data is live from the backend.
 

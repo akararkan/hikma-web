@@ -96,20 +96,20 @@ function buildUrl(path, query) {
   return url
 }
 
-async function parseError(res) {
+/** Body text + status (+ Retry-After header seconds) → ApiError. Shared by the
+ *  fetch funnel and the XHR upload funnel so both speak the same envelope. */
+function errorFromText(status, text, retryAfterHeaderSeconds) {
   let body = null
-  const text = await res.text().catch(() => '')
   if (text) { try { body = parseJson(text) } catch { /* bare / non-json body */ } }
 
   // 429 can arrive as a JSON envelope OR a bare proxy/edge body that only carries a
   // `Retry-After` header — handle both so the friendly message + cooldown seconds work
   // regardless of who throttled the request (REALTIME guide §10).
-  if (res.status === 429) {
-    const hdr = parseInt(res.headers.get('Retry-After') || '', 10)
+  if (status === 429) {
     const nested = body?.details?.retryAfterSeconds            // Settings module nests the hint
     const retry = (body && typeof body.retryAfterSeconds === 'number') ? body.retryAfterSeconds
       : (typeof nested === 'number') ? nested
-      : (Number.isFinite(hdr) ? hdr : null)
+      : (Number.isFinite(retryAfterHeaderSeconds) ? retryAfterHeaderSeconds : null)
     const message = (body && body.message) || `Slow down — try again in ${retry ?? 5}s`
     const err = new ApiError(429, (body && (body.errorCode || body.error)) || 'RATE_LIMITED', message, body)
     if (retry != null) err.retryAfterSeconds = retry
@@ -121,15 +121,20 @@ async function parseError(res) {
     // Posts envelope uses `errorCode`; QnA/Research use `error` as the code.
     const code = body.errorCode || body.error || null
     const message = body.message || (typeof body.error === 'string' ? body.error : null)
-    return new ApiError(res.status, code, message, body)
+    return new ApiError(status, code, message, body)
   }
   // Bare-body (no JSON) — common for Posts 401/403/404.
   const fallback = {
     401: 'You need to sign in to do that.',
     403: 'You do not have permission to do that.',
     404: 'Not found.',
-  }[res.status] || `Request failed (${res.status})`
-  return new ApiError(res.status, null, fallback, null)
+  }[status] || `Request failed (${status})`
+  return new ApiError(status, null, fallback, null)
+}
+
+async function parseError(res) {
+  const text = await res.text().catch(() => '')
+  return errorFromText(res.status, text, parseInt(res.headers.get('Retry-After') || '', 10))
 }
 
 /* ---------- 401 auto-refresh-and-retry (USER_API §18.2) ----------
@@ -389,6 +394,108 @@ async function withTierApplied(formData) {
   }
 }
 
+/* ---- progress-aware uploads (XHR) --------------------------------------
+   fetch has no upload-progress events, so the progress/cancel path runs on
+   XMLHttpRequest. Same funnel guarantees as `request`: Bearer + cookies, the
+   shared error envelope (errorFromText), one 401 refresh-retry, the step-up
+   arm-and-replay, and the 429 toast. `onProgress(fraction)` fires from the
+   browser's own byte counter — real progress, not a spinner. */
+function xhrExchange(method, path, { body, headers, onProgress, signal }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(method, buildUrl(path))
+    xhr.withCredentials = true
+    for (const [k, v] of Object.entries(headers || {})) xhr.setRequestHeader(k, v)
+    if (xhr.upload && onProgress) {
+      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total, e) }
+    }
+    const onAbort = () => xhr.abort()
+    const cleanup = () => { if (signal) signal.removeEventListener('abort', onAbort) }
+    if (signal) {
+      if (signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return }
+      signal.addEventListener('abort', onAbort, { once: true })
+    }
+    xhr.onerror = () => { cleanup(); reject(new ApiError(0, 'NETWORK', 'Network error during upload')) }
+    xhr.onabort = () => { cleanup(); reject(new DOMException('Aborted', 'AbortError')) }
+    xhr.onload = () => {
+      cleanup()
+      resolve({
+        status: xhr.status,
+        text: xhr.responseText || '',
+        retryAfter: parseInt(xhr.getResponseHeader('Retry-After') || '', 10),
+      })
+    }
+    xhr.send(body)
+  })
+}
+
+async function xhrRequest(method, path, opts = {}) {
+  const { body, headers = {}, onProgress, signal, _retried = false, _stepUpRetried = false } = opts
+
+  /* Same mock interception as request(): a progress upload must not slip past
+     mock mode just because it rides XHR — the post composer's multipart create
+     (uploadX) is exactly this path, and it is where the moderation markers
+     (blockme / nsfwme file names) need rehearsing. A hit "uploads" instantly,
+     so the one observable difference is that the progress bar jumps to done. */
+  if (MOCK_BUILD) {
+    let mocked
+    try {
+      mocked = await tryMock(method, path, opts)
+    } catch (e) {
+      if (e?.__mockStatus) {
+        const err = new ApiError(e.__mockStatus, e.__mockBody?.errorCode, e.__mockBody?.message, e.__mockBody)
+        if (err.status === 403 && err.code === 'STEP_UP_REQUIRED' && !_stepUpRetried && stepUpPrompt && !isStepUpPath(path)) {
+          let armed
+          try { armed = await stepUpPrompt(err) } catch { armed = false }
+          if (armed) return xhrRequest(method, path, { ...opts, _stepUpRetried: true })
+          err.stepUpCancelled = true
+        }
+        logApiError(err, method, path)
+        throw err
+      }
+      throw e
+    }
+    if (mocked.hit) { onProgress?.(1); return mocked.value }
+  }
+
+  const finalHeaders = { Accept: 'application/json', ...headers }
+  const token = session.getToken()
+  if (token) finalHeaders.Authorization = `Bearer ${token}`
+  // FormData sets its own boundary — only raw bodies carry an explicit type.
+
+  const res = await xhrExchange(method, path, { body, headers: finalHeaders, onProgress, signal })
+
+  if (res.status >= 200 && res.status < 300) {
+    if (!res.text) return null
+    try { return parseJson(res.text) } catch { return res.text }
+  }
+
+  const err = errorFromText(res.status, res.text, res.retryAfter)
+
+  if (res.status === 429) {
+    flashToast(err.message || 'Slow down — try again shortly', 'warn')
+    logApiError(err, method, path)
+    throw err
+  }
+  if (res.status === 403 && err.code === 'STEP_UP_REQUIRED' && !_stepUpRetried && stepUpPrompt && !isStepUpPath(path)) {
+    let armed
+    try { armed = await stepUpPrompt(err) } catch { armed = false }
+    if (armed) return xhrRequest(method, path, { ...opts, _stepUpRetried: true })
+    err.stepUpCancelled = true
+  }
+  if (res.status === 401 && token && !_retried && !isAuthPath(path)) {
+    if (err.code === 'TOKEN_REVOKED') { endSession(); logApiError(err, method, path); throw err }
+    const refreshed = await refreshOnce()
+    if (refreshed.ok) return xhrRequest(method, path, { ...opts, _retried: true })
+    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
+    logApiError(err, method, path)
+    throw err
+  }
+
+  logApiError(err, method, path)
+  throw err
+}
+
 export const http = {
   get:   (path, query, opts)        => request('GET', path, { query, ...opts }),
   post:  (path, body, opts)         => request('POST', path, { body, ...opts }),
@@ -398,6 +505,15 @@ export const http = {
   async upload(path, formData, opts) {
     return request('POST', path, { body: await withTierApplied(formData), multipart: true, ...opts })
   },
+  /** Multipart POST with REAL upload progress + cancel. Same image pre-compression
+   *  and recovery dances as `upload`; use this from any composer that shows a bar.
+   *  `onProgress(fraction 0..1)`; abort via `signal` (AbortController). */
+  async uploadX(path, formData, { onProgress, signal, ...opts } = {}) {
+    return xhrRequest('POST', path, { body: await withTierApplied(formData), onProgress, signal, ...opts })
+  },
+  /** Raw-body PUT (chunked upload chunks) with progress + cancel. */
+  putRaw: (path, blob, { onProgress, signal, contentType = 'application/octet-stream', ...opts } = {}) =>
+    xhrRequest('PUT', path, { body: blob, headers: { 'Content-Type': contentType }, onProgress, signal, ...opts }),
   /** Authed binary GET → `{ blob, filename, type }`. See the `as: 'blob'` note
    *  in `request`; use `saveBlob` below to actually put it on disk. */
   download:(path, query, opts)      => request('GET', path, { query, as: 'blob', ...opts }),

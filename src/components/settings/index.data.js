@@ -93,9 +93,11 @@ export const SETTINGS_INDEX = [
   { tab: 'security', anchor: 'security-score', card: 'Security checkup', title: 'Security checkup', keywords: ['score', 'how secure', 'recommendations'] },
   { tab: 'security', anchor: 'two-factor', card: 'Two-factor', title: 'Two-factor authentication', keywords: ['2fa', 'totp', 'authenticator', 'otp', 'mfa'] },
   { tab: 'security', anchor: 'two-factor', card: 'Two-factor', title: 'Recovery codes', keywords: ['backup codes', 'lost phone', 'regenerate', 'cant sign in', 'locked out', 'authenticator not working', 'code not accepted'] },
+  { tab: 'security', anchor: 'verify-email', card: 'Verify your email', title: 'Verify your email address', keywords: ['email verification', 'confirm email', 'verification code', 'verify account', 'security score', 'spam folder'] },
+  { tab: 'security', anchor: 'verify-email', card: 'Verify your email', title: 'Account recovery', keywords: ['recover account', 'recovery email', 'recovery configured', 'lost access', 'checkup'] },
   { tab: 'security', anchor: 'password', card: 'Password', title: 'Change password', keywords: ['new password', 'reset password', 'update password'] },
   { tab: 'security', anchor: 'password', card: 'Password', title: 'Sign out everywhere', keywords: ['log out all', 'revoke all devices'] },
-  { tab: 'security', anchor: 'phone', card: 'Phone number', title: 'Verify a phone number', keywords: ['sms', 'mobile number', 'otp code', 'find me by phone', 'contact matching'] },
+  { tab: 'security', anchor: 'phone', card: 'Phone number', title: 'Verify a phone number', keywords: ['sms', 'mobile number', 'otp code', 'code by email', 'find me by phone', 'contact matching'] },
 
   /* ---- sessions ---- */
   { tab: 'sessions', anchor: 'sessions', card: 'Devices', title: 'Active sessions', keywords: ['devices', 'where am i signed in', 'sign out device', 'trust device'] },
@@ -117,7 +119,7 @@ export const SETTINGS_INDEX = [
   { tab: 'safety', anchor: 'strikes', card: 'Account standing', title: 'Strikes', keywords: ['warnings', 'violations', 'standing', 'penalty'] },
 
   /* ---- about ---- */
-  { tab: 'about', anchor: 'about', card: 'About IKA', title: 'App version', keywords: ['build', 'version', 'update'] },
+  { tab: 'about', anchor: 'about', card: 'About Hikmah Web', title: 'App version', keywords: ['build', 'version', 'update'] },
   { tab: 'about', anchor: 'policies', card: 'Policies', title: 'Privacy Policy and Terms', keywords: ['terms of service', 'guidelines', 'legal', 'agreement'] },
 ]
 

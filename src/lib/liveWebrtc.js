@@ -14,15 +14,43 @@
 
    Both return a handle with `.stop()` — always call it on teardown so
    the camera light goes off and the peer connection is released.
+
+   Both also self-heal: if the underlying RTCPeerConnection's connectionState
+   goes to 'failed', the handle tears itself down and reconnects completely
+   from scratch (fresh RTCPeerConnection, fresh WHIP/WHEP POST) with
+   exponential backoff — see RECONNECT_DELAYS_MS. `opts.onState` is not told
+   about a 'failed' until every retry is exhausted, so an existing call site
+   that reacts to 'failed' (HLS fallback, a manual error, a redial loop, …)
+   keeps working unmodified — it just fires a few seconds later than an
+   unrecoverable failure used to.
    ========================================================= */
 
 /** Publish URLs (WHIP) carry the secret stream key as `?pass=`; MediaMTX
  *  forwards it to the backend auth hook. Nothing else here needs the key. */
 
-// A plain STUN server helps ICE when you later run this off-localhost. On
-// localhost it is harmless. Swap in your TURN server for viewers behind
-// strict NATs in production.
-const ICE = [{ urls: 'stun:stun.l.google.com:19302' }]
+/** ICE server list. Reads the SAME `VITE_ICE_SERVERS` env var CallContext.jsx
+ *  does (see its `iceServers()`), so one knob configures TURN for both calls
+ *  and live streaming — expected shape is a JSON array of RTCIceServer
+ *  objects. Falls back to public STUN when unset or unparseable, which is
+ *  harmless on localhost but leaves production viewers behind strict NATs
+ *  unable to connect; see .env.example. */
+function iceServers() {
+  const raw = import.meta.env?.VITE_ICE_SERVERS
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length) return parsed
+    } catch { /* malformed env → fall through to the default */ }
+  }
+  return [{ urls: 'stun:stun.l.google.com:19302' }]
+}
+
+/** Reconnect schedule for the self-heal below: 1s, then 2s, then 4s — three
+ *  attempts before giving up and letting the caller's existing fallback run.
+ *  Deliberately NOT an in-place ICE restart (no WHIP/WHEP PATCH): MediaMTX's
+ *  implementation shouldn't be assumed to support that, whereas a full
+ *  teardown + fresh POST only needs what this file already does. */
+const RECONNECT_DELAYS_MS = [1000, 2000, 4000]
 
 /** Wait until ICE candidates are gathered, then we POST the complete offer
  *  (non-trickle WHIP/WHEP). On localhost this resolves almost instantly; the
@@ -188,6 +216,9 @@ function watchVideo(pc, media, constraints, opts) {
   let lastForcedKeyframeAt = 0
   let healing = false
   let startedAt = null
+  let armedTrack = null
+  let onEnded = null
+  let onMute = null
 
   const report = (state, detail) => { try { opts.onHealth?.(state, detail) } catch { /* host callback */ } }
 
@@ -230,11 +261,26 @@ function watchVideo(pc, media, constraints, opts) {
 
   /* `ended` is the device going away for good; `mute` is the browser telling us
      frames stopped arriving (screen lock, another app took the camera). Both
-     mean the picture is gone right now — no need to wait out the poll. */
+     mean the picture is gone right now — no need to wait out the poll.
+     Handlers are stashed so `disarm` can remove exactly these listeners — a
+     WHIP reconnect tears down and re-creates this whole watcher (see
+     publishCamera), and re-arming without disarming first would stack a new
+     no-op pair of listeners onto the track every single reconnect. */
+  function disarm() {
+    if (armedTrack) {
+      try { armedTrack.removeEventListener('ended', onEnded) } catch { /* already gone */ }
+      try { armedTrack.removeEventListener('mute', onMute) } catch { /* already gone */ }
+    }
+    armedTrack = null; onEnded = null; onMute = null
+  }
   function arm(track) {
+    disarm()
     if (!track) return
-    track.addEventListener('ended', () => heal('the camera was disconnected'))
-    track.addEventListener('mute', () => heal('the camera stopped sending frames'))
+    onEnded = () => heal('the camera was disconnected')
+    onMute = () => heal('the camera stopped sending frames')
+    track.addEventListener('ended', onEnded)
+    track.addEventListener('mute', onMute)
+    armedTrack = track
   }
   arm(media.getVideoTracks()[0])
 
@@ -281,7 +327,7 @@ function watchVideo(pc, media, constraints, opts) {
     if (stalls >= STALL_POLLS) heal('the camera stopped producing frames')
   }, POLL_MS)
 
-  return () => { dead = true; clearInterval(timer) }
+  return () => { dead = true; clearInterval(timer); disarm() }
 }
 
 /** Hold a screen wake lock while broadcasting. A sleeping display suspends the
@@ -345,16 +391,74 @@ export async function publishCamera(whipUrl, opts = {}) {
   }
 
   const media = await navigator.mediaDevices.getUserMedia(constraints)
-  const pc = new RTCPeerConnection({ iceServers: ICE })
+  let pc = null
   let stopped = false
   let unwatch = null
   let unlock = null
+  let retryTimer = null
+  let attempt = 0
+
+  /* Torn down BETWEEN reconnect attempts: closes the dead peer connection and
+     its health watcher, but leaves the camera itself alone — a WHIP transport
+     failure is not a "get the camera back" problem, that is watchVideo's job
+     and stays entirely separate. */
+  const teardownPc = () => {
+    unwatch?.(); unwatch = null
+    if (pc) { try { pc.close() } catch { /* already closed */ } }
+    pc = null
+  }
+
   const stop = () => {
     if (stopped) return
     stopped = true
-    unwatch?.(); unlock?.()
-    try { pc.close() } catch { /* already closed */ }
+    clearTimeout(retryTimer)
+    unlock?.(); unlock = null
+    teardownPc()
     media.getTracks().forEach((t) => t.stop())
+  }
+
+  const onConnStateChange = (mine) => {
+    if (stopped || mine !== pc) return   // a torn-down attempt's listener firing late
+    const st = pc.connectionState
+    if (st === 'failed') { scheduleReconnect(); return }
+    if (st === 'connected') attempt = 0  // healthy again — a future failure gets a fresh backoff
+    opts.onState?.(st)
+  }
+
+  /* One full connect: fresh RTCPeerConnection, re-add the SAME (already-warm)
+     tracks, renegotiate over WHIP. `reconnect` skips the camera warm-up —
+     firstVideoFrame only matters the first time, before anything has ever
+     been published; by a reconnect the track is already mid-broadcast. */
+  const connectOnce = async ({ reconnect = false } = {}) => {
+    const conn = new RTCPeerConnection({ iceServers: iceServers() })
+    pc = conn
+    media.getTracks().forEach((t) => conn.addTrack(t, media))
+    preferH264(conn)
+    conn.addEventListener('connectionstatechange', () => onConnStateChange(conn))
+
+    if (!reconnect) await firstVideoFrame(media)
+
+    await conn.setLocalDescription(await conn.createOffer())
+    await iceGathered(conn)
+    const answer = await exchangeSdp(whipUrl, conn.localDescription.sdp, opts.signal)
+    await conn.setRemoteDescription({ type: 'answer', sdp: answer })
+
+    /* Tuning has to wait for the answer: encoding parameters only exist once
+       the transceiver has been negotiated. */
+    tuneVideoSender(conn, media.getVideoTracks()[0])
+    unwatch = watchVideo(conn, media, constraints, opts)
+  }
+
+  const scheduleReconnect = () => {
+    teardownPc()
+    if (stopped) return
+    if (attempt >= RECONNECT_DELAYS_MS.length) { opts.onState?.('failed'); return }
+    const delay = RECONNECT_DELAYS_MS[attempt]
+    attempt += 1
+    retryTimer = setTimeout(async () => {
+      if (stopped) return
+      try { await connectOnce({ reconnect: true }) } catch { scheduleReconnect() }
+    }, delay)
   }
 
   try {
@@ -363,25 +467,9 @@ export async function publishCamera(whipUrl, opts = {}) {
        staring at a black stage through the SDP round trip, and a preview that
        is already rendering keeps the capture pipeline awake going into it. */
     opts.onLocalStream?.(media)
-
-    media.getTracks().forEach((t) => pc.addTrack(t, media))
-    preferH264(pc)
-    if (opts.onState) pc.addEventListener('connectionstatechange', () => opts.onState(pc.connectionState))
-
-    // Don't offer until video is genuinely flowing — see firstVideoFrame.
-    await firstVideoFrame(media)
-
-    await pc.setLocalDescription(await pc.createOffer())
-    await iceGathered(pc)
-    const answer = await exchangeSdp(whipUrl, pc.localDescription.sdp, opts.signal)
-    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
-
-    /* Tuning has to wait for the answer: encoding parameters only exist once
-       the transceiver has been negotiated. */
-    tuneVideoSender(pc, media.getVideoTracks()[0])
-    unwatch = watchVideo(pc, media, constraints, opts)
+    await connectOnce()
     unlock = holdWakeLock()
-    return { pc, media, stop }
+    return { get pc() { return pc }, media, stop }
   } catch (e) {
     stop()
     throw e
@@ -398,27 +486,65 @@ export async function publishCamera(whipUrl, opts = {}) {
  */
 export async function playWhep(whepUrl, videoEl, opts = {}) {
   if (!whepUrl) throw new Error('This stream has no low-latency URL')
-  const pc = new RTCPeerConnection({ iceServers: ICE })
+
+  let pc = null
   let stopped = false
-  const stop = () => {
-    if (stopped) return
-    stopped = true
-    try { pc.close() } catch { /* already closed */ }
+  let retryTimer = null
+  let attempt = 0
+
+  const teardownPc = () => {
+    if (pc) { try { pc.close() } catch { /* already closed */ } }
+    pc = null
     if (videoEl && videoEl.srcObject) videoEl.srcObject = null
   }
 
-  try {
-    // recvonly — we are only pulling the host's tracks down.
-    pc.addTransceiver('video', { direction: 'recvonly' })
-    pc.addTransceiver('audio', { direction: 'recvonly' })
-    pc.ontrack = (e) => { if (videoEl && e.streams[0]) videoEl.srcObject = e.streams[0] }
-    if (opts.onState) pc.addEventListener('connectionstatechange', () => opts.onState(pc.connectionState))
+  const stop = () => {
+    if (stopped) return
+    stopped = true
+    clearTimeout(retryTimer)
+    teardownPc()
+  }
 
-    await pc.setLocalDescription(await pc.createOffer())
-    await iceGathered(pc)
-    const answer = await exchangeSdp(whepUrl, pc.localDescription.sdp, opts.signal)
-    await pc.setRemoteDescription({ type: 'answer', sdp: answer })
-    return { pc, stop }
+  const onConnStateChange = (mine) => {
+    if (stopped || mine !== pc) return   // a torn-down attempt's listener firing late
+    const st = pc.connectionState
+    if (st === 'failed') { scheduleReconnect(); return }
+    if (st === 'connected') attempt = 0  // healthy again — a future failure gets a fresh backoff
+    opts.onState?.(st)
+  }
+
+  /* One full connect: fresh RTCPeerConnection, fresh WHEP POST. Same shape as
+     the original single-shot version — just re-runnable. */
+  const connectOnce = async () => {
+    const conn = new RTCPeerConnection({ iceServers: iceServers() })
+    pc = conn
+    // recvonly — we are only pulling the host's tracks down.
+    conn.addTransceiver('video', { direction: 'recvonly' })
+    conn.addTransceiver('audio', { direction: 'recvonly' })
+    conn.ontrack = (e) => { if (videoEl && e.streams[0]) videoEl.srcObject = e.streams[0] }
+    conn.addEventListener('connectionstatechange', () => onConnStateChange(conn))
+
+    await conn.setLocalDescription(await conn.createOffer())
+    await iceGathered(conn)
+    const answer = await exchangeSdp(whepUrl, conn.localDescription.sdp, opts.signal)
+    await conn.setRemoteDescription({ type: 'answer', sdp: answer })
+  }
+
+  const scheduleReconnect = () => {
+    teardownPc()
+    if (stopped) return
+    if (attempt >= RECONNECT_DELAYS_MS.length) { opts.onState?.('failed'); return }
+    const delay = RECONNECT_DELAYS_MS[attempt]
+    attempt += 1
+    retryTimer = setTimeout(async () => {
+      if (stopped) return
+      try { await connectOnce() } catch { scheduleReconnect() }
+    }, delay)
+  }
+
+  try {
+    await connectOnce()
+    return { get pc() { return pc }, stop }
   } catch (e) {
     stop()
     throw e

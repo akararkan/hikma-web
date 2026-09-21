@@ -1,7 +1,7 @@
 /* =========================================================
    QrResolvePage — /qr/:opaque
    ---------------------------------------------------------
-   Where a scanned IKA QR code lands (SETTINGS §6). The code
+   Where a scanned Hikmah Web QR code lands (SETTINGS §6). The code
    itself carries only an opaque token (32 URL-safe base64
    chars); GET /discovery/qr/resolve/{opaque} trades it for the
    person it points at. The token is NOT an id — the owner can
@@ -75,8 +75,8 @@ export function QrResolvePage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <h1>Scanned <em>code</em> <span className="phead-ar" lang="ar" dir="rtl">رمز</span></h1>
-            <p className="sub">The account this IKA code points at.</p>
+            <h1>Scanned <em>code</em></h1>
+            <p className="sub">The account this Hikmah Web code points at.</p>
           </div>
         </div>
 
@@ -158,7 +158,7 @@ function TryAnother() {
           <Icon name="search" className="sm"/>Open
         </button>
       </div>
-      {bad && <p className="stx-hint" id="qr-another-e" role="alert" style={{ marginTop: 6 }}>That doesn’t look like an IKA code.</p>}
+      {bad && <p className="stx-hint" id="qr-another-e" role="alert" style={{ marginTop: 6 }}>That doesn’t look like a Hikmah Web code.</p>}
     </form>
   )
 }

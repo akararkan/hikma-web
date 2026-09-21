@@ -474,3 +474,25 @@
   .vnp-play.playing{animation:none}
   .vnp-play:hover{transform:none}
 }
+
+/* ================= RIGHT RAIL — its own scroll (2026-09-08) =================
+   The Facebook model: the rail is pinned under the topbar and, when taller
+   than the viewport, scrolls on its own — the feed column and the rail never
+   fight over one scrollbar. The bar shows only while the pointer is over the
+   rail. Padding/negative margins keep card shadows from being clipped by the
+   scroll box. Phones restate position:static (rail flows under the feed). */
+.main > .col-side{
+  position:sticky;top:84px;
+  max-height:calc(100vh - 84px - 24px);
+  overflow-y:auto;overscroll-behavior:contain;
+  padding:4px 8px 4px 4px;margin:-4px -8px -4px -4px;
+  scrollbar-width:thin;scrollbar-color:transparent transparent;
+  transition:scrollbar-color .2s ease;
+}
+.main > .col-side:hover,.main > .col-side:focus-within{scrollbar-color:var(--line) transparent}
+.main > .col-side::-webkit-scrollbar{width:6px}
+.main > .col-side::-webkit-scrollbar-thumb{background:transparent;border-radius:999px}
+.main > .col-side:hover::-webkit-scrollbar-thumb,.main > .col-side:focus-within::-webkit-scrollbar-thumb{background:var(--line)}
+@media(max-width:720px){
+  .main > .col-side{position:static;top:auto;max-height:none;overflow:visible;padding:0;margin:18px 0 0}
+}

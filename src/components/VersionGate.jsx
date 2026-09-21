@@ -169,7 +169,7 @@ export function VersionGate() {
           </div>
           <div className="dlg-body">
             <p className="dlg-msg">
-              This version of IKA is no longer supported. Reload the page to pick up the current
+              This version of Hikmah Web is no longer supported. Reload the page to pick up the current
               build — nothing you have saved is affected.
             </p>
             <p className="muted text-xs">
@@ -191,7 +191,7 @@ export function VersionGate() {
     return (
       <Banner
         icon="refresh"
-        text={`A newer version of IKA is available${latest ? ` (${latest})` : ''}. Reload when it suits you.`}
+        text={`A newer version of Hikmah Web is available${latest ? ` (${latest})` : ''}. Reload when it suits you.`}
         actionLabel="Reload"
         onAction={() => window.location.reload()}
         onDismiss={() => { remember(UPDATE_KEY); setUpdateOff(true) }}

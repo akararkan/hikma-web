@@ -28,6 +28,15 @@
 .reels-view.is-story .rv-progress i.done{background:rgba(255,255,255,.92)}
 .reels-view.is-story .rv-progress i.cur::after{background:#fff}
 
+/* Hold-to-pause (StoryViewer sets .is-held while the pointer is down):
+   freeze the fill exactly where it is and tuck the chrome away so the frame
+   is unobstructed while pressed. Opacity only — nothing unmounts. */
+.reels-view.is-story .rv-top,
+.reels-view.is-story .rv-meta{transition:opacity .25s ease}
+.reels-view.is-story.is-held .rv-progress i.cur::after{animation-play-state:paused}
+.reels-view.is-story.is-held .rv-top,
+.reels-view.is-story.is-held .rv-meta{opacity:0;pointer-events:none}
+
 /* foot gradient (prototype .story-foot) + cream foot ink */
 .reels-view.is-story .rv-bg::after{background:linear-gradient(180deg,transparent 55%,rgba(8,14,22,.78))}
 .reels-view.is-story .rv-meta{color:#f2f0f0}

@@ -33,7 +33,7 @@ export function QnaPage() {
   const navigate = useNavigate()
   const [view, setView] = useViewMode('qna')
   const [tab, setTab] = React.useState('DISCOVER')
-  const [filter, setFilter] = React.useState('OPEN')
+  const [filter, setFilter] = React.useState('ALL')
   const [items, setItems] = React.useState([])
   const [loading, setLoading] = React.useState(true)
   const [refresh, setRefresh] = React.useState(0)
@@ -92,7 +92,7 @@ export function QnaPage() {
     }
   }, [])
 
-  const list = items.filter(q => filter === 'ALL' ? true : filter === 'OPEN' ? q.status === 'OPEN' : q.status === 'ANSWERED')
+  const list = items.filter(q => filter === 'ALL' ? true : q.status === 'ANSWERED')
 
   // Status badge — resolved (accepted answer) reads green with a check, else the
   // bare lifecycle pill. Reuses the app's existing .status palette.
@@ -167,8 +167,7 @@ export function QnaPage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <span className="phead-kicker">Islamic Knowledge Archive</span>
-            <h1>Academic <em>Q&amp;A</em> <span className="phead-ar" lang="ar" dir="rtl">الأسئلة</span></h1>
+            <h1>Academic <em>Q&amp;A</em></h1>
             <p className="sub">Ask, answer, and verify. Scholars mark best answers; question authors accept and rate responses.</p>
           </div>
           <button className="btn btn-primary btn-lg" onClick={() => openCompose('QUESTION')}><Icon name="compose" className="sm"/>Ask a question</button>
@@ -182,7 +181,7 @@ export function QnaPage() {
         <div className="list-toolbar">
           <ViewSeg value={view} onChange={setView}/>
           <div className="chips">
-            {['OPEN','ANSWERED','ALL'].map(f => (
+            {['ANSWERED','ALL'].map(f => (
               <button key={f} className={'chip ' + (filter===f ? 'on' : '')} onClick={() => setFilter(f)}>{f[0]+f.slice(1).toLowerCase()}</button>
             ))}
           </div>

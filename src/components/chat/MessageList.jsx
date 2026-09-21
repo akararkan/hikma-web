@@ -21,7 +21,6 @@
    ========================================================= */
 import React from 'react'
 import { Icon, Avatar } from '../ui.jsx'
-import { Loader } from '../states.jsx'
 import { MessageBubble } from './MessageBubble.jsx'
 import { usePostViews } from './usePostViews.js'
 import { typingSentence, dominantActivity, activityIcon } from './activity.js'
@@ -105,6 +104,7 @@ export function MessageList({
   hasMore,
   error,
   onLoadOlder,
+  onReload,            // whole-thread reload for the load-error state (NOT the failed-message onRetry)
   myId,
   isGroup,
   isChannel,           // channel posts carry view/forward/comment counters
@@ -180,14 +180,22 @@ export function MessageList({
     flashedRef.current = null
   }, [conversationId])
 
+  /* The CSS reduced-motion blankets only reach CSS scroll-behavior — a JS
+     `behavior:'smooth'` sails right past them. Every programmatic scroll asks
+     this instead of hardcoding 'smooth'. */
+  const smoothBehavior = React.useCallback(() => (
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto' : 'smooth'
+  ), [])
+
   const scrollToBottom = React.useCallback((smooth) => {
     const el = scrollRef.current
     if (!el) return
-    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' })
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? smoothBehavior() : 'auto' })
     atBottomRef.current = true
     setShowJump(false)
     setNewCount(0)
-  }, [])
+  }, [smoothBehavior])
 
   /* ----- track how far from the bottom we are ----- */
   const onScroll = React.useCallback(() => {
@@ -221,7 +229,7 @@ export function MessageList({
       const added = messages[count - 1]
       const mine = String(added?.senderId) === String(myId)
       if (atBottomRef.current || mine) {
-        el.scrollTo({ top: el.scrollHeight, behavior: prevCountRef.current ? 'smooth' : 'auto' })
+        el.scrollTo({ top: el.scrollHeight, behavior: prevCountRef.current ? smoothBehavior() : 'auto' })
         atBottomRef.current = true
       } else {
         setNewCount(n => n + (count - prevCountRef.current))
@@ -232,7 +240,7 @@ export function MessageList({
     prevHeightRef.current = el.scrollHeight
     prevCountRef.current = count
     prevLastIdRef.current = lastId
-  }, [messages, myId])
+  }, [messages, myId, smoothBehavior])
 
   /* ----- first paint of a conversation lands at the bottom ----- */
   React.useEffect(() => {
@@ -302,14 +310,14 @@ export function MessageList({
       const el = scrollRef.current?.querySelector(`[data-mid="${flashId}"]`)
       if (el) {
         flashedRef.current = flashId
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        el.scrollIntoView({ block: 'center', behavior: smoothBehavior() })
         return
       }
       if (++attempts < 40) raf = requestAnimationFrame(tryScroll)   // ~⅔s of retries
     }
     raf = requestAnimationFrame(tryScroll)
     return () => cancelAnimationFrame(raf)
-  }, [flashId])
+  }, [flashId, smoothBehavior])
 
   /* ----- the typing indicator mounts BELOW the last message -----
      If the reader is at the bottom, grow the scroll with it; otherwise it
@@ -430,16 +438,47 @@ export function MessageList({
   if (loading) {
     return (
       <div className="ch-scrollwrap">
-        <div className="ch-scroll"><Loader label="Loading messages…"/></div>
+        {/* Skeleton bubbles, not a caption card: the shape of what's coming,
+            announced to assistive tech (the rail's skeleton got the same
+            treatment; the thread used to flash an empty-looking pane). */}
+        <div className="ch-scroll" role="status" aria-live="polite">
+          <span className="sr-only">Loading messages…</span>
+          <div className="ch-skel-thread" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <div className={'ch-skel-row' + (i % 3 === 2 ? ' mine' : '')} key={i}>
+                <div className="ch-skel-bubble"/>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     )
   }
 
   return (
     <div className="ch-scrollwrap">
-    <div className={'ch-scroll' + (bulk ? ' no-anim' : '')} ref={scrollRef} onScroll={onScroll}>
+    <div
+      className={'ch-scroll' + (bulk ? ' no-anim' : '')}
+      ref={scrollRef}
+      onScroll={onScroll}
+      /* Focusable so a keyboard user can scroll the history with arrows/PgUp
+         without tabbing into a bubble first; the label names the region. The
+         ring only shows for keyboard focus (:focus-visible, global rule). */
+      tabIndex={0}
+      aria-label="Message history"
+    >
       {error && (
-        <div className="ch-start" style={{ color: 'var(--danger)' }}>{error}</div>
+        /* An error that is COLOR-only, silent, and retry-less is three
+           failures in one line. role=alert announces it; the retry calls the
+           thread's reload instead of making the reader leave and come back. */
+        <div className="ch-start ch-load-error" role="alert">
+          <span>{error}</span>
+          {onReload && (
+            <button type="button" className="ch-older-btn" onClick={onReload}>
+              Try again
+            </button>
+          )}
+        </div>
       )}
 
       <div ref={topRef}/>
@@ -464,6 +503,12 @@ export function MessageList({
 
       {!hasMore && !!messages.length && (
         <div className="ch-start">This is the beginning of the conversation.</div>
+      )}
+
+      {/* Zero messages used to render a silently blank pane — after a "clear
+          chat", the honest answer is words, not whiteness. */}
+      {!hasMore && !messages.length && !error && (
+        <div className="ch-start">No messages yet.</div>
       )}
 
       <div className="ch-msgs">

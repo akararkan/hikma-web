@@ -167,8 +167,12 @@ export function NotificationsPage() {
       const t = tabRef.current
       const fits = (t === 'ALL' || n.category === t) && (!unreadRef.current || n.unread)
       if (!fits) return
-      // upsert by id: aggregated re-delivery replaces the row AND floats it to the top
-      setItems(arr => [n, ...arr.filter(x => x.id !== n.id)])
+      // upsert by id: aggregated re-delivery replaces the row AND floats it to
+      // the top. `_live` plays the push-in animation once (the class is shed
+      // after it finishes so later re-renders / section re-bucketing don't
+      // replay it).
+      setItems(arr => [{ ...n, _live: true }, ...arr.filter(x => x.id !== n.id)])
+      setTimeout(() => setItems(arr => arr.map(x => (x.id === n.id && x._live) ? { ...x, _live: false } : x)), 600)
     },
     onRead: ({ ids, allRead }) => setItems(arr => {
       const marked = arr.map(x => (allRead || ids?.includes(x.id)) ? { ...x, unread: false } : x)
@@ -217,7 +221,7 @@ export function NotificationsPage() {
       <div className="col-main ntf-page">
         <div className="phead ntf-head">
           <div>
-            <h1>Notifications {unreadCount > 0 && <span className="ntf-count">{unreadCount}</span>} <span className="phead-ar" lang="ar" dir="rtl">الإشعارات</span></h1>
+            <h1>Notifications {unreadCount > 0 && <span className="ntf-count">{unreadCount}</span>}</h1>
             <p className="sub">{unreadCount > 0 ? `You have ${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}.` : 'Latest activity across your posts, research, and community.'}</p>
           </div>
           <div className="ntf-head-acts">
@@ -272,7 +276,7 @@ export function NotificationsPage() {
                   const latest = others && n.lastActorUsername && n.lastActorUsername !== u.username
                     ? n.lastActorUsername : null
                   return (
-                    <div key={n.id} className={'ntf-row ' + (n.unread ? 'unread' : '')} style={{ cursor: n.deepLink ? 'pointer' : 'default', '--cat': tint }} onClick={() => open(n)}>
+                    <div key={n.id} className={'ntf-row ' + (n.unread ? 'unread' : '') + (n._live ? ' is-live' : '')} style={{ cursor: n.deepLink ? 'pointer' : 'default', '--cat': tint }} onClick={() => open(n)}>
                       <div className="ntf-avatar" role={hasActor ? 'button' : undefined} onClick={goActor}>
                         {hasActor
                           ? <Avatar initials={u.initials} color={u.avc} size={44} src={u.profileImage}/>

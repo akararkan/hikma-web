@@ -49,7 +49,7 @@ export function WatchedReelsPage() {
       <div className="col-main">
         <div className="phead">
           <div>
-            <h1>Watched <em>reels</em> <span className="phead-ar" lang="ar" dir="rtl">المقاطع</span></h1>
+            <h1>Watched <em>reels</em></h1>
             <p className="sub">Reels you’ve watched recently, newest first.</p>
           </div>
           {!!items.length && <button className="btn btn-secondary btn-sm" onClick={clearAll}><Icon name="close" className="sm"/>Clear all</button>}
@@ -62,7 +62,7 @@ export function WatchedReelsPage() {
               <div className="watched-grid t-stagger">
                 {items.map(w => (
                   <div key={w.id} className="plate-reel watched-card">
-                    <div className="pr-scr" onClick={() => navigate(`/posts/${w.reelId}`)}>
+                    <div className="pr-scr" onClick={() => navigate(`/reels/${w.reelId}`)}>
                       {w.mediaUrl
                         ? <video src={w.mediaUrl} muted preload="metadata" playsInline/>
                         : <div className="watched-fallback"/>}

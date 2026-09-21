@@ -69,14 +69,29 @@ function StreamTile({
 
     const sync = () => setHasVideo(stream.getVideoTracks().some(t => t.enabled && t.readyState === 'live'))
     sync()
-    // A peer can mute their camera mid-call; the track stays but goes disabled.
+    // A peer can mute their camera mid-call. When the track is removed or
+    // replaced the events below fire instantly; a plain `enabled = false` on
+    // the far side fires nothing here, so a short poll backs the events up —
+    // 500ms keeps the avatar fallback feeling immediate without the old full
+    // second of frozen frame.
     stream.addEventListener?.('addtrack', sync)
     stream.addEventListener?.('removetrack', sync)
-    const iv = setInterval(sync, 1000)
+    const tracks = stream.getVideoTracks()
+    for (const t of tracks) {
+      t.addEventListener?.('mute', sync)
+      t.addEventListener?.('unmute', sync)
+      t.addEventListener?.('ended', sync)
+    }
+    const iv = setInterval(sync, 500)
     return () => {
       clearInterval(iv)
       stream.removeEventListener?.('addtrack', sync)
       stream.removeEventListener?.('removetrack', sync)
+      for (const t of tracks) {
+        t.removeEventListener?.('mute', sync)
+        t.removeEventListener?.('unmute', sync)
+        t.removeEventListener?.('ended', sync)
+      }
     }
   }, [stream])
 
@@ -154,7 +169,9 @@ export function CallOverlay() {
 
   React.useEffect(() => {
     if (!startedAt) { setElapsed(0); return undefined }
-    const iv = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000)
+    const tick = () => setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    tick()      // immediately — the clock must not read 0:00 for its first second
+    const iv = setInterval(tick, 1000)
     return () => clearInterval(iv)
   }, [startedAt])
 

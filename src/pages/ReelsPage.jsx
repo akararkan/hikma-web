@@ -1,9 +1,16 @@
-/* Reels page — /reels (discover) and /reels/:id (deep-link a single reel). */
-import { useNavigate, useParams } from 'react-router-dom'
+/* Reels page — /reels (discover), /reels/:id (deep-link a single reel) and
+   /reels/:id?by=<authorId> (that reel inside its author's reels, the way a
+   profile grid opens it). */
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Reels } from '../components/Reels.jsx'
 
 export function ReelsPage() {
   const navigate = useNavigate()
   const { id } = useParams()            // present on /reels/:id → open that reel first
-  return <Reels initialId={id} onClose={() => navigate('/')}/>
+  const [params] = useSearchParams()
+  const by = params.get('by') || undefined
+  /* Close = back to wherever the reel was opened from (a profile, explore,
+     the feed). A cold deep link has nothing behind it, so go home. */
+  const close = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/') }
+  return <Reels initialId={id} authorId={by} onClose={close}/>
 }

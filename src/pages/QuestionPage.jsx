@@ -26,7 +26,7 @@
    ========================================================= */
 import React from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Icon, Verify, Avatar, fmt, linkify, showToast } from '../components/ui.jsx'
+import { Icon, Verify, Avatar, MediaImage, fmt, linkify, showToast } from '../components/ui.jsx'
 import { MentionBox } from '../components/MentionBox.jsx'
 import { openShare } from '../components/ShareSheet.jsx'
 import { openReport } from '../components/ReportDialog.jsx'
@@ -43,6 +43,7 @@ import { answerFrom } from '../api/adapters.js'   // patch SSE-embedded answer D
 import { useRealtime } from '../hooks/useRealtime.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
+import { validateFiles } from '../lib/fileMeta.js'
 
 const attIcon = (t) => t === 'IMAGE' ? 'image' : t === 'VIDEO' ? 'video' : t === 'AUDIO' ? 'mic' : 'doc'
 
@@ -423,9 +424,14 @@ export function QuestionPage() {
     const v = replyText.trim(); const file = replyFile; const target = replyTarget
     if (!v && !file) return
     const targetId = target?.id || a.id                    // post to the ACTUAL answer/reply being replied to
+    /* The composer prefills "@handle " when replying to a reply, but the
+       author can edit it away mid-thought — re-prepend at send time so the
+       reply always names who it answers (same belt-and-braces as PostPage). */
+    const handle = target?.handle || null
+    const body = handle && !new RegExp(`^@${handle}(\\s|$)`, 'i').test(v) ? `@${handle} ${v}` : v
     setReplyErr(null)
     setReplyText(''); setReplyFile(null); setReplyTo(null); setReplyTarget(null); setOpenReplies(o => ({ ...o, [a.id]: true }))
-    const tmp = { id:'tmp-'+(tmpSeq.current++), _author: authorOf({ id:user?.id, fullName:user?.full, username:user?.handle }), author:user?.id, body:v, time:'now', likes:0,
+    const tmp = { id:'tmp-'+(tmpSeq.current++), _author: authorOf({ id:user?.id, fullName:user?.full, username:user?.handle }), author:user?.id, body, time:'now', likes:0,
       replyToAnswerId: target?.id || null, replyToUserId: target?.userId || null, _replyToHandle: target?.handle || null }
     setRepliesMap(m => ({ ...m, [a.id]: [...(m[a.id]||[]), tmp] }))
     patchA(a.id, x => ({ ...x, replyCount:(x.replyCount||0)+1 }))
@@ -434,7 +440,7 @@ export function QuestionPage() {
     // and absorb into this bump instead of adding a second one.
     pendingRe.current.set(a.id, (pendingRe.current.get(a.id) || 0) + 1)
     try {
-      const req = { body: v }
+      const req = { body }
       const saved = file
         ? await api.qna.postReanswerUpload(id, targetId, buildAnswerForm(req, file.type.startsWith('audio') ? null : file, file.type.startsWith('audio') ? file : null))  // §11.6
         : await api.qna.postReanswer(id, targetId, req)
@@ -463,7 +469,13 @@ export function QuestionPage() {
   // records replyToAnswerId/replyToUserId so we can show "replying to @X" (§11.5 / E2)
   /* Retarget clears the refusal too — one `replyErr` serves whichever box is
      open, so leaving it set would carry A's refusal to B's empty composer. */
-  const replyToReply = (a, r) => { setReplyErr(null); setReplyTo(a.id); setReplyTarget({ id:r.id, handle:authorOf(r).handle, userId:r.author }); setReplyText(''); setOpenReplies(o => ({ ...o, [a.id]: true })) }
+  const replyToReply = (a, r) => {
+    const h = authorOf(r).handle
+    setReplyErr(null); setReplyTo(a.id)
+    setReplyTarget({ id:r.id, handle:h, userId:r.author })
+    setReplyText(`@${h} `)                                 // name who this answers; editable, re-prepended on send
+    setOpenReplies(o => ({ ...o, [a.id]: true }))
+  }
   const reactReply = (aid, r) => {
     if (String(r.id).startsWith('tmp-')) return
     setRepliesMap(m => ({ ...m, [aid]: (m[aid]||[]).map(x => x.id===r.id ? { ...x, _liked:!x._liked, likes:Math.max(0, x.likes+(x._liked?-1:1)) } : x) }))
@@ -537,6 +549,9 @@ export function QuestionPage() {
   const onAttachPicked = (e) => {
     const f = e.target.files?.[0]; const aid = attachForRef.current; e.target.value = ''
     if (!f || !aid) return
+    // Fail fast (size caps / blocked types) before the upload; server re-checks.
+    const { ok, errors } = validateFiles([f], 'qna')
+    if (!ok.length) { errors.forEach(({ reason }) => showToast(`${f.name}: ${reason}`)); return }
     const fd = new FormData(); fd.append('file', f)
     setManageErr(null)
     api.qna.addAttachment(id, aid, fd).then(saved => {   // §15.1
@@ -664,7 +679,7 @@ export function QuestionPage() {
                   <div className="ans-body" dir="auto">{renderBody(a.body)}</div>
                   {a.mediaUrl && (a.mediaType === 'VIDEO'
                     ? <video src={a.mediaUrl} poster={a.mediaThumbnailUrl || undefined} controls playsInline style={{ width:'100%', borderRadius:12, marginTop:12, background:'#000' }}/>
-                    : <img src={a.mediaUrl} alt="" style={{ width:'100%', borderRadius:12, marginTop:12 }}/>)}
+                    : <MediaImage src={a.mediaUrl} style={{ width:'100%', borderRadius:12, marginTop:12 }}/>)}
                   {a.voiceUrl && <VoicePlayer src={a.voiceUrl} duration={a.voiceDurationSeconds} className="vnp-flush"/>}
                   {a.links && a.links.split(',').map(s => s.trim()).filter(Boolean).length > 0 && (
                     <div className="ans-links" style={{ marginTop:10, display:'flex', flexWrap:'wrap', gap:8 }}>
@@ -696,7 +711,13 @@ export function QuestionPage() {
 
               <div className="ans-actions">
                 <button className={'btn btn-secondary btn-sm ' + (a._liked ? 'on-rose' : '')} onClick={() => react(a)}><Icon name="heart" className="xs"/>{a.likes}</button>
-                <button className="btn btn-secondary btn-sm" onClick={() => { const open = replyTo === a.id; setReplyTo(open ? null : a.id); setReplyTarget(null); setReplyErr(null) }}><Icon name="reply" className="xs"/>Reply{a.replyCount ? ` · ${a.replyCount}` : ''}</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => {
+                  const open = replyTo === a.id
+                  setReplyTo(open ? null : a.id); setReplyTarget(null); setReplyErr(null)
+                  // Fresh composer every open: prefill @author (editable), and
+                  // never leak a draft typed under a different answer.
+                  setReplyText(open ? '' : `@${au.handle} `)
+                }}><Icon name="reply" className="xs"/>Reply{a.replyCount ? ` · ${a.replyCount}` : ''}</button>
                 {own && !editing && <button className="btn btn-secondary btn-sm" onClick={() => startEditA(a)}><Icon name="compose" className="xs"/>Edit</button>}
                 {own && <button className={'btn btn-secondary btn-sm ' + (openManage[a.id] ? 'on-brass' : '')} onClick={() => toggleManage(a)}><Icon name="book" className="xs"/>Sources &amp; files</button>}
                 {own && <button className="btn btn-secondary btn-sm" style={{ color:'var(--rose)' }} onClick={() => deleteA(a)}><Icon name="close" className="xs"/>Delete</button>}
@@ -804,7 +825,7 @@ export function QuestionPage() {
                         ) : <p>{linkify(r.body)}</p>}
                         {!rEditing && r.mediaUrl && (r.mediaType === 'VIDEO'
                           ? <video src={r.mediaUrl} controls playsInline style={{ width:'100%', borderRadius:10, marginTop:8, background:'#000' }}/>
-                          : <img src={r.mediaUrl} alt="" style={{ width:'100%', borderRadius:10, marginTop:8 }}/>)}
+                          : <MediaImage src={r.mediaUrl} style={{ width:'100%', borderRadius:10, marginTop:8 }}/>)}
                         {!rEditing && r.voiceUrl && <VoicePlayer src={r.voiceUrl} duration={r.voiceDurationSeconds} className="vnp-flush"/>}
                       </div>
                       <div className="cmt-meta">

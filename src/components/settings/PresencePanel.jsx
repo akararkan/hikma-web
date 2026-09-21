@@ -551,7 +551,7 @@ function CodeOpener() {
           )}
         </div>
       </form>
-      {bad && <p className="stx-hint" id={`${inputId}-e`} role="alert" style={{ marginTop: 6 }}>That doesn’t look like an IKA code.</p>}
+      {bad && <p className="stx-hint" id={`${inputId}-e`} role="alert" style={{ marginTop: 6 }}>That doesn’t look like a Hikmah Web code.</p>}
       {cam && (
         <div className="stx-qr-box" style={{ width: '100%', maxWidth: 280, height: 'auto', marginTop: 10 }}>
           {/* muted+playsInline or iOS refuses to autoplay the preview */}

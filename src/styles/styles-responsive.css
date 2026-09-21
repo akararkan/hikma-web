@@ -1,5 +1,5 @@
 /* =============================================================
-   IKA — Responsive refinement layer  ·  loaded LAST
+   Hikmah Web — Responsive refinement layer  ·  loaded LAST
    Builds on the breakpoints already in styles.css (1180 / 720).
    Desktop stays pixel-identical (clamp() upper bounds = current
    sizes; safe-area insets resolve to 0px off mobile). Adds:
@@ -258,7 +258,7 @@ img,video{max-width:100%;height:auto}
 
 /* ============================================================
    7.5 · MOBILE POLISH — mirrors the prototype's `.m-*` patterns
-   onto IKA's existing class names. Applied as a layer ≤720px so
+   onto Hikmah Web's existing class names. Applied as a layer ≤720px so
    desktop is untouched. Source: design prototype m-screen tokens.
    ============================================================ */
 @media(max-width:720px){

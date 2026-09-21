@@ -33,6 +33,7 @@ import { isModerationError } from '../../lib/moderation.js'
 import { uiConfirm } from '../Dialog.jsx'
 import { api } from '../../api/index.js'
 import { channelSettingsTo } from '../../api/chat.js'
+import { validateFiles } from '../../lib/fileMeta.js'
 import { chatError } from '../chat/chatErrors.js'
 import { deleteIntentOf } from '../chat/conversationActions.js'
 import { useChat } from '../../context/ChatContext.jsx'
@@ -43,6 +44,7 @@ import { ChannelStats } from './ChannelStats.jsx'
 import { tintOf, crestOf } from './channelArt.js'
 import { useImageViewer } from '../ImageLightbox.jsx'
 import { useImageRatio, coverStyle } from '../../lib/useImageRatio.js'
+import { useModalFocus } from '../../lib/useModalFocus.js'
 
 const HANDLE_RE = /^[a-z0-9_]{3,32}$/
 
@@ -55,7 +57,7 @@ const SLOW_WORDS = { 10: '10 seconds', 30: '30 seconds', 60: 'minute', 300: '5 m
 /* ---------------------------------------------------------
    Tab 1 — identity: photo, cover, title, handle, category.
    --------------------------------------------------------- */
-function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
+function InfoTab({ channel, onChanged, isOwner, onDeleted, onDirty }) {
   const [title, setTitle] = React.useState(channel.title)
   const [description, setDescription] = React.useState(channel.description)
   const [handle, setHandle] = React.useState(channel.handle)
@@ -74,11 +76,33 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
   const handleBad = isPublic && !!cleanHandle && !HANDLE_RE.test(cleanHandle)
   const needsHandle = isPublic && !HANDLE_RE.test(cleanHandle)
 
+  /* Availability while typing, exactly as the create form does it — before
+     this, a handle collision only surfaced as a failed save, AFTER the text
+     half of the two-patch sequence had already been applied. `byHandle` 404s
+     for a free address (that is the answer, not an error), and finding OUR OWN
+     row means the handle is simply unchanged. */
+  const [taken, setTaken] = React.useState(null)   // null | 'checking' | true | false
+  React.useEffect(() => {
+    if (!isPublic || !HANDLE_RE.test(cleanHandle) || cleanHandle === channel.handle) {
+      setTaken(null); return undefined
+    }
+    let alive = true
+    setTaken('checking')
+    const t = setTimeout(async () => {
+      const found = await api.channels.byHandle(cleanHandle).catch(() => null)
+      if (alive) setTaken(!!found && String(found.id) !== String(channel.id))
+    }, 420)
+    return () => { alive = false; clearTimeout(t) }
+  }, [cleanHandle, isPublic, channel.handle, channel.id])
+
   const dirty = title !== channel.title
     || description !== channel.description
     || cleanHandle !== channel.handle
     || category !== channel.category
     || isPublic !== channel.publicChannel
+
+  // The shell guards close/tab-switch on this — see ChannelManage's dirtyRef.
+  React.useEffect(() => { onDirty?.(dirty) }, [dirty, onDirty])
 
   /* TWO requests, text first, and they must not be merged back into one.
      `PATCH /channels/{id}` is @Transactional and submits `title` +
@@ -132,6 +156,9 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
     const file = e.target.files?.[0]
     e.target.value = ''                     // let the same file be chosen twice
     if (!file) return
+    // Fail fast (image-only, 10MB) before the upload; server re-checks.
+    const { ok, errors } = validateFiles([file], which === 'photo' ? 'channelPhoto' : 'channelCover')
+    if (!ok.length) { errors.forEach(({ reason }) => showToast(`${file.name}: ${reason}`)); return }
     setUploading(which)
     try {
       const next = which === 'photo'
@@ -145,17 +172,21 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
   }
 
   const clear = (which) => async () => {
+    if (uploading) return
     const ok = await uiConfirm({
       title: which === 'photo' ? 'Remove the photo?' : 'Remove the cover?',
       message: 'The channel falls back to its derived art.',
       confirmLabel: 'Remove', danger: true, icon: 'trash',
     })
     if (!ok) return
+    // Same in-flight flag as the uploads: one slot busy = both art verbs held.
+    setUploading(which)
     try {
       if (which === 'photo') await api.channels.removePhoto(channel.id)
       else await api.channels.removeCover(channel.id)
       onChanged?.({ ...channel, [which === 'photo' ? 'avatarUrl' : 'coverUrl']: null })
     } catch (e) { showToast(chatError(e, 'Could not remove it')) }
+    finally { setUploading(null) }
   }
 
   return (
@@ -178,10 +209,14 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
                 ? <span className="cm-art-spin" aria-hidden="true"/>
                 : <Icon name="image" className="xs"/>}
               {uploading === 'cover' ? 'Uploading…' : channel.coverUrl ? 'Replace cover' : 'Add cover'}
-              <input type="file" accept="image/*" hidden onChange={pick('cover')} disabled={uploading === 'cover'}/>
+              {/* sr-only, not `hidden`: a display:none input can never take
+                  focus, which made every art picker mouse-only. The chip's
+                  :focus-within ring was already waiting for this. */}
+              <input type="file" accept="image/*" className="sr-only" onChange={pick('cover')} disabled={!!uploading}/>
             </label>
             {channel.coverUrl && (
               <button type="button" className="cm-art-btn" onClick={clear('cover')}
+                disabled={!!uploading} aria-busy={uploading === 'cover' || undefined}
                 aria-label="Remove the cover" title="Remove the cover">
                 <Icon name="trash" className="xs"/>
               </button>
@@ -202,7 +237,8 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
               {uploading === 'photo'
                 ? <span className="cm-art-spin" aria-hidden="true"/>
                 : <Icon name="image" className="xs"/>}
-              <input type="file" accept="image/*" hidden onChange={pick('photo')} disabled={uploading === 'photo'}/>
+              <input type="file" accept="image/*" className="sr-only" onChange={pick('photo')} disabled={!!uploading}
+                aria-label={channel.avatarUrl ? 'Replace the photo' : 'Add a photo'}/>
             </label>
           </div>
           <div className="cm-art-meta">
@@ -210,7 +246,8 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
             <div className="cm-art-sub">{channel.handle ? '@' + channel.handle : 'private channel'}</div>
           </div>
           {channel.avatarUrl && (
-            <button type="button" className="cn-btn cm-art-clear" onClick={clear('photo')}>Remove photo</button>
+            <button type="button" className="cn-btn cm-art-clear" onClick={clear('photo')}
+              disabled={!!uploading} aria-busy={uploading === 'photo' || undefined}>Remove photo</button>
           )}
         </div>
       </div>
@@ -230,8 +267,14 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
 
         <label className="cn-field">
           <span>Category <small>a topic keyword for the directory, e.g. science</small></span>
-          <input className="field" value={category} maxLength={48}
+          <input className="field" value={category} maxLength={48} list="cm-cat-list"
             onChange={e => setCategory(e.target.value)} placeholder="science"/>
+          {/* the same suggestion floor the create form offers — free-form on
+              the wire, so this is a nudge toward shared vocabulary, not a cage */}
+          <datalist id="cm-cat-list">
+            {['science', 'history', 'language', 'law', 'literature', 'technology']
+              .map(c => <option key={c} value={c}/>)}
+          </datalist>
         </label>
 
         <div className="ci-row cn-visrow">
@@ -254,15 +297,21 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
         {isPublic && (
           <label className="cn-field">
             <span>Handle</span>
-            <div className={'cn-handle' + (handleBad ? ' bad' : '')}>
+            <div className={'cn-handle' + (handleBad || taken === true ? ' bad' : '') + (taken === false ? ' ok' : '')}>
               <span aria-hidden="true">@</span>
               <input className="field" value={handle} maxLength={32}
                 onChange={e => setHandle(e.target.value)} placeholder="ai_research"/>
+              {taken === 'checking' && <span className="cn-handle-spin" aria-hidden="true"/>}
+              {taken === false && <Icon name="check" className="xs cn-handle-ok"/>}
             </div>
-            <small className={'cn-hint' + (handleBad ? ' bad' : '')}>
+            <small className={'cn-hint' + (handleBad || taken === true ? ' bad' : '') + (taken === false ? ' ok' : '')}>
               {handleBad
                 ? '3–32 characters — lowercase letters, numbers and underscores only.'
-                : 'The address people share. It must be unique across the platform.'}
+                : taken === true
+                  ? 'That handle is already taken.'
+                  : taken === false
+                    ? '@' + cleanHandle + ' is available.'
+                    : 'The address people share. It must be unique across the platform.'}
             </small>
           </label>
         )}
@@ -285,7 +334,13 @@ function InfoTab({ channel, onChanged, isOwner, onDeleted }) {
           {dirty ? 'Unsaved changes' : 'All saved'}
         </span>
         {needsHandle && <span className="cm-save-note">A public channel needs a valid handle.</span>}
-        <button className="btn btn-primary" disabled={!dirty || !title.trim() || needsHandle || busy} onClick={save}>
+        {taken === true && <span className="cm-save-note">That handle is taken.</span>}
+        {/* `taken` gates like the create form: a known collision or a probe
+            still in flight both hold the button — Save must not race an
+            answer it pretends to have. */}
+        <button className="btn btn-primary"
+          disabled={!dirty || !title.trim() || needsHandle || taken === true || taken === 'checking' || busy}
+          onClick={save}>
           {busy ? 'Saving…' : 'Save changes'}
         </button>
       </div>
@@ -389,11 +444,12 @@ function SwitchRow({ on, icon, title, sub, onToggle }) {
 /* ---------------------------------------------------------
    Tab 2 — behaviour. The whole settings blob, always sent whole.
    --------------------------------------------------------- */
-function SettingsTab({ channel, onChanged }) {
+function SettingsTab({ channel, onChanged, onDirty }) {
   const [s, setS] = React.useState(() => ({ ...channel.settings }))
   const [busy, setBusy] = React.useState(false)
 
   const dirty = JSON.stringify(s) !== JSON.stringify(channel.settings)
+  React.useEffect(() => { onDirty?.(dirty) }, [dirty, onDirty])   // shell close/tab guard
 
   const save = async () => {
     setBusy(true)
@@ -492,7 +548,10 @@ function DiscussionTab({ channel, onChanged }) {
       showToast('Discussion group linked')
       onChanged?.({ ...channel, linkedGroupId: groupId })
     } catch (e) {
-      showToast(chatError(e, 'That group already serves another channel.'))
+      /* Neutral fallback: chatError renders the SERVER's coded explanation
+         when there is one (ALREADY_LINKED included) — asserting that cause
+         as the fallback misdiagnosed every network drop and 500. */
+      showToast(chatError(e, 'Could not link the group.'))
     } finally { setBusy(false) }
   }
 
@@ -587,10 +646,47 @@ function DiscussionTab({ channel, onChanged }) {
    The shell.
    --------------------------------------------------------- */
 export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
+  /* The Info and Settings panes track unsaved edits; the shell used to close
+     (overlay click, Escape, ×) and remount panes (tab switch — key={tab})
+     without asking, so a half-typed rename silently vanished. The panes
+     report dirtiness here and every discard path asks first. */
+  const dirtyRef = React.useRef(false)
+  const reportDirty = React.useCallback((v) => { dirtyRef.current = v }, [])
+  const confirmDiscard = React.useCallback(async () => {
+    if (!dirtyRef.current) return true
+    const ok = await uiConfirm({
+      title: 'Discard unsaved changes?',
+      message: 'Your edits in this pane have not been saved.',
+      confirmLabel: 'Discard', danger: true,
+    })
+    if (ok) dirtyRef.current = false
+    return ok
+  }, [])
+  const requestClose = React.useCallback(async () => {
+    if (await confirmDiscard()) onClose?.()
+  }, [confirmDiscard, onClose])
   const { myId, subscribe } = useChat()
   const [tab, setTab] = React.useState('info')
   const [me, setMe] = React.useState(null)          // my own admin row → my rights
   const [state, setState] = React.useState('loading')
+  const shellRef = React.useRef(null)
+  useModalFocus(shellRef)
+
+  /* People waiting for a decision, surfaced ON the tab — an approver should
+     not have to open Requests to learn whether anyone is queued. size:1 —
+     only the Page's totalElements is wanted. Re-counted whenever the pane in
+     view changes, so approving/rejecting inside the tab corrects the badge
+     the moment the admin steps out of it. */
+  const [pendingN, setPendingN] = React.useState(0)
+  const canApprove = !!me && (me.isOwner || me.rights?.canApproveJoinRequests !== false)
+  React.useEffect(() => {
+    if (!canApprove) return undefined
+    let alive = true
+    api.channels.requests.list(channel.id, { size: 1 })
+      .then(p => { if (alive) setPendingN(p.total ?? p.items.length) })
+      .catch(() => {})    // a failed count is a missing badge, never an error state
+    return () => { alive = false }
+  }, [channel.id, canApprove, tab])
 
   React.useEffect(() => {
     const onKey = (e) => {
@@ -602,11 +698,11 @@ export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
       if (document.querySelectorAll('.ch-modal-overlay').length > 1) return
       if (document.querySelector('.dlg-overlay')) return
       e.stopPropagation()
-      onClose?.()
+      requestClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [requestClose])
 
   /* My rights come off the admin list, not off `myRole`: "ADMIN" says nothing
      about WHICH rights I hold, and every tab below is gated on a specific one. */
@@ -658,8 +754,8 @@ export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
   return (
     <div className="ch-modal-overlay cm-overlay" role="dialog" aria-modal="true"
       aria-label={`Manage ${channel.title}`}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.() }}>
-      <div className="ch-modal cm-modal">
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}>
+      <div className="ch-modal cm-modal" ref={shellRef}>
         <div className="ch-modal-head cm-head">
           {/* the channel's own crest, not a generic gear — the console header
               carries the same identity as the profile masthead and the card */}
@@ -672,7 +768,7 @@ export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
                 instead of stranding at the h3's far right edge */}
             <h3 dir="auto" title={channel.title}>{channel.title}</h3>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close">
+          <button className="icon-btn" onClick={requestClose} aria-label="Close" title="Close">
             <Icon name="close" className="sm"/>
           </button>
         </div>
@@ -695,11 +791,20 @@ export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
               {TABS.map(([key, label, icon]) => (
                 <button key={key} aria-current={tab === key ? 'page' : undefined}
                   className={'cm-tab-btn' + (tab === key ? ' on' : '')}
-                  onClick={(e) => {
+                  onClick={async (e) => {
+                    const el = e.currentTarget           // gone from the event after the await
+                    if (key !== tab && !(await confirmDiscard())) return
                     setTab(key)
-                    e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })
+                    el.scrollIntoView({ inline: 'nearest', block: 'nearest',
+                      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
                   }}>
                   <Icon name={icon} className="xs"/>{label}
+                  {key === 'requests' && pendingN > 0 && (
+                    <span className="cm-tab-n">
+                      <span aria-hidden="true">{Math.min(99, pendingN)}</span>
+                      <span className="sr-only">{pendingN} waiting</span>
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
@@ -712,13 +817,13 @@ export function ChannelManage({ channel, onClose, onChanged, onDeleted }) {
                   <p>{TABS.find(t => t[0] === tab)?.[4]}</p>
                 </header>
                 {tab === 'info'       && (
-                  <InfoTab channel={channel} onChanged={onChanged}
+                  <InfoTab channel={channel} onChanged={onChanged} onDirty={reportDirty}
                     /* Owner-only, from the admin row — NOT from `myRole`, for
                        the same reason every other gate here reads `me`. */
                     isOwner={!!me.isOwner}
                     onDeleted={(ch) => { onClose?.(); onDeleted?.(ch) }}/>
                 )}
-                {tab === 'settings'   && <SettingsTab channel={channel} onChanged={onChanged}/>}
+                {tab === 'settings'   && <SettingsTab channel={channel} onChanged={onChanged} onDirty={reportDirty}/>}
                 {tab === 'admins'     && <ChannelAdmins channel={channel} myId={myId}/>}
                 {tab === 'subscribers'&& <ChannelSubscribers channel={channel} myId={myId} me={me} subscribe={subscribe}/>}
                 {tab === 'invites'    && <ChannelInvites channel={channel}/>}

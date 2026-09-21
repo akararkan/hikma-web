@@ -29,7 +29,7 @@ import { useChat } from '../../context/ChatContext.jsx'
 import { useCall } from '../../context/CallContext.jsx'
 import { Popover } from './Popover.jsx'
 import { activityIcon } from './activity.js'
-import { deleteIntentOf, leaveIntentOf } from './conversationActions.js'
+import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
 import { chatError } from './chatErrors.js'
 
 /** epoch ms → "last seen 3h ago". Null/0 → a plain "offline". */
@@ -76,7 +76,7 @@ export function ConversationHeader({
   const navigate = useNavigate()
   const {
     presenceOf, watchPresence, setPinned, setMuted, setArchived, setDisappearing,
-    deleteConvo, removeConvo, markUnread, watchUsers, enrichAuthor, chatSettings,
+    deleteConvo, clearConvo, removeConvo, markUnread, watchUsers, enrichAuthor, chatSettings,
   } = useChat()
   const { startCall, inCall } = useCall()
 
@@ -166,7 +166,10 @@ export function ConversationHeader({
   }), [guard, convo, removeConvo, navigate])
 
   /* DM only. The group-owner path deliberately does NOT come through here —
-     see `doGroupDelete`, which derives its copy instead of hard-coding it. */
+     see `doGroupDelete`, which derives its copy instead of hard-coding it.
+     Navigation is gated on the context's success boolean: after a rolled-back
+     failure the row is back in the rail, and walking the reader away from a
+     thread that still exists would misreport the failure as a success. */
   const doDelete = React.useCallback(() => guard(async () => {
     const ok = await uiConfirm({
       title: 'Delete chat',
@@ -175,9 +178,26 @@ export function ConversationHeader({
       confirmLabel: 'Delete',
     })
     if (!ok) return
-    await deleteConvo(convo.id)                   // context rolls itself back + toasts on failure
+    if (!await deleteConvo(convo.id)) return      // context rolled back + toasted
     navigate('/chat')
   }), [guard, convo, deleteConvo, navigate])
+
+  /* Per-user history wipe — the row STAYS in the inbox and the thread stays
+     open, now empty. All state moves in the context (rail row, badge, open
+     thread via the synthetic CLEARED frame); this surface only confirms and
+     reports, and the success toast is gated the same way as doDelete's
+     navigation. */
+  const doClear = React.useCallback(() => guard(async () => {
+    const intent = clearIntentOf(convo)
+    const ok = await uiConfirm({
+      title: intent.title,
+      message: intent.message,
+      danger: true,
+      confirmLabel: intent.confirmLabel,
+    })
+    if (!ok) return
+    if (await clearConvo(convo.id)) showToast(intent.toast)
+  }), [guard, convo, clearConvo])
 
   /* A group OWNER cannot leave while anyone else remains — the server answers
      `400 BAD_REQUEST` ("Transfer ownership before leaving, or delete the
@@ -197,7 +217,7 @@ export function ConversationHeader({
       confirmLabel: intent.confirmLabel,
     })
     if (!ok) return
-    await deleteConvo(convo.id)
+    if (!await deleteConvo(convo.id)) return      // context rolled back + toasted
     showToast(intent.toast)
     navigate('/chat')
   }), [guard, convo, deleteConvo, navigate])
@@ -258,6 +278,12 @@ export function ConversationHeader({
             run: () => onToggleInfo?.(),        // the picker lives in the info panel
           })
     }
+    // Clear precedes the heavier verbs: it is the least destructive of the
+    // danger rows (per-user, reversible by nothing worse than losing history
+    // you chose to lose) and `clearIntentOf.allowed` already excludes channels.
+    if (clearIntentOf(convo).allowed) {
+      rows.push({ key: 'clear', label: clearIntentOf(convo).label, icon: 'eraser', danger: true, run: doClear })
+    }
     /* Three outcomes, not two. A sole GROUP owner CAN leave (the server
        soft-deletes the group in the same transaction), but an owner with
        company cannot — and a CHANNEL owner never can, alone or not — so they
@@ -272,7 +298,7 @@ export function ConversationHeader({
     }
     return rows
   }, [convo, onToggleInfo, onToggleStarred, onToggleScheduled, onTogglePrefs, markUnread,
-      navigate, setMuted, setPinned, setArchived, setDisappearing, doLeave, doDelete, doGroupDelete])
+      navigate, setMuted, setPinned, setArchived, setDisappearing, doLeave, doDelete, doGroupDelete, doClear])
 
   const openMenu = () => { setActiveIdx(0); setOpen(true) }
 

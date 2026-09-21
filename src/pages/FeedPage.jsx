@@ -38,7 +38,7 @@ import { StoryViewer } from '../components/StoryViewer.jsx'
 import { StoriesRail } from '../components/StoriesRail.jsx'
 import { PymkCarousel, PymkRail } from '../components/PeopleYouMayKnow.jsx'
 import { LiveRow } from '../components/LiveRow.jsx'
-import { Loader, EmptyState } from '../components/states.jsx'
+import { EmptyState } from '../components/states.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useStoryTray, invalidateTray } from '../lib/storyTray.js'
 import { useFeedChannelViews } from '../lib/feedChannelViews.js'
@@ -60,6 +60,29 @@ function ComposerBar({ me }) {
         </div>
       </div>
     </section>
+  )
+}
+
+/* Skeleton feed — shown instead of the spinner card while page 1 loads.
+   Mirrors the post card's real geometry (header row, two text lines, 16/10
+   media plate, action pills) so the swap to content moves nothing: the
+   loading state and the loaded state occupy the same space. */
+function FeedSkeleton({ n = 4 }) {
+  return (
+    <div className="feed-list" aria-hidden="true">
+      {Array.from({ length: n }).map((_, i) => (
+        <article key={i} className="post-card pc-skel">
+          <div className="sk-head">
+            <span className="sk sk-av"/>
+            <span className="sk-lines"><span className="sk sk-line w40"/><span className="sk sk-line w25"/></span>
+          </div>
+          <span className="sk sk-line w90"/>
+          <span className="sk sk-line w70"/>
+          <div className="sk sk-media"/>
+          <div className="sk-foot"><span className="sk sk-pill"/><span className="sk sk-pill"/><span className="sk sk-pill"/></div>
+        </article>
+      ))}
+    </div>
   )
 }
 
@@ -195,8 +218,15 @@ const isFeedTab = (t) => t === 'FOR_YOU' || t === 'LATEST'
 /* Where the "People you may know" strip sits in the timeline (0-based). Third
    card: past the fold's first read, before the reader has committed to a
    scroll. A short page simply never reaches it — which is correct, a two-post
-   feed should not be mostly suggestions. */
+   feed should not be mostly suggestions.
+
+   Further slots repeat every PYMK_EVERY cards for long scrolls. They do NOT
+   bypass the cooldown: each mount freezes its own pymkDue() decision, so when
+   the slot-3 strip showed (and burned the clock), the deeper mounts render
+   null and cost nothing — a later slot only materialises when the window has
+   reopened by the time its page of the feed loads. */
 const PYMK_SLOT = 3
+const PYMK_EVERY = 21
 
 export function FeedPage() {
   const navigate = useNavigate()
@@ -293,6 +323,30 @@ export function FeedPage() {
 
   React.useEffect(() => { load() }, [load])
 
+  /* Revalidate on return. The route remounts on navigation (fresh fetch), but
+     a tab left open in the background can sit on hours-old rows. When the tab
+     becomes visible again — or the window regains focus — refetch page 1 if
+     the last load is older than STALE_MS. Scholars' one-shot cache is dropped
+     too, so re-opening that tab re-pulls its sources. */
+  const loadedAt = React.useRef(0)
+  React.useEffect(() => { if (!loading) loadedAt.current = Date.now() }, [loading])
+  React.useEffect(() => {
+    const STALE_MS = 120_000
+    const revalidate = () => {
+      if (document.visibilityState !== 'visible') return
+      if (!loadedAt.current) return                      // first load still in flight
+      if (Date.now() - loadedAt.current < STALE_MS) return
+      setScholarExtra(null)
+      load()
+    }
+    document.addEventListener('visibilitychange', revalidate)
+    window.addEventListener('focus', revalidate)
+    return () => {
+      document.removeEventListener('visibilitychange', revalidate)
+      window.removeEventListener('focus', revalidate)
+    }
+  }, [load])
+
   /* "New posts" pill (guide §3). The notification stream's FEED_NEW_POST is a
      HINT, not content: a ranked feed cannot blindly prepend a row — its slot
      is decided by the score and the diversity pass — so the arrival is
@@ -326,6 +380,25 @@ export function FeedPage() {
     window.addEventListener('ika:post-created', onCreated)
     window.addEventListener('ika:post-updated', onUpdated)
     return () => { window.removeEventListener('ika:post-created', onCreated); window.removeEventListener('ika:post-updated', onUpdated) }
+  }, [])
+
+  /* Prefetch the next page ~2 viewports before the reader reaches the end, so
+     scrolling never hits a wall. Callback ref (not effect) because the
+     sentinel mounts/unmounts with the Load-more block; loadMore's own guards
+     (more/end/cursor) make repeat fires free. The button stays as the
+     keyboard/failure fallback. */
+  const loadMoreRef = React.useRef(loadMore)
+  React.useEffect(() => { loadMoreRef.current = loadMore })   // after every render, per the ref rules
+  const ioRef = React.useRef(null)
+  const sentinelRef = React.useCallback(node => {
+    ioRef.current?.disconnect()
+    ioRef.current = null
+    if (!node) return
+    const io = new IntersectionObserver(
+      entries => { if (entries.some(e => e.isIntersecting)) loadMoreRef.current() },
+      { rootMargin: '1200px 0px' })
+    io.observe(node)
+    ioRef.current = io
   }, [])
 
   const patch = (id, fn) => setPosts(ps => ps.map(p => p.id === id ? fn(p) : p))
@@ -381,7 +454,6 @@ export function FeedPage() {
         </div>
         <div className="folio rise">
           <span className="folio-d">{new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' })}</span>
-          <span className="folio-ar" lang="ar" dir="rtl">الصفحة الرئيسية</span>
         </div>
 
         {/* Live rail — seeded by the same response that carried the items, so
@@ -409,7 +481,7 @@ export function FeedPage() {
           </button>
         )}
 
-        {(loading || scholarLoading) ? <Loader label={feedTab === 'SCHOLARS' ? 'Loading scholars…' : 'Loading your feed…'}/>
+        {(loading || scholarLoading) ? <FeedSkeleton/>
           : error ? <EmptyState icon="feed" title="Couldn’t load the feed" sub="Check your connection to the backend and try again."/>
           : !shown.length ? <EmptyState icon="feed" title={feedTab === 'SCHOLARS' ? 'No scholar content yet' : 'Your feed is quiet'} sub={feedTab === 'SCHOLARS' ? 'Research, questions, and posts from verified scholars will appear here.' : 'Follow scholars and creators, or create the first post.'}/>
           : (
@@ -421,8 +493,9 @@ export function FeedPage() {
                    that they reach it without scrolling for it. Only on the
                    feed tabs, and only once: the component renders nothing
                    while loading or when the engine returned no one. */
-                const pymk = i === PYMK_SLOT && isFeedTab(feedTab)
-                  ? <PymkCarousel key="pymk" limit={12}/>
+                const pymkHere = i === PYMK_SLOT || (i > PYMK_SLOT && (i - PYMK_SLOT) % PYMK_EVERY === 0)
+                const pymk = pymkHere && isFeedTab(feedTab)
+                  ? <PymkCarousel key={'pymk' + i} limit={12}/>
                   : null
                 // Mixed feed: dispatch on entityType (carried as `kind`) FIRST.
                 let card
@@ -453,9 +526,12 @@ export function FeedPage() {
         {/* `end` is the server's answer (null nextCursor / empty page), never a
             guess from how many rows came back. */}
         {!loading && !error && isFeedTab(feedTab) && posts.length > 0 && !end && (
-          <button className="btn btn-secondary btn-block mt-12" disabled={more} onClick={loadMore}>
-            {more ? 'Loading…' : 'Load more'}
-          </button>
+          <>
+            <div ref={sentinelRef} aria-hidden="true"/>
+            <button className="btn btn-secondary btn-block mt-12" disabled={more} onClick={loadMore}>
+              {more ? 'Loading…' : 'Load more'}
+            </button>
+          </>
         )}
       </div>
 

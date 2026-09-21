@@ -77,6 +77,7 @@ export const ICON_PATHS = {
   scholar:'<path d="M12 2L2 7l10 5 10-5z"/><path d="M6 9v5a8 8 0 0 0 12 0V9"/><path d="M12 12v9"/>',
   paperclip:'<path d="M21 12l-8.5 8.5a5 5 0 0 1-7-7L13 5a3.5 3.5 0 0 1 5 5l-8 8a1.5 1.5 0 0 1-2-2l7.5-7.5"/>',
   trash:  '<path d="M4 7h16M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M10 11v6M14 11v6"/>',
+  eraser: '<path d="M20 20H9L4.6 15.6a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l4 4a2 2 0 0 1 0 2.8L13 18"/><path d="M9.5 9.5l5 5"/>',
   menu:   '<path d="M4 6h16M4 12h16M4 18h16"/>',
   feather:'<path d="M19.5 4.5c-3.5 0-9 1.5-12 7.5L6 16.5l1.5 1.5 4.5-1.5c6-3 7.5-9 7.5-12z"/><path d="M15 9 4.5 19.5"/>',
 
@@ -195,6 +196,9 @@ export function Verify({ scholar }) {
   return (
     <span className={'verify' + (scholar ? ' scholar' : '')} title={scholar ? 'Verified scholar' : 'Verified'}>
       <svg className="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+      {/* `title` alone is unreliably exposed — without this text the seal
+          simply vanishes from the name announced for a verified heading */}
+      <span className="sr-only">{scholar ? 'Verified scholar' : 'Verified'}</span>
     </span>
   )
 }
@@ -247,15 +251,46 @@ export function Avatar({ initials, color, size = 38, square, className = '', src
   )
 }
 
+/* ----- MediaImage: an <img> for user media that dies quietly -----
+   Any media URL in this app can start failing at ANY time: a review-band image
+   the NSFW gate published is DELETED outright when a moderator rejects it — the
+   post/story/message row survives, its image just 404s from then on
+   (docs/moderation/image-moderation-frontend.md). So every user-media <img>
+   must swap to a calm placeholder on error, never show the browser's broken
+   glyph, and never retry-loop the dead URL.
+
+   `className` still styles the live image; the placeholder reuses it (so the
+   slot keeps its layout) unless `deadClassName` overrides. Reset on src change
+   for the same re-used-cell reason as Avatar above. */
+export function MediaImage({ src, alt = '', className = '', style, deadClassName, deadLabel = 'Image unavailable', ...rest }) {
+  const [dead, setDead] = React.useState(false)
+  React.useEffect(() => { setDead(false) }, [src])
+  if (!src || dead) {
+    /* `style` carries layout (widths, aspect) — the placeholder must keep the
+       slot's footprint, so it applies to both branches. */
+    return (
+      <span className={'img-dead ' + (deadClassName ?? className)} style={style} role="img" aria-label={deadLabel} title={deadLabel}>
+        <Icon name="image"/>
+        <small>{deadLabel}</small>
+      </span>
+    )
+  }
+  return <img src={src} alt={alt} className={className} style={style} onError={() => setDead(true)} {...rest} />
+}
+
 /* ----- Brand mark: the IKA logo image (public/ika-logo.png), with the
    geometric mark as a graceful fallback until the file is in place. ----- */
+/* The brand glyph — the calligraphic ℏ that LEADS the wordmark, exactly like
+   the mobile app's header: "ℏikmah Web". No disc, no badge — the glyph is
+   the capital letter of the word itself, rendered at text size inside .word
+   and colored by currentColor. (The circle-badge experiment was rejected;
+   do not bring back a boxed mark.) */
 export function BrandMark() {
-  const [ok, setOk] = React.useState(true)
-  if (ok) return <img className="brand-img" src="/ika-logo.png" alt="" aria-hidden="true" onError={() => setOk(false)}/>
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3l2.2 2.2h3v3L19.4 10.5 17.2 12.7v3h-3L12 18l-2.2-2.3h-3v-3L4.6 10.5 6.8 8.2v-3h3z"/>
-      <circle cx="12" cy="10.5" r="1.6" fill="currentColor" stroke="none"/>
+    <svg className="brand-glyph" viewBox="21 8.5 22 47.5" aria-hidden="true">
+      <g transform="translate(12.129,6.948) scale(0.100611)">
+        <path fill="currentColor" stroke="none" d="M 177 34 C 186 24 200 20 212 21 C 232 26 252 34 268 47 C 280 57 293 66 297 76 C 301 85 297 93 289 93 C 283 93 279 90 278 86 C 271 76 258 64 245 57 C 236 52 229 58 224 72 C 220 84 218 96 216 110 C 214 124 214 136 213 148 C 210 170 207 190 206 210 C 206 220 207 226 209 230 C 220 227 232 224 244 226 C 258 228 269 232 276 244 C 282 254 285 272 286 297 C 285 330 284 396 278 424 C 276 440 274 452 269 462 C 264 474 252 478 245 471 C 240 464 238 454 239 442 C 241 420 242 398 242 378 C 243 350 244 322 243 305 C 242 292 240 280 234 275 C 226 269 214 272 208 281 C 200 294 191 310 184 326 C 172 352 158 390 146 424 C 142 436 137 448 131 456 C 125 465 116 474 108 474 C 99 473 94 465 99 456 C 102 450 106 444 109 436 C 113 425 118 407 124 385 C 133 352 146 316 158 292 C 165 277 172 262 176 250 C 178 240 178 232 178 222 C 177 190 175 130 176 70 C 176 55 176 42 177 34 Z"/>
+      </g>
     </svg>
   )
 }

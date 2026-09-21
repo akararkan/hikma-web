@@ -45,6 +45,33 @@
 
 /* ---------- Feed list ---------- */
 .feed-list{display:flex;flex-direction:column;gap:24px}
+/* Long-feed rendering: let the browser skip painting offscreen cards. Chat
+   bans content-visibility on .ch-row (scroll-restore invariant) — the feed is
+   safe: nothing prepends silently (new posts arrive behind the pill + a
+   refetch), and `auto` sizing keeps the last measured height once painted. */
+.feed-list>*{content-visibility:auto;contain-intrinsic-size:auto 420px}
+
+/* ---------- Feed skeletons (FeedPage) ----------
+   Reserve the post card's real geometry while page 1 loads: header row,
+   two text lines, 16/10 media plate, action pills. Token-driven, so dark
+   mode needs no repair. Shimmer keyframes live in warm/core.css. */
+.pc-skel{padding:14px 16px 16px;pointer-events:none}
+.pc-skel .sk{display:block;border-radius:8px;
+  background:linear-gradient(100deg,var(--card-2) 40%,var(--line-soft) 50%,var(--card-2) 60%) 0 0/200% 100%;
+  animation:wc-shimmer 1.2s linear infinite}
+.pc-skel .sk-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.pc-skel .sk-av{width:40px;height:40px;border-radius:50%;flex:none}
+.pc-skel .sk-lines{display:grid;gap:6px;flex:1}
+.pc-skel .sk-line{height:10px}
+.pc-skel .w40{width:40%}
+.pc-skel .w25{width:25%}
+.pc-skel .w90{width:90%;margin-bottom:8px}
+.pc-skel .w70{width:70%;margin-bottom:12px}
+.pc-skel .sk-media{aspect-ratio:16/10;border-radius:12px;margin-bottom:12px;
+  background:linear-gradient(100deg,var(--card-2) 40%,var(--line-soft) 50%,var(--card-2) 60%) 0 0/200% 100%;
+  animation:wc-shimmer 1.2s linear infinite}
+.pc-skel .sk-foot{display:flex;gap:14px}
+.pc-skel .sk-pill{width:64px;height:26px;border-radius:999px}
 
 /* ---------- Post card ---------- */
 .post-card{
@@ -74,6 +101,13 @@
 }
 .tk-tag{color:var(--emerald);font-weight:600}
 .tk-mention{color:var(--rubric);font-weight:600}
+
+/* Long captions — collapsed to ~7 lines behind "See more" (PostCard). The
+   clamp is a -webkit-box, which keeps pre-wrap line breaks intact. */
+.pc-body.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
+.pc-more{display:block;width:max-content;margin:-4px 16px 12px;padding:0;border:0;background:none;
+  color:var(--rubric);font-weight:600;font-size:13.5px;cursor:pointer}
+.pc-more:hover{text-decoration:underline}
 
 .pc-loc{
   display:inline-flex;align-items:center;gap:5px;
@@ -237,6 +271,10 @@
 .pca:hover{background:var(--line-soft);color:var(--ink)}
 @keyframes rubstamp{0%{transform:scale(.55) rotate(-14deg)}55%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
 .pca.on .ico{animation:rubstamp .4s cubic-bezier(.2,.9,.3,1.35)}
+/* the count itself ticks in (PostCard keys the span on the value) instead of
+   snapping — a small rise, sibling to the icon's stamp */
+@keyframes pcaPop{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+.pca .pca-n{display:inline-block;animation:pcaPop .22s cubic-bezier(.2,.7,.3,1.2)}
 .pca-end{margin-left:auto}
 .pca.on{color:var(--rubric)}
 .pca.on .ico{fill:var(--rubric);stroke:var(--rubric)}
@@ -315,3 +353,69 @@
 .ps-heart{color:#fff}
 .ps-heart .kh-ico{font-size:11px}
 .rv-burst .kh-ico{font-size:96px;color:#fff;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
+
+/* ── single-image post media: natural aspect, no crop ── */
+.post-media.count-1:has(.pm-natural){background:transparent;display:block}
+.post-media.count-1 .pm-cell.pm-natural{aspect-ratio:auto;width:100%;border-radius:12px;overflow:hidden;line-height:0}
+.pm-natural img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;cursor:zoom-in;background:var(--line)}
+.pm-natural::after{content:attr(data-label);position:absolute;left:10px;bottom:10px;font:12px/1 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:6px;pointer-events:none}
+
+/* ============ VoicePlate — the sound-post player (mobile VoiceTransport port) ============
+   Tokens are the phone's, verbatim, and deliberately scheme-invariant: the
+   plate carries its own dark navy ground in light AND dark themes. The two
+   blues are different on purpose — the coin is the brighter cerulean
+   (#49B6FF), the played bars are sky (#B9D6F2). */
+.vplate{
+  display:flex;align-items:center;gap:10px;padding:10px;
+  background:linear-gradient(135deg,#00172F 0%,#0E2440 100%);
+  border:1px solid rgba(185,214,242,.14);
+  border-radius:14px;overflow:hidden;
+}
+.vplate audio{display:none}
+.vplate-coin{
+  flex:none;width:42px;height:42px;border-radius:50%;
+  display:grid;place-items:center;
+  background:#49B6FF;color:#002147;border:none;cursor:pointer;
+  transition:transform .12s ease;
+}
+.vplate-coin:active{transform:scale(.92)}
+.vplate-coin:disabled{opacity:.55;cursor:default}
+.vplate-coin svg{width:19px;height:19px}
+.vplate-spin{
+  width:17px;height:17px;border-radius:50%;
+  border:2px solid rgba(0,33,71,.25);border-top-color:#002147;
+  animation:vplate-spin .8s linear infinite;
+}
+@keyframes vplate-spin{to{transform:rotate(360deg)}}
+.vplate-transport{flex:1;min-width:0}
+.vplate-wave{
+  position:relative;height:36px;display:block;cursor:pointer;
+  touch-action:none;border-radius:4px;
+}
+.vplate-wave:focus-visible{outline:2px solid #49B6FF;outline-offset:2px}
+.vplate-bars{
+  position:absolute;inset:0;display:flex;align-items:center;gap:2px;
+  pointer-events:none;
+}
+.vplate-bars i{flex:1;min-width:1px;border-radius:2px;background:rgba(185,214,242,.30)}
+.vplate-bars.played i{background:#B9D6F2}
+.vplate-playhead{
+  position:absolute;top:1px;bottom:1px;width:2px;border-radius:1px;
+  background:#B9D6F2;pointer-events:none;
+}
+.vplate-details{
+  display:flex;align-items:center;gap:6px;margin-top:5px;min-height:17px;
+}
+.vplate-clock{
+  font-size:12px;font-weight:600;color:#fff;
+  font-variant-numeric:tabular-nums;min-width:40px;
+}
+.vplate-mic{display:inline-flex;color:rgba(255,255,255,.72)}
+.vplate-mic svg{width:15px;height:15px}
+/* compact (chat-adjacent / narrow embeds) */
+.vplate.compact{gap:8px;padding:8px}
+.vplate.compact .vplate-coin{width:34px;height:34px}
+.vplate.compact .vplate-coin svg{width:15px;height:15px}
+.vplate.compact .vplate-wave{height:24px}
+.vplate.compact .vplate-details{margin-top:0}
+.vplate.compact .vplate-clock{min-width:34px}

@@ -135,7 +135,7 @@ export function ActivityPage() {
       <div className="col-main ntf-page">
         <div className="phead">
           <div>
-            <h1>Your <em>activity</em> <span className="phead-ar" lang="ar" dir="rtl">النشاط</span></h1>
+            <h1>Your <em>activity</em></h1>
             <p className="sub">Everything you’ve posted, liked, saved, shared, watched, asked, and searched.</p>
           </div>
           <div className="flex gap-8" style={{ flexWrap:'wrap' }}>
@@ -153,7 +153,7 @@ export function ActivityPage() {
         {loading ? <Loader label={isMentions ? 'Loading your mentions…' : 'Loading activity…'}/>
           : !items.length ? (isMentions
             ? <EmptyState icon="at" title="No mentions yet" sub="When someone @mentions you in a post, comment, research, or Q&A, it will appear here."/>
-            : <EmptyState icon="list" title="No activity yet" sub="Your actions across IKA will appear here."/>)
+            : <EmptyState icon="list" title="No activity yet" sub="Your actions across Hikmah Web will appear here."/>)
           : (
             <div className="card t-stagger" style={{ overflow:'hidden' }}>
               {grouped.map(({ a, head }) => {
