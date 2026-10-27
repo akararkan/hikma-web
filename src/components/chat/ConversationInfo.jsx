@@ -30,9 +30,6 @@ import { useChat } from '../../context/ChatContext.jsx'
 import { Popover } from './Popover.jsx'
 import { Switch } from './Switch.jsx'
 import { chatError } from './chatErrors.js'
-import {
-  useCallStats, useConversationCalls, clearCallsFor, describeCall, talkTime,
-} from './callLog.js'
 import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
 
 /* ---------- the permission matrix, client side ---------- */
@@ -356,23 +353,6 @@ export function ConversationInfo({
      that structural rather than something each handler has to remember. */
   const [editingField, setEditingField] = React.useState(null)
   const { openable, viewer } = useImageViewer()   // the hero photo opens full-screen
-
-  /* Call history for this thread. `useCallStats` re-reads on every write to
-     the log, so ending a call updates the panel behind the overlay. */
-  const callStats = useCallStats(convo?.id || null)
-  const allCallsHere = useConversationCalls(convo?.id || null)
-  // Newest first, and only the last handful: this is a summary, and the
-  // timeline already carries every call in its own place.
-  const recentCalls = React.useMemo(() => allCallsHere.slice(-6).reverse(), [allCallsHere])
-  const clearCalls = React.useCallback(async () => {
-    const ok = await uiConfirm({
-      title: 'Clear call history?',
-      message: 'This removes the call cards from this conversation on this device. Nobody else is affected.',
-      danger: true,
-      confirmLabel: 'Clear',
-    })
-    if (ok) clearCallsFor(convo?.id)
-  }, [convo])
 
   /* Every other chat panel closes on Escape (search, modals, the lightbox);
      this one is a full-screen sheet below 900px, so without it a keyboard or
@@ -762,61 +742,6 @@ export function ConversationInfo({
                 </div>
               </button>
             ))}
-          </div>
-        )}
-
-        {/* ----- call history -----
-            Counts and talk time for this thread, from the local log (see
-            callLog.js): the API has no call-history endpoint, so this is the
-            only record that exists — and the copy says "on this device"
-            rather than implying it is the account's full history. */}
-        {callStats.total > 0 && (
-          <div className="ci-section">
-            <div className="ci-label">
-              Calls <span className="ci-label-n">· {callStats.total}</span>
-            </div>
-            <div className="ci-callstats">
-              <div className="ci-stat">
-                <b>{callStats.total}</b>
-                <span>{callStats.total === 1 ? 'call' : 'calls'}</span>
-              </div>
-              <div className="ci-stat">
-                <b>{talkTime(callStats.talkMs)}</b>
-                <span>on the line</span>
-              </div>
-              <div className={'ci-stat' + (callStats.missed ? ' warn' : '')}>
-                <b>{callStats.missed}</b>
-                <span>missed</span>
-              </div>
-            </div>
-            <div className="ci-callsplit">
-              <Icon name="phoneout" className="xs"/>{callStats.outgoing} outgoing
-              <span className="ci-dot">·</span>
-              <Icon name="phonein" className="xs"/>{callStats.incoming} incoming
-            </div>
-            <div className="ci-calllist">
-              {recentCalls.map(e => {
-                const d = describeCall(e)
-                return (
-                  <div key={e.id} className={'ci-callrow tone-' + d.tone}>
-                    <Icon name={d.icon} className="sm"/>
-                    <span className="ci-callrow-t">{d.title}</span>
-                    <span className="ci-callrow-w">
-                      {new Date(e.endedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                      {d.detail && <> · {d.detail}</>}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-            <div className="ci-note">
-              <Icon name="info" className="xs"/>
-              <span>Call history is kept on this device only — the server does not store one.</span>
-            </div>
-            <button type="button" className="ci-row click" onClick={clearCalls}>
-              <Icon name="eyeoff"/>
-              <div className="ci-row-body"><div className="ci-row-title">Clear call history</div></div>
-            </button>
           </div>
         )}
 

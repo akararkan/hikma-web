@@ -4,7 +4,7 @@
    One request renders the whole thing (HOME_FEED guide §1):
 
      GET /api/v1/posts/feed/home
-       → { items, liveNow, nextCursor, ranked }
+       → { items, nextCursor, ranked }
 
    Four candidate sources land in `items`, already scored,
    safety-filtered and diversity-re-ranked server-side, each
@@ -23,10 +23,9 @@
       and loop. (The legacy bare-array `/feed` is the one place
       that derivation is still valid, which is why the server
       tail-pins its oldest row there. This page doesn't use it.)
-   3. CURSOR PAGES CARRY ONLY ITEMS. The live rail, the channel
+   3. CURSOR PAGES CARRY ONLY ITEMS. The channel
       digest and the explore slice are FIRST-PAGE injections, so a
-      later page having none of them is normal, and an empty
-      `liveNow` on a cursor page must never blank the rail.
+      later page having none of them is normal.
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -37,7 +36,6 @@ import { FeedResearchCard, FeedQuestionCard, FeedChannelCard } from '../componen
 import { StoryViewer } from '../components/StoryViewer.jsx'
 import { StoriesRail } from '../components/StoriesRail.jsx'
 import { PymkCarousel, PymkRail } from '../components/PeopleYouMayKnow.jsx'
-import { LiveRow } from '../components/LiveRow.jsx'
 import { EmptyState } from '../components/states.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useStoryTray, invalidateTray } from '../lib/storyTray.js'
@@ -240,7 +238,6 @@ export function FeedPage() {
   const [more, setMore] = React.useState(false)
   const [end, setEnd] = React.useState(false)
   const [cursor, setCursor] = React.useState(null)    // server's nextCursor — the ONLY cursor
-  const [liveNow, setLiveNow] = React.useState(null)  // null = first page hasn't landed yet
   const [fresh, setFresh] = React.useState(0)         // FEED_NEW_POST hints since the last load
   const [feedTab, setFeedTab] = React.useState('FOR_YOU')
   const [scholarExtra, setScholarExtra] = React.useState(null)   // research + scholar Q&A (null = not loaded yet)
@@ -297,7 +294,6 @@ export function FeedPage() {
     api.posts.home({ pageSize: 20, ranked: rankedParam })
       .then(res => {
         setPosts(res.items || [])
-        setLiveNow(res.liveNow || [])          // first page only — see rule 3 in the header
         setCursor(res.nextCursor || null)
         if (!res.nextCursor) setEnd(true)
       })
@@ -455,12 +451,6 @@ export function FeedPage() {
         <div className="folio rise">
           <span className="folio-d">{new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' })}</span>
         </div>
-
-        {/* Live rail — seeded by the same response that carried the items, so
-            the first paint costs no second request. It hides itself when
-            nobody is live, and refreshes off the messaging socket + the cheap
-            dedicated /feed/live-now. */}
-        {liveNow && <LiveRow source="feed" seed={liveNow} title="Live now" sub="Tap to watch"/>}
 
         <StoriesRail
           me={me}

@@ -26,7 +26,7 @@ import { api } from '../../api/index.js'
 import { Icon, Avatar, Verify, showToast } from '../ui.jsx'
 import { uiConfirm } from '../Dialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
-import { useCall } from '../../context/CallContext.jsx'
+
 import { Popover } from './Popover.jsx'
 import { activityIcon } from './activity.js'
 import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
@@ -78,7 +78,7 @@ export function ConversationHeader({
     presenceOf, watchPresence, setPinned, setMuted, setArchived, setDisappearing,
     deleteConvo, clearConvo, removeConvo, markUnread, watchUsers, enrichAuthor, chatSettings,
   } = useChat()
-  const { startCall, inCall } = useCall()
+
 
   const [open, setOpen] = React.useState(false)
   const [activeIdx, setActiveIdx] = React.useState(0)
@@ -314,7 +314,7 @@ export function ConversationHeader({
   if (!convo) return null
 
   const peer = convo.isGroup ? null : enrichAuthor(convo.peer, peerId)
-  const canCall = !convo.isChannel && convo.myStatus === 'ACTIVE'
+
   const title = convo.displayTitle || (convo.isGroup ? 'Group' : 'Conversation')
   const subtitle = convo.isGroup
     ? (typingLabel || `${convo.memberCount || 0} member${(convo.memberCount || 0) === 1 ? '' : 's'}`)
@@ -390,34 +390,6 @@ export function ConversationHeader({
       </button>
 
       <div className="ch-hd-actions">
-        {/* Calls ring every other ACTIVE member, so a broadcast channel is
-            excluded by construction — a "call" there would ring the whole
-            subscriber list. A restricted/left member gets no button either. */}
-        {canCall && (
-          <>
-            <button
-              type="button"
-              className="icon-btn ch-hd-act"
-              onClick={() => startCall(convo.id, 'VOICE')}
-              disabled={inCall}
-              aria-label={convo.isGroup ? 'Start a group voice call' : 'Voice call'}
-              title="Voice call"
-            >
-              <Icon name="phone"/>
-            </button>
-            <button
-              type="button"
-              className="icon-btn ch-hd-act"
-              onClick={() => startCall(convo.id, 'VIDEO')}
-              disabled={inCall}
-              aria-label={convo.isGroup ? 'Start a group video call' : 'Video call'}
-              title="Video call"
-            >
-              <Icon name="video"/>
-            </button>
-          </>
-        )}
-
         <button
           type="button"
           className="icon-btn ch-hd-act"

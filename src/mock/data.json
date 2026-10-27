@@ -4475,10 +4475,35 @@
     "v": 1,
     "fit": "cover",
     "items": [
-     { "k": "t", "text": "Read the margin notes", "x": 0.5, "y": 0.24, "r": -3, "s": 0.075, "f": 1, "c": 0, "a": 1, "m": 0, "bg": 1 },
-     { "k": "s", "text": "\u2728", "x": 0.79, "y": 0.36, "r": 0, "s": 0.16, "f": 0, "c": 0, "a": 1, "m": 7, "bg": 0 }
+     {
+      "k": "t",
+      "text": "Read the margin notes",
+      "x": 0.5,
+      "y": 0.24,
+      "r": -3,
+      "s": 0.075,
+      "f": 1,
+      "c": 0,
+      "a": 1,
+      "m": 0,
+      "bg": 1
+     },
+     {
+      "k": "s",
+      "text": "✨",
+      "x": 0.79,
+      "y": 0.36,
+      "r": 0,
+      "s": 0.16,
+      "f": 0,
+      "c": 0,
+      "a": 1,
+      "m": 7,
+      "bg": 0
+     }
     ]
-   },   "clip": 1,
+   },
+   "clip": 1,
    "cover": 1,
    "durationSeconds": 42,
    "minsAgo": 95,
@@ -16287,31 +16312,6 @@
    }
   },
   {
-   "id": "n-12",
-   "type": "CALL_MISSED",
-   "actorId": "u-karwan",
-   "lastActorId": null,
-   "aggregateCount": 1,
-   "resourceType": "Conversation",
-   "ref": 0,
-   "resourceId": null,
-   "link": null,
-   "isRead": true,
-   "minutesAgo": 372,
-   "title": {
-    "en": "Missed call",
-    "ar": "مكالمة فائتة",
-    "ku": "پەیوەندی لەدەستچوو",
-    "tr": "Cevapsız arama"
-   },
-   "body": {
-    "en": "You missed a call from Karwan.",
-    "ar": "فاتتك مكالمة من كاروان.",
-    "ku": "پەیوەندییەکی کاروانت لەدەست چوو.",
-    "tr": "Karwan seni aradı ama ulaşamadı."
-   }
-  },
-  {
    "id": "n-13",
    "type": "MESSAGE_MENTION",
    "actorId": "u-dilan",
@@ -16409,31 +16409,6 @@
     "ar": "تفاعلت هناء وثلاثة آخرون مع قصتك.",
     "ku": "هەنا و ٣ کەسی تر کاردانەوەیان بۆ چیرۆکەکەت نواند.",
     "tr": "Hana ve 3 kişi hikâyene tepki verdi."
-   }
-  },
-  {
-   "id": "n-17",
-   "type": "STREAM_STARTED",
-   "actorId": "u-karwan",
-   "lastActorId": null,
-   "aggregateCount": 1,
-   "resourceType": "LiveStream",
-   "ref": 0,
-   "resourceId": null,
-   "link": null,
-   "isRead": false,
-   "minutesAgo": 1560,
-   "title": {
-    "en": "Karwan is live",
-    "ar": "كاروان يبثّ الآن",
-    "ku": "کاروان ڕاستەوخۆیە",
-    "tr": "Karwan canlı yayında"
-   },
-   "body": {
-    "en": "Karwan started a live session: reading an Ottoman-era ijaza aloud.",
-    "ar": "بدأ كاروان بثًّا مباشرًا: قراءة إجازة من العهد العثماني.",
-    "ku": "کاروان دانیشتنێکی ڕاستەوخۆی دەستپێکرد: خوێندنەوەی ئیجازەیەکی سەردەمی عوسمانی.",
-    "tr": "Karwan canlı yayına başladı: Osmanlı dönemine ait bir icâzetin okunması."
    }
   },
   {
@@ -17755,13 +17730,6 @@
     "SMS": false,
     "DESKTOP": true
    },
-   "CALL_MISSED": {
-    "PUSH": true,
-    "IN_APP": true,
-    "EMAIL": true,
-    "SMS": false,
-    "DESKTOP": true
-   },
    "MESSAGE_MENTION": {
     "PUSH": true,
     "IN_APP": true,
@@ -17784,13 +17752,6 @@
     "DESKTOP": true
    },
    "CHANNEL_JOIN_APPROVED": {
-    "PUSH": true,
-    "IN_APP": true,
-    "EMAIL": true,
-    "SMS": false,
-    "DESKTOP": true
-   },
-   "STREAM_STARTED": {
     "PUSH": true,
     "IN_APP": true,
     "EMAIL": true,
@@ -18309,349 +18270,5 @@
     "minutesAgo": 61000
    }
   ]
- },
- "live": {
-  "streams": [
-   {
-    "id": "s-usul-live",
-    "hostId": "u-amina",
-    "status": "LIVE",
-    "viewerCount": 214,
-    "startedAgoMin": 38,
-    "record": true,
-    "recordingStatus": "RECORDING",
-    "title": {
-     "en": "Reading a Shafiʿi usul folio, line by line",
-     "ar": "قراءة ورقة من أصول الفقه الشافعي سطرًا سطرًا",
-     "ku": "خوێندنەوەی لاپەڕەیەکی ئوسوولی شافیعی دێڕ بە دێڕ",
-     "tr": "Şafiî usûl varağını satır satır okumak"
-    },
-    "description": {
-     "en": "Open session — bring your own reading of the marginalia. We stop wherever someone objects.",
-     "ar": "جلسة مفتوحة — أحضر قراءتك للحواشي. نتوقف عند كل اعتراض.",
-     "ku": "دانیشتنێکی کراوە — خوێندنەوەی خۆتی حاشیەکان بهێنە. لە هەر ناڕەزاییەک دەوەستین.",
-     "tr": "Açık oturum — haşiyelere dair kendi okumanızı getirin. Her itirazda duruyoruz."
-    }
-   },
-   {
-    "id": "s-manuscript-lab",
-    "hostId": "u-hana",
-    "status": "LIVE",
-    "viewerCount": 87,
-    "startedAgoMin": 12,
-    "record": false,
-    "recordingStatus": "DISABLED",
-    "title": {
-     "en": "Paper, watermark, and what a folio can tell you",
-     "ar": "الورق والعلامة المائية وما يمكن أن تخبرك به الورقة",
-     "ku": "کاغەز، نیشانەی ئاوی، و ئەوەی لاپەڕەیەک پێت دەڵێت",
-     "tr": "Kâğıt, filigran ve bir varağın size söyledikleri"
-    },
-    "description": {
-     "en": "Working through a nineteenth-century Kurdish copy under raking light.",
-     "ar": "نعمل على نسخة كردية من القرن التاسع عشر تحت إضاءة مائلة.",
-     "ku": "کار لەسەر کۆپییەکی کوردی سەدەی نۆزدەیەم لەژێر ڕووناکی لار.",
-     "tr": "On dokuzuncu yüzyıl Kürtçe bir nüsha üzerinde eğik ışık altında çalışıyoruz."
-    }
-   },
-   {
-    "id": "s-kurdology-seminar",
-    "hostId": "u-karwan",
-    "status": "LIVE",
-    "viewerCount": 431,
-    "startedAgoMin": 71,
-    "record": true,
-    "recordingStatus": "RECORDING",
-    "title": {
-     "en": "Sorani segmentation: where the tokenizer keeps failing",
-     "ar": "تقطيع السوراني: أين يستمر المُحلِّل في الفشل",
-     "ku": "پارچەکردنی سۆرانی: لەکوێ تۆکنایزەرەکە بەردەوام سەرکەوتوو نییە",
-     "tr": "Sorani segmentasyonu: ayrıştırıcı nerede tökezliyor"
-    },
-    "description": {
-     "en": "Live error analysis on a 4k-sentence sample. Ask for a case and we run it.",
-     "ar": "تحليل مباشر للأخطاء على عينة من 4000 جملة. اطلب حالة ونجرّبها.",
-     "ku": "شیکردنەوەی هەڵە بە زیندوویی لەسەر نموونەی ٤٠٠٠ ڕستە. داوای کەیسێک بکە و تاقی دەکەینەوە.",
-     "tr": "Dört bin cümlelik örnek üzerinde canlı hata analizi. Bir örnek isteyin, çalıştıralım."
-    }
-   },
-   {
-    "id": "s-ethics-panel",
-    "hostId": "u-omar",
-    "status": "ENDED",
-    "viewerCount": 0,
-    "startedAgoMin": 2880,
-    "endedAgoMin": 2790,
-    "record": true,
-    "recordingStatus": "AVAILABLE",
-    "title": {
-     "en": "Consent in clinical fatwa: three hard cases",
-     "ar": "الرضا في الفتوى السريرية: ثلاث حالات صعبة",
-     "ku": "ڕەزامەندی لە فەتوای کلینیکیدا: سێ کەیسی قورس",
-     "tr": "Klinik fetvada rıza: üç zor vaka"
-    },
-    "description": {
-     "en": "Recorded panel. The recording is available to download from your streams.",
-     "ar": "حلقة نقاش مسجّلة. التسجيل متاح للتنزيل من بثوثك.",
-     "ku": "پانێلی تۆمارکراو. تۆمارەکە بەردەستە بۆ داگرتن لە ڕاژەکانتەوە.",
-     "tr": "Kayıtlı panel. Kayıt, yayınlarınızdan indirilebilir."
-    }
-   },
-   {
-    "id": "s-amina-old",
-    "hostId": "u-amina",
-    "status": "ENDED",
-    "viewerCount": 0,
-    "startedAgoMin": 10080,
-    "endedAgoMin": 9960,
-    "record": false,
-    "recordingStatus": "EMPTY",
-    "title": {
-     "en": "Office hours: questions about ijāza chains",
-     "ar": "ساعات مكتبية: أسئلة عن أسانيد الإجازة",
-     "ku": "کاتژمێری ئۆفیس: پرسیار دەربارەی زنجیرەی ئیجازە",
-     "tr": "Görüşme saati: icâzet zincirleri hakkında sorular"
-    },
-    "description": {
-     "en": "No recording was kept for this one.",
-     "ar": "لم يُحفَظ تسجيل لهذه الجلسة.",
-     "ku": "هیچ تۆمارێک بۆ ئەمە نەپارێزرا.",
-     "tr": "Bu oturum için kayıt tutulmadı."
-    }
-   }
-  ],
-  "stages": {
-   "s-usul-live": {
-    "maxGuests": 6,
-    "members": [
-     {
-      "userId": "u-amina",
-      "role": "HOST",
-      "status": "ACTIVE",
-      "muted": false,
-      "joinedAgoMin": 38
-     },
-     {
-      "userId": "u-yusuf",
-      "role": "GUEST",
-      "status": "ACTIVE",
-      "muted": false,
-      "joinedAgoMin": 21
-     },
-     {
-      "userId": "u-zeynep",
-      "role": "GUEST",
-      "status": "ACTIVE",
-      "muted": true,
-      "joinedAgoMin": 9
-     }
-    ],
-    "requests": [
-     {
-      "userId": "u-dilan",
-      "role": "GUEST",
-      "status": "REQUESTED",
-      "muted": false,
-      "joinedAgoMin": 3
-     },
-     {
-      "userId": "u-mehmet",
-      "role": "GUEST",
-      "status": "INVITED",
-      "muted": false,
-      "joinedAgoMin": 1
-     }
-    ]
-   },
-   "s-manuscript-lab": {
-    "maxGuests": 4,
-    "members": [
-     {
-      "userId": "u-hana",
-      "role": "HOST",
-      "status": "ACTIVE",
-      "muted": false,
-      "joinedAgoMin": 12
-     }
-    ],
-    "requests": []
-   },
-   "s-kurdology-seminar": {
-    "maxGuests": 6,
-    "members": [
-     {
-      "userId": "u-karwan",
-      "role": "HOST",
-      "status": "ACTIVE",
-      "muted": false,
-      "joinedAgoMin": 71
-     },
-     {
-      "userId": "u-mehmet",
-      "role": "GUEST",
-      "status": "ACTIVE",
-      "muted": false,
-      "joinedAgoMin": 44
-     }
-    ],
-    "requests": [
-     {
-      "userId": "u-hana",
-      "role": "GUEST",
-      "status": "REQUESTED",
-      "muted": false,
-      "joinedAgoMin": 6
-     }
-    ]
-   }
-  },
-  "gifts": [
-   {
-    "id": "g-lamp",
-    "iconKey": "lamp",
-    "coins": 5,
-    "name": {
-     "en": "Reading lamp",
-     "ar": "مصباح قراءة",
-     "ku": "چرای خوێندنەوە",
-     "tr": "Okuma lambası"
-    }
-   },
-   {
-    "id": "g-inkwell",
-    "iconKey": "inkwell",
-    "coins": 20,
-    "name": {
-     "en": "Inkwell",
-     "ar": "محبرة",
-     "ku": "دەوات",
-     "tr": "Hokka"
-    }
-   },
-   {
-    "id": "g-quill",
-    "iconKey": "quill",
-    "coins": 50,
-    "name": {
-     "en": "Reed pen",
-     "ar": "قلم قصب",
-     "ku": "قەڵەمی قامیش",
-     "tr": "Kamış kalem"
-    }
-   },
-   {
-    "id": "g-folio",
-    "iconKey": "folio",
-    "coins": 120,
-    "name": {
-     "en": "Gilded folio",
-     "ar": "ورقة مذهّبة",
-     "ku": "لاپەڕەی زێڕین",
-     "tr": "Müzehhep varak"
-    }
-   },
-   {
-    "id": "g-astrolabe",
-    "iconKey": "astrolabe",
-    "coins": 500,
-    "name": {
-     "en": "Astrolabe",
-     "ar": "إسطرلاب",
-     "ku": "ئەستێرەپێو",
-     "tr": "Usturlap"
-    }
-   }
-  ],
-  "supporters": {
-   "s-usul-live": [
-    {
-     "userId": "u-yusuf",
-     "coins": 640,
-     "giftCount": 9
-    },
-    {
-     "userId": "u-hana",
-     "coins": 175,
-     "giftCount": 6
-    },
-    {
-     "userId": "u-dilan",
-     "coins": 50,
-     "giftCount": 1
-    }
-   ],
-   "s-kurdology-seminar": [
-    {
-     "userId": "u-zeynep",
-     "coins": 520,
-     "giftCount": 5
-    },
-    {
-     "userId": "u-omar",
-     "coins": 120,
-     "giftCount": 1
-    }
-   ],
-   "s-manuscript-lab": []
-  },
-  "chat": {
-   "s-usul-live": [
-    {
-     "userId": "u-yusuf",
-     "agoMin": 6,
-     "text": {
-      "en": "Which recension is the base copy?",
-      "ar": "أي رواية هي النسخة الأساس؟",
-      "ku": "کام ڕیوایەت نوسخەی بنەڕەتییە؟",
-      "tr": "Esas nüsha hangi rivayet?"
-     }
-    },
-    {
-     "userId": "u-hana",
-     "agoMin": 4,
-     "text": {
-      "en": "The third hand looks later than the colophon date.",
-      "ar": "الخط الثالث يبدو متأخرًا عن تاريخ الفراغ.",
-      "ku": "دەستی سێیەم دواتر دیارە لە ڕێکەوتی کۆلۆفۆن.",
-      "tr": "Üçüncü el, ferağ kaydından sonraki gibi duruyor."
-     }
-    },
-    {
-     "userId": "u-dilan",
-     "agoMin": 2,
-     "text": {
-      "en": "Can you raise the light a little?",
-      "ar": "هل يمكنك رفع الإضاءة قليلًا؟",
-      "ku": "دەتوانیت ڕووناکییەکە کەمێک بەرز بکەیتەوە؟",
-      "tr": "Işığı biraz artırabilir misiniz?"
-     }
-    }
-   ],
-   "s-kurdology-seminar": [
-    {
-     "userId": "u-mehmet",
-     "agoMin": 9,
-     "text": {
-      "en": "Try it on the Behdini sample.",
-      "ar": "جرّبه على عيّنة البهدينية.",
-      "ku": "لەسەر نموونەی بەهدینی تاقی بکەرەوە.",
-      "tr": "Behdini örneğinde deneyin."
-     }
-    },
-    {
-     "userId": "u-zeynep",
-     "agoMin": 3,
-     "text": {
-      "en": "The clitic boundary is the whole problem.",
-      "ar": "حدّ اللاصقة هو المشكلة كلها.",
-      "ku": "سنووری کلیتیک هەموو کێشەکەیە.",
-      "tr": "Bütün mesele klitik sınırı."
-     }
-    }
-   ],
-   "s-manuscript-lab": []
-  },
-  "sampleVideo": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAARGbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAF3AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAA3B0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAF3AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAoAAAAFoAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAABdwAAAAAAABAAAAAALobWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAwAAABIABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAACk21pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAlNzdGJsAAAAu3N0c2QAAAAAAAAAAQAAAKthdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAoABaABIAAAASAAAAAAAAAABFUxhdmM2Mi4yOC4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAMWF2Y0MBQsAe/+EAGWdCwB7ZAKAv+XARAAADAAEAAAMAGA8WLkgBAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAAsdAAAAAAAAABhzdHRzAAAAAAAAAAEAAABIAAAEAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAABIAAAAAQAAATRzdHN6AAAAAAAAAAAAAABIAAAFSAAAAAsAAAAMAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAACwAAAAsAAAALAAAAFHN0Y28AAAAAAAAAAQAABHYAAABidWR0YQAAAFptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABtZGlyYXBwbAAAAAAAAAAAAAAAAC1pbHN0AAAAJal0b28AAAAdZGF0YQAAAAEAAAAATGF2ZjYyLjEyLjEwMgAAAAhmcmVlAAAIXm1kYXQAAAJyBgX//27cRem95tlIt5Ys2CDZI+7veDI2NCAtIGNvcmUgMTY1IHIzMjIyIGIzNTYwNWEgLSBILjI2NC9NUEVHLTQgQVZDIGNvZGVjIC0gQ29weWxlZnQgMjAwMy0yMDI1IC0gaHR0cDovL3d3dy52aWRlb2xhbi5vcmcveDI2NC5odG1sIC0gb3B0aW9uczogY2FiYWM9MCByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgxOjB4MTExIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0wIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIGNvbnN0cmFpbmVkX2ludHJhPTAgYmZyYW1lcz0wIHdlaWdodHA9MCBrZXlpbnQ9MjUwIGtleWludF9taW49MTIgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAALOZYiEDvEYoAAsUxwABDajgACFDJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXgAAAAdBmjgd4A5mAAAACEGaVAd4A5mAAAAAB0GaYDvAHMwAAAAHQZqAO8AczAAAAAdBmqA7wBzMAAAAB0GawDvAHMwAAAAHQZrgO8AczAAAAAdBmwA7wBzMAAAAB0GbIDvAHMwAAAAHQZtAO8AczAAAAAdBm2A7wBzMAAAAB0GbgDvAHMwAAAAHQZugO8AczAAAAAdBm8A7wBzMAAAAB0Gb4DvAHMwAAAAHQZoAO8AczAAAAAdBmiA7wBzMAAAAB0GaQDvAHMwAAAAHQZpgO8AczAAAAAdBmoA7wBzMAAAAB0GaoDvAHMwAAAAHQZrAO8AczAAAAAdBmuA7wBzMAAAAB0GbADvAHMwAAAAHQZsgO8AczAAAAAdBm0A7wBzMAAAAB0GbYDvAHMwAAAAHQZuAO8AczAAAAAdBm6A7wBzMAAAAB0GbwDvAHMwAAAAHQZvgO8AczAAAAAdBmgA7wBzMAAAAB0GaIDvAHMwAAAAHQZpAO8AczAAAAAdBmmA7wBzMAAAAB0GagDvAHMwAAAAHQZqgO8AczAAAAAdBmsA7wBzMAAAAB0Ga4DvAHMwAAAAHQZsAO8AczAAAAAdBmyA7wBzMAAAAB0GbQDvAHMwAAAAHQZtgO8AczAAAAAdBm4A7wBzMAAAAB0GboDvAHMwAAAAHQZvAO8AczAAAAAdBm+A7wBzMAAAAB0GaADvAHMwAAAAHQZogO8AczAAAAAdBmkA7wBzMAAAAB0GaYDvAHMwAAAAHQZqAO8AczAAAAAdBmqA7wBzMAAAAB0GawDvAHMwAAAAHQZrgO8AczAAAAAdBmwA7wBzMAAAAB0GbIDvAHMwAAAAHQZtAO8AczAAAAAdBm2A7wBzMAAAAB0GbgDvAHMwAAAAHQZugO8AczAAAAAdBm8A7wBzMAAAAB0Gb4DvAHMwAAAAHQZoAO8AczAAAAAdBmiA7wBzMAAAAB0GaQDvAHMwAAAAHQZpgO8AczAAAAAdBmoA7wBzMAAAAB0GaoDvAHMwAAAAHQZrAN8AczAAAAAdBmuAzwBzM",
-  "coinBalance": 1250
  }
 }

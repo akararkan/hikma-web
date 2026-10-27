@@ -14,7 +14,7 @@ import { VersionGate } from './VersionGate.jsx'
 import { MockBadge } from './MockBadge.jsx'
 import { ComposeModal } from './ComposeModal.jsx'
 import { SearchTypeahead } from './SearchTypeahead.jsx'
-import { CallOverlay } from './chat/CallOverlay.jsx'
+
 import { useAuth, isPlatformAdmin } from '../context/AuthContext.jsx'
 import { useChat } from '../context/ChatContext.jsx'
 import { initChime, playChime } from '../lib/chime.js'
@@ -33,7 +33,6 @@ const NAV = [
   { to:'/notifications', icon:'bell',      label:'Notifications' },
   { to:'/chat',          icon:'chat',      label:'Messages' },
   { to:'/channels',      icon:'megaphone', label:'Channels' },
-  { to:'/live',          icon:'broadcast', label:'Live' },
   { to:'/profile',       icon:'user',      label:'Profile' },
   { to:'/settings',      icon:'settings',  label:'Settings' },
 ]
@@ -63,9 +62,7 @@ async function deliverInApp(n) {
 
   const inAppOff = !bypass && type && prefs?.matrix?.[type]?.IN_APP === false
   const quiet = !bypass && !!prefs?.dnd && inQuietHours(prefs.dnd)
-  // Same voice mapping as the mobile app's channels: a followed account going
-  // live gets its own sound; everything else is the inbox bell.
-  if (!inAppOff && !quiet) playChime(/STREAM|LIVE/.test(type || '') ? 'live' : 'notification')
+  if (!inAppOff && !quiet) playChime('notification')
 
   if (await shouldDeliver(type)) {
     notify({
@@ -352,9 +349,6 @@ export function Layout() {
           onClose={closeCompose} onPublished={onPublished} onEdited={onEdited}/>
       )}
       <div className={'nav-scrim' + (navOpen ? ' open' : '')} aria-hidden={!navOpen} onClick={() => setNavOpen(false)}/>
-      {/* App-wide: a call has to be answerable from wherever you are, and its
-          <video> elements must survive route changes mid-negotiation. */}
-      <CallOverlay/>
       <ToastHost/>
       <DialogHost/>
       {/* 403 STEP_UP_REQUIRED interceptor (error guide §2.2): http.js parks

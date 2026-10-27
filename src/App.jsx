@@ -13,7 +13,7 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, RequireAuth, RequireRole, PLATFORM_ADMIN_ROLES } from './context/AuthContext.jsx'
 import { ChatProvider } from './context/ChatContext.jsx'
-import { CallProvider } from './context/CallContext.jsx'
+
 import { Layout } from './components/Layout.jsx'
 import { VersionGate } from './components/VersionGate.jsx'
 import { Loader } from './components/states.jsx'
@@ -42,7 +42,7 @@ const ChatJoinPage       = named(() => import('./pages/ChatJoinPage.jsx'), 'Chat
 const ChannelsPage       = named(() => import('./pages/ChannelsPage.jsx'), 'ChannelsPage')
 const ChannelPage        = named(() => import('./pages/ChannelPage.jsx'), 'ChannelPage')
 const ChannelLinkPage    = named(() => import('./pages/ChannelLinkPage.jsx'), 'ChannelLinkPage')
-const LivePage           = named(() => import('./pages/LivePage.jsx'), 'LivePage')
+
 const AdminSearchPage    = named(() => import('./pages/AdminSearchPage.jsx'), 'AdminSearchPage')
 const AdminModerationPage = named(() => import('./pages/AdminModerationPage.jsx'), 'AdminModerationPage')
 const QrResolvePage      = named(() => import('./pages/QrResolvePage.jsx'), 'QrResolvePage')
@@ -71,16 +71,11 @@ export default function App() {
 
             {/* protected app shell */}
             {/* ChatProvider wraps the shell (not just the chat route) so the ONE
-                /messaging/stream socket and the unread badge live app-wide.
-                CallProvider sits INSIDE it — it consumes that socket's firehose
-                via subscribe() — and above <Layout/> so an incoming call rings
-                on the feed, not only on /chat. */}
+                /messaging/stream socket and the unread badge live app-wide. */}
             <Route element={
               <RequireAuth>
                 <ChatProvider>
-                  <CallProvider>
-                    <Layout/>
-                  </CallProvider>
+                  <Layout/>
                 </ChatProvider>
               </RequireAuth>
             }>
@@ -116,8 +111,7 @@ export default function App() {
                   the older /chat/join/:token, kept for existing links). */}
               <Route path="c/:handle" element={<ChannelLinkPage/>}/>
               <Route path="join/:token" element={<ChatJoinPage/>}/>
-              <Route path="live" element={<LivePage/>}/>
-              <Route path="live/:id" element={<LivePage/>}/>
+
               <Route path="notifications" element={<NotificationsPage/>}/>
               <Route path="activity" element={<ActivityPage/>}/>
               <Route path="saved" element={<SavedPage/>}/>

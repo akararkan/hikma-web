@@ -25,13 +25,13 @@ import './styles/warm/user.css'
 import './styles/warm/settings.css'
 import './styles/warm/social.css'
 import './styles/warm/chat.css'
-/* chat-extras carries the surfaces chat.css predates — calls, channels, live,
+/* chat-extras carries the surfaces chat.css predates — channels,
    starred/scheduled/privacy slide-overs. It must sit immediately AFTER
    chat.css (several rules re-skin its classes at equal specificity and win on
    source order) and still before responsive.css. */
 import './styles/warm/chat-extras.css'
-/* Handoff #3 redesign layer for Messages · Channels · Live. Must sit AFTER
-   chat.css + chat-extras.css (it refines their shared .cv-/.ch-/.cn-/.lv-
+/* Handoff #3 redesign layer for Messages · Channels. Must sit AFTER
+   chat.css + chat-extras.css (it refines their shared .cv-/.ch-/.cn-
    classes and wins on source order) and BEFORE responsive.css so the mobile
    one-pane collapse still has the final say. Style-only; no markup changes. */
 import './styles/warm/ika-messages-theme.css'
@@ -75,7 +75,7 @@ import { applyCachedPrefs } from './lib/prefs.js'
 import { preloadMocks } from './mock/flag-boot.js'
 
 /* Apply the last-known appearance/accessibility choices BEFORE the first
-   paint, so a reload doesn't flash default sizing and then jump. The live
+   paint, so a reload doesn't flash default sizing and then jump. The
    values are re-fetched from the server once the session is up (Layout). */
 applyCachedPrefs()
 preloadMocks()

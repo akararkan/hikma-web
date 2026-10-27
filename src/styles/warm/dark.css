@@ -46,8 +46,7 @@
        (.sv-*, .se-*, .story-editor), media lightbox (.lightbox, .lb-*,
        .ch-lightbox-*), the auth split pane (.auth-left and the .auth-*
        inside it), dark video chrome (.rd-vp-*, .vp-*, .media-video-
-       shell), calls + live + the broadcast stage (.cl-*, .lv-stage,
-       .stg-*), channel cover art (.cp-cover, .cm-art-cover,
+       shell), channel cover art (.cp-cover, .cm-art-cover,
        .cn-card-cover), code blocks (.prose pre), own-message bubbles.
        These already read correctly on a dark page and are left
        alone — EXCEPT where they were painted with an inverting token
@@ -137,13 +136,6 @@
    --t is the per-channel tint (bucket c) and is preserved; only its
    fallback changes.
    ========================================================= */
-:root[data-theme="dark"] .cl-frame,
-:root[data-theme="dark"] .cl-pill{background:var(--ox-blue-deep)}
-:root[data-theme="dark"] .cl-pill{
-  background:
-    radial-gradient(120% 150% at 80% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 60%),
-    var(--ox-blue-deep);
-}
 :root[data-theme="dark"] .cp-cover{
   background-color:var(--ox-blue-deep);
   background-image:
@@ -172,9 +164,6 @@
   background:
     linear-gradient(150deg, rgba(0,0,0,.30) 0%, rgba(255,255,255,.10) 100%),
     var(--t,var(--ox-blue));
-}
-:root[data-theme="dark"] .lv-card-thumb{
-  background:linear-gradient(135deg,var(--ox-blue),var(--ox-blue-deep));
 }
 :root[data-theme="dark"] .cm-voice{
   background:linear-gradient(165deg,var(--ox-blue-deep),var(--ox-blue));
@@ -207,85 +196,6 @@
    and --emerald-deep (#2e6094) are the two button-capable blues the
    dark contract keeps, and #f2f0f0 holds 8.1:1 on the first.
    ========================================================= */
-:root[data-theme="dark"] .icon-btn.tint,
-:root[data-theme="dark"] .cta-compose,
-:root[data-theme="dark"] .tab.on,
-:root[data-theme="dark"] .tab.on:hover,
-:root[data-theme="dark"] .qna-page .tab.on,
-/* NOT the profile tabs: `.tabs.has-indicator .tab` is transparent BY DESIGN —
-   the fill is a separate sliding `.tab-indicator` behind it. Plating the tab
-   here covered the indicator (and killed the slide). It is re-plated in §14. */
-:root[data-theme="dark"] .chip.on,
-:root[data-theme="dark"] .vseg.on,
-:root[data-theme="dark"] .seg.feed-seg button.on,
-:root[data-theme="dark"] .cm-tab.on,
-:root[data-theme="dark"] .avatar,
-:root[data-theme="dark"] .botnav a.mid .plus,
-:root[data-theme="dark"] .rv-mtabbar a.mid .plus,
-:root[data-theme="dark"] .set-item.on,
-:root[data-theme="dark"] .tx-ord,
-:root[data-theme="dark"] .prof-actions .btn-primary,
-:root[data-theme="dark"] .rte-fmt-pill.on,
-:root[data-theme="dark"] .rte-tab.on,
-:root[data-theme="dark"] .rte-img-btn.on,
-:root[data-theme="dark"] .rte-size-apply,
-:root[data-theme="dark"] .r-owner-bar button.primary,
-:root[data-theme="dark"] .rd-fmt-b.on,
-:root[data-theme="dark"] .rm-rail-ck,
-:root[data-theme="dark"] .rm-cta,
-/* switch ON tracks are NOT here — see §14: on dark the "on" track has to be
-   BRIGHTER than the off track, and --emerald is darker than --dk-edge. */
-:root[data-theme="dark"] .rm-step.done .rm-step-ic,
-:root[data-theme="dark"] .cm-step.done .cm-step-icon,
-:root[data-theme="dark"] .plate-reel .pr-play,
-:root[data-theme="dark"] .r-play,
-:root[data-theme="dark"] .rrow-play,
-:root[data-theme="dark"] .hr-play,
-:root[data-theme="dark"] .ps-heart,
-:root[data-theme="dark"] .pc-comments .cmt-box .icon-btn,
-:root[data-theme="dark"] .section-label i,
-:root[data-theme="dark"] .qd-page .section-label i,
-:root[data-theme="dark"] .att-ic,
-:root[data-theme="dark"] .sa-ic,
-:root[data-theme="dark"] .nav-item .badge,
-:root[data-theme="dark"] .nav-item.active .badge,
-:root[data-theme="dark"] .ntf-count,
-:root[data-theme="dark"] .ntf-tile,
-:root[data-theme="dark"] .icon-btn .count,
-:root[data-theme="dark"] .ch-list-tabs .tab .badge,
-:root[data-theme="dark"] .cv-kind,
-:root[data-theme="dark"] .cv-kind.channel,
-:root[data-theme="dark"] .cv-badge,
-:root[data-theme="dark"] .ch-jump-n,
-:root[data-theme="dark"] .ch-sched-n,
-:root[data-theme="dark"] .botnav-dot,
-:root[data-theme="dark"] .rq-btn.primary,
-:root[data-theme="dark"] .ch-send,
-:root[data-theme="dark"] .ch-voice-play,
-:root[data-theme="dark"] .ch-voice-rate.on,
-:root[data-theme="dark"] .cn-btn.primary,
-:root[data-theme="dark"] .cn-chip.on,
-:root[data-theme="dark"] .cn-chip.sm.on,
-:root[data-theme="dark"] .cn-mine-dot,
-:root[data-theme="dark"] .cn-card-flag.wait,
-:root[data-theme="dark"] .cm-tab-btn.on,
-:root[data-theme="dark"] .cm-art-cam,
-:root[data-theme="dark"] .cv-flw-cta,
-:root[data-theme="dark"] .lv-line-hosttag,
-:root[data-theme="dark"] .lv-ovl-go,
-:root[data-theme="dark"] .lv-sup-rank.r1,
-:root[data-theme="dark"] .cl-ctl.on,
-:root[data-theme="dark"] .ch-poll-opt.mine .ch-poll-mark,
-:root[data-theme="dark"] .rvc-send,
-:root[data-theme="dark"] .se-poll-fab.edit,
-:root[data-theme="dark"] .stx-seg-btn.on,
-:root[data-theme="dark"] .stx-tick:checked,
-:root[data-theme="dark"] .stx-day.on,
-:root[data-theme="dark"] .stx-prog i,
-:root[data-theme="dark"] .pymk-btn.is-primary{
-  background:var(--emerald);
-  border-color:var(--emerald);
-}
 /* Hover partners of the same family (they read --navy-deep, which
    inverts one step brighter than --navy and breaks the same way). */
 :root[data-theme="dark"] .icon-btn.tint:hover,
@@ -310,15 +220,6 @@
   border-color:var(--emerald-deep);
 }
 /* Two plates in the family are gradients rather than flat fills. */
-:root[data-theme="dark"] .cv-badge,
-:root[data-theme="dark"] .ch-jump-n,
-:root[data-theme="dark"] .icon-btn .count,
-:root[data-theme="dark"] .ch-sched-n,
-:root[data-theme="dark"] .botnav-dot,
-:root[data-theme="dark"] .ch-voice-rate.on,
-:root[data-theme="dark"] .cl-ctl.on{
-  background:linear-gradient(160deg,var(--emerald) 0%,var(--ox-blue) 130%);
-}
 /* Story-ring gradients read --brass-soft/--gold — both go light, which
    is right for a ring, but the unseen ring must still out-contrast the
    seen one against the night body. */
@@ -733,30 +634,17 @@
 :root[data-theme="dark"] .rvc-x:hover,
 :root[data-theme="dark"] .cm-attach-row button:hover{background:var(--card-2)}
 :root[data-theme="dark"] .rvc::before{background:var(--line)}
-/* The stage "casting" toggle inverts to a white chip on the (dark by
-   design) live stage — that is correct there and stays. */
 
 /* =========================================================
    11 · WHITE PLATES THAT ARE *MEANT* TO BE WHITE
    The mirror of §3, and the easiest failure to miss. A handful of
    controls on the dark-by-design surfaces are deliberately a WHITE
-   chip — the "off" call control, the reels segment, the live-stage
-   cast toggle, the play button on an own-message bubble. Their plate
+   chip — the reels segment, the play button on an own-message bubble. Their plate
    is correct on dark and must stay; it is their INK that reads
    var(--navy) / var(--ink), both of which invert to a light value,
    so the glyph disappears into its own chip. Pin the ink to the
    fixed Oxford Blue — the plate never moves, so the literal is safe.
    ========================================================= */
-:root[data-theme="dark"] .rv-segs .rv-tab.on,
-:root[data-theme="dark"] .cl-ctl.off,
-:root[data-theme="dark"] .cl-pill-ic.off,
-:root[data-theme="dark"] .stg-cast-btn[aria-pressed="true"]:not(.rec-on),
-:root[data-theme="dark"] .lv-stage .stg-cast-btn[aria-pressed="true"]:not(.rec-on),
-:root[data-theme="dark"] .ch-row.mine .ch-voice-play,
-:root[data-theme="dark"] .ch-row.mine .ch-voice-rate.on,
-:root[data-theme="dark"] .ch-row.mine .ch-poll-opt.mine .ch-poll-mark,
-:root[data-theme="dark"] .rd-page .rd-hero-follow:not(.on),
-:root[data-theme="dark"] .rd-hero-follow:not(.on){color:var(--ox-blue)}
 /* Those three sit INSIDE an own-message bubble, so §3 also matches
    them at equal specificity and re-plates them in --emerald — which
    would leave Oxford Blue ink on a mid-blue chip (1.9:1). Restore
@@ -768,10 +656,6 @@
 :root[data-theme="dark"] .ch-row.mine .ch-voice-play{background:rgba(255,255,255,.94);background-image:none}
 :root[data-theme="dark"] .ch-row.mine .ch-voice-rate.on{background:#f2f0f0;background-image:none;border-color:transparent}
 :root[data-theme="dark"] .ch-row.mine .ch-poll-opt.mine .ch-poll-mark{background:rgba(255,255,255,.92);background-image:none}
-:root[data-theme="dark"] .rv-segs .rv-tab.on .ico,
-:root[data-theme="dark"] .cl-ctl.off .ico,
-:root[data-theme="dark"] .cl-pill-ic.off .ico,
-:root[data-theme="dark"] .ch-row.mine .ch-voice-play .ico{color:var(--ox-blue);stroke:var(--ox-blue)}
 
 /* =========================================================
    12 · STATUS CHIPS & BANNERS still on a light wash
@@ -920,15 +804,6 @@
 /* --live (#c2483d) on --live-soft (a 14% tint of itself) was 4.6:1 on the
    light page and drops to 3.5:1 over a night surface. The indicator FILLS
    keep the brand red (bucket c); only these text/glyph uses are lifted. */
-:root[data-theme="dark"] .ch-netbar.off,
-:root[data-theme="dark"] .ch-schedrow-tag.bad,
-:root[data-theme="dark"] .lv-cast-warn.bad,
-:root[data-theme="dark"] .lv-queue-full,
-:root[data-theme="dark"] .lv-ingest-warn,
-:root[data-theme="dark"] .ci-stat.warn b,
-:root[data-theme="dark"] .ci-callrow.tone-warn .ico,
-:root[data-theme="dark"] .ch-callcard.tone-warn .ch-callcard-t,
-:root[data-theme="dark"] .ch-callcard.tone-warn .ch-callcard-ico{color:var(--danger)}
 
 /* --- 14.6 · The rich-text highlight palette -------------------------
    The BACKGROUNDS here are user content and are sacred (bucket c) — they

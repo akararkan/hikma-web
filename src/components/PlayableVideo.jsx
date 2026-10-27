@@ -33,9 +33,8 @@ function mergeRefs(a, b) {
 }
 
 /** An HLS source can't ride a bare `src=`: Safari plays it natively, every
- *  other engine needs hls.js over MediaSource — imported on demand, the same
- *  shape as LivePage's attachHls minus `lowLatencyMode` (this is VOD; let it
- *  buffer freely). Media errors recover in place, network errors get a few
+ *  other engine needs hls.js over MediaSource — imported on demand
+ *  (this is VOD; let it buffer freely). Media errors recover in place, network errors get a few
  *  retries, and the instance is destroyed on unmount / src change. A final
  *  fatal error re-dispatches as a plain element `error` event so the existing
  *  onError fallbacks (poster, hydrate-on-error) fire exactly as they would

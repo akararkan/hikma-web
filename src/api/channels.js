@@ -88,7 +88,6 @@ export const RIGHT_LABELS = {
   canApproveJoinRequests: ['Approve requests', 'Approve or reject join requests.'],
   canChangeInfo:          ['Change info', 'Title, photo, cover, settings, discussion group.'],
   canAddAdmins:           ['Add admins', 'Promote, edit and demote other admins.'],
-  canManageLive:          ['Manage live', 'Start and manage live streams and video chats.'],
 }
 
 /** AdminRights → a fully-populated flags object. `null` = full rights. */

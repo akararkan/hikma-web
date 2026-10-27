@@ -24,7 +24,7 @@ import { Icon, Avatar } from '../ui.jsx'
 import { MessageBubble } from './MessageBubble.jsx'
 import { usePostViews } from './usePostViews.js'
 import { typingSentence, dominantActivity, activityIcon } from './activity.js'
-import { describeCall } from './callLog.js'
+
 import { gtId } from '../../api/ids.js'
 
 /** Messages this far apart start a new visual run even from one sender. */
@@ -53,49 +53,6 @@ const dayKey = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : d.toDateString()
 }
 
-/* ---------------------------------------------------------
-   Call card — an ended call, in the timeline, at the minute it
-   happened.
-   ---------------------------------------------------------
-   The server writes no message for a call, so without this the
-   most significant thing two people did all day leaves no trace
-   in the conversation. The record is local (see callLog.js), so
-   the card is deliberately quieter than a message: it is chrome
-   that describes the thread, not something anyone said in it.
-   Clicking it calls back, which is the only action a call record
-   has ever needed.
-   --------------------------------------------------------- */
-function CallCard({ entry, onCallBack }) {
-  const d = describeCall(entry)
-  const at = new Date(entry.endedAt)
-  const time = Number.isNaN(at.getTime())
-    ? ''
-    : at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  return (
-    <div className={'ch-callcard tone-' + d.tone}>
-      <button
-        type="button"
-        className="ch-callcard-btn"
-        onClick={() => onCallBack?.(entry.video)}
-        title={entry.video ? 'Start a video call' : 'Start a voice call'}
-      >
-        <span className="ch-callcard-ico"><Icon name={d.icon}/></span>
-        <span className="ch-callcard-body">
-          <span className="ch-callcard-t">{d.title}</span>
-          <span className="ch-callcard-sub">
-            {time}
-            {d.detail && <><span className="ch-callcard-dot">·</span>{d.detail}</>}
-          </span>
-        </span>
-        <span className="ch-callcard-again">
-          <Icon name={entry.video ? 'video' : 'phone'} className="sm"/>
-          <span className="sr-only">Call back</span>
-        </span>
-      </button>
-    </div>
-  )
-}
-
 export function MessageList({
   conversationId,
   messages,
@@ -116,8 +73,6 @@ export function MessageList({
   receiptsOff,         // read receipts are off on one side — the ladder can't advance
   unreadFrom,          // first unread message id when the thread was opened
   typers,              // [{ userId, activity, name, avatar, initials, avc }]
-  callEvents,          // local call log for this conversation, OLDEST first
-  onCallBack,          // (video:boolean) => start a call — the card's only action
   flashId,
   onReply,
   onEdit,
@@ -332,25 +287,11 @@ export function MessageList({
     if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
   }, [typersKey])
 
-  /* ----- build the render plan (separators + run flags) in one pass -----
-     Call cards are interleaved by TIME, not by id: they have no message id to
-     sort against (they never touched the server's timeline). A card lands
-     immediately before the first message that is newer than it, and anything
-     still pending at the end is appended — which is the common case, since
-     the call you just finished is newer than every message loaded.
-
-     Calls older than the oldest LOADED message are dropped while `hasMore` is
-     true: they belong above the window, and pinning them to the top of a
-     partial page would put yesterday's call above this morning's messages. */
+  /* ----- build the render plan (separators + run flags) in one pass ----- */
   const rows = React.useMemo(() => {
     const out = []
     let lastDay = null
     let unreadPlaced = false
-
-    const calls = (callEvents || []).slice()
-    const firstMsgAt = messages.length ? Date.parse(messages[0].createdAt || 0) || 0 : 0
-    let callAt = 0
-    while (hasMore && callAt < calls.length && firstMsgAt && calls[callAt].endedAt < firstMsgAt) callAt++
 
     const emitDay = (ms) => {
       const dk = dayKey(new Date(ms).toISOString())
@@ -364,14 +305,6 @@ export function MessageList({
       const m = messages[i]
       const prev = messages[i - 1]
       const next = messages[i + 1]
-
-      // Any call that finished before this message belongs above it.
-      const mAt = Date.parse(m.createdAt || 0) || 0
-      while (callAt < calls.length && mAt && calls[callAt].endedAt <= mAt) {
-        const c = calls[callAt++]
-        emitDay(c.endedAt)
-        out.push({ kind: 'call', key: `c-${c.id}`, entry: c })
-      }
 
       const dk = dayKey(m.createdAt)
       if (dk && dk !== lastDay) {
@@ -408,14 +341,8 @@ export function MessageList({
       })
     }
 
-    // Calls newer than every loaded message — including the one that just ended.
-    while (callAt < calls.length) {
-      const c = calls[callAt++]
-      emitDay(c.endedAt)
-      out.push({ kind: 'call', key: `c-${c.id}`, entry: c })
-    }
     return out
-  }, [messages, unreadFrom, myId, callEvents, hasMore])
+  }, [messages, unreadFrom, myId, hasMore])
 
   const pinnedSet = React.useMemo(() => new Set(pinnedIds || []), [pinnedIds])
 
@@ -518,9 +445,6 @@ export function MessageList({
           }
           if (row.kind === 'unread') {
             return <div className="ch-day ch-unread-rule" key={row.key}><span>Unread messages</span></div>
-          }
-          if (row.kind === 'call') {
-            return <CallCard key={row.key} entry={row.entry} onCallBack={onCallBack}/>
           }
           const m = row.msg
           return (

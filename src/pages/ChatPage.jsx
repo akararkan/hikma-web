@@ -39,8 +39,6 @@ import { PostComposer } from '../components/chat/PostComposer.jsx'
 import { VideoPlayer } from '../components/chat/VideoPlayer.jsx'
 import { deleteIntentOf, leaveIntentOf, sendBlockReason, canSendIn } from '../components/chat/conversationActions.js'
 import { typingSentence, dominantActivity } from '../components/chat/activity.js'
-import { useConversationCalls } from '../components/chat/callLog.js'
-import { useCall } from '../context/CallContext.jsx'
 import { api } from '../api/index.js'
 import { maxId } from '../api/ids.js'
 import { chatError } from '../components/chat/chatErrors.js'
@@ -243,7 +241,6 @@ export function ChatPage() {
     removeConvo, deleteConvo, userOf, watchUsers, chatSettings, connected,
     inboxHasMore, archivedHasMore, inboxLoadingMore, loadMoreInbox, loadMoreArchived,
   } = useChat()
-  const { startCall, inCall } = useCall()
   const [query, setQuery] = React.useState('')
 
   const isRequests = location.pathname.endsWith('/requests')
@@ -789,16 +786,6 @@ export function ChatPage() {
     restored: { icon: 'check', text: 'Back online', cls: 'ok' },
   }[netState]
 
-  /* The call log for this thread, merged into the timeline by MessageList.
-     Local to this device — see callLog.js for why that is the only place the
-     history can live today. */
-  const callEvents = useConversationCalls(id || null)
-  const onCallBack = React.useCallback((video) => {
-    if (!convo?.id) return
-    if (inCall) { showToast('You are already in a call'); return }
-    startCall(convo.id, video ? 'VIDEO' : 'VOICE')
-  }, [convo, inCall, startCall])
-
   const threadOpen = !!id && !isRequests
 
   /* The bottom nav is fixed OUTSIDE <main>, so no selector rooted at this
@@ -1069,8 +1056,6 @@ export function ChatPage() {
               receiptsOff={receiptsOff}
               unreadFrom={unreadFrom}
               typers={typerViews}
-              callEvents={callEvents}
-              onCallBack={onCallBack}
               flashId={pendingJump}
               onReply={(m) => { setEditing(null); setReplyTo(m) }}
               onEdit={(m) => { setReplyTo(null); setEditing(m) }}
