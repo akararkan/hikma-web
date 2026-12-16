@@ -1,14 +1,14 @@
 /* =========================================================
    Unified search — GET /api/v1/search   (SEARCH: global-search.md)
    ---------------------------------------------------------
-   ONE Elasticsearch query over up to seven indices, returning a
-   single score-ordered merge across EIGHT entity types:
+   ONE Elasticsearch query over up to six indices, returning a
+   single score-ordered merge across SEVEN entity types:
 
-     POST · REEL · QUESTION · ANSWER · RESEARCH · USER · CHANNEL · SOUND
+     POST · REEL · QUESTION · ANSWER · RESEARCH · USER · SOUND
 
    This is the only cross-entity full-text entry point — the old
    per-entity /posts/search, /questions/search, /researches/search
-   are gone. The dedicated surfaces that remain (users, channels,
+   are gone. The dedicated surfaces that remain (users,
    sounds, chat) exist for extra semantics, not a different engine.
 
    Public: no token required. Because anyone can call it, the query
@@ -37,9 +37,9 @@
 import { http } from './http.js'
 import { searchHit } from './adapters.js'
 
-/** The eight entity types `types=` accepts. Unknown tokens are silently
+/** The seven entity types `types=` accepts. Unknown tokens are silently
  *  skipped server-side; if nothing valid is left it searches ALL types. */
-export const SEARCH_TYPES = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'CHANNEL', 'SOUND']
+export const SEARCH_TYPES = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'SOUND']
 
 /** Sentinel that opens cursor mode at the head of the result set. Any
  *  unparseable token does this; `head` is the documented example. */
@@ -59,7 +59,6 @@ export function hitHref(hit) {
     case 'ANSWER':   return hit.parentId ? `/qna/${hit.parentId}#answer-${hit.contentId}` : null
     case 'RESEARCH': return `/research/${hit.contentId}`
     case 'USER':     return `/u/${hit.contentId}`
-    case 'CHANNEL':  return `/channels/${hit.contentId}`
     case 'SOUND':    return `/explore?sound=${hit.contentId}`
     default:         return null
   }
@@ -105,7 +104,7 @@ export const search = {
    *
    * @param q       free text; blank short-circuits to an empty result
    * @param cursor  opaque token from the previous response's nextCursor
-   * @param types   subset of SEARCH_TYPES (omit = all eight)
+   * @param types   subset of SEARCH_TYPES (omit = all seven)
    * @param size    1..100, default 20
    * @param expand  false → bare {contentType, contentId, score} hits
    */

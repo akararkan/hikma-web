@@ -1,10 +1,9 @@
 /* =========================================================
-   Mock handlers — chat & channels (/api/v1/conversations,
-   /messages, /messaging, /message-requests, /channels)
+   Mock handlers — chat (/api/v1/conversations,
+   /messages, /messaging, /message-requests)
    ---------------------------------------------------------
    These return the JAVA DTO shapes, not view shapes: every
-   response still travels src/api/chat.js (`convoFrom`, `msgFrom`,
-   `channelFrom`, …) exactly as a real one does. Read the header of
+   response still travels src/api/chat.js (`convoFrom`, `msgFrom`, …) exactly as a real one does. Read the header of
    src/api/chat.js before changing anything here — in particular:
 
    · conversations / members / requests page as a Spring `Page`;
@@ -13,11 +12,9 @@
    · `messageId` is a Snowflake long. It does not survive a JS
      double, so every id in the fixture is an exact decimal STRING
      and stays one all the way out. Never Number() one.
-   · counters that are `null` OUTSIDE a channel (views / forwards /
-     comments) must stay null, not 0 — the renderers test `!= null`.
 
    Writes mutate the fixture in memory: sending, reacting, starring,
-   pinning, voting, subscribing, approving a join request all stick
+   pinning, voting all stick
    until the page is reloaded.
    ========================================================= */
 import { page, paging, mockError, agoIso, seeded, NO_CONTENT } from '../util.js'
@@ -50,7 +47,7 @@ function init(db) {
   const me = db.me?.id || db.currentUser?.id || db.viewer?.id || db.session?.user?.id || null
   if (me && me !== SEED_SELF) {
     SELF = me
-    for (const key of ['conversations', 'messages', 'channels', 'channelPosts', 'chatSettings']) {
+    for (const key of ['conversations', 'messages', 'chatSettings']) {
       if (db[key]) swapIds(db[key], SEED_SELF, me)
     }
     const ppl = db.chatSettings?._people
@@ -69,7 +66,6 @@ function init(db) {
 const nextId = (db) => String(355460000000090000n + BigInt(++db._chat.seq))
 
 const convo = (db, id) => (db.conversations || []).find(c => c.id === id) || null
-const channel = (db, id) => (db.channels || []).find(c => c.id === id) || null
 
 /** Drop a conversation row from the inbox, by id. */
 function dropConvo(db, id) {
@@ -77,59 +73,21 @@ function dropConvo(db, id) {
   if (i >= 0) db.conversations.splice(i, 1)
 }
 
-/* Leaving a channel and unsubscribing from it are ONE operation on the server
-   — `DELETE /channels/{id}/subscribe`, `POST /conversations/{id}/leave` and a
-   subscriber's `DELETE /conversations/{id}` all land here — so the mock keeps
-   one implementation too, or the three routes drift into three behaviours the
-   real backend does not have. The membership row is removed outright: no
-   `LEFT` status, no system message, and the chat does NOT come back on the
-   channel's next post. Idempotent. */
-function leaveChannel(db, ch) {
-  if (!ch) return NO_CONTENT
-  if (ch.myRole === 'OWNER') {
-    throw mockError(403, 'ACCESS_FORBIDDEN', 'The owner cannot leave their own channel — delete it or transfer it first.')
-  }
-  ch.subscribed = false
-  ch.pendingJoinRequest = false
-  ch.myRole = null
-  ch.subscriberCount = Math.max(0, (ch.subscriberCount || 1) - 1)
-  dropConvo(db, ch.id)
-  return NO_CONTENT
-}
-
-/* Owner-only, and for everyone: the channel leaves every inbox, discovery and
-   the by-handle index. The fixture has no other viewers, so "for everyone" is
-   simply "gone from the db" — what matters for the UI is that a subsequent
-   GET 404s, exactly as the real soft-delete makes it. */
-function deleteChannel(db, ch) {
-  if (!ch) throw mockError(404, 'CONVERSATION_NOT_FOUND', 'This channel no longer exists.')
-  if (ch.myRole !== 'OWNER') {
-    throw mockError(403, 'NOT_OWNER', 'Only the channel owner can delete it.')
-  }
-  const i = (db.channels || []).findIndex(c => c.id === ch.id)
-  if (i >= 0) db.channels.splice(i, 1)
-  dropConvo(db, ch.id)
-  return NO_CONTENT
-}
-
-/** The message log of a conversation. A CHANNEL's log is its posts. */
+/** The message log of a conversation. */
 function thread(db, id) {
   if (db.messages?.[id]) return db.messages[id]
-  if (db.channelPosts?.[id]) return db.channelPosts[id]
   db.messages = db.messages || {}
   db.messages[id] = []
   return db.messages[id]
 }
 
 /** Every message row in the fixture, paired with the conversation it lives in —
- *  channel posts included, since account-wide reads (starred, search) span
- *  every conversation the viewer can read, and a channel is one of those. */
+ *  account-wide reads (starred, search) span every conversation the viewer
+ *  can read. */
 function everyThread(db) {
   const out = []
-  for (const store of [db.messages, db.channelPosts]) {
-    for (const [convId, list] of Object.entries(store || {})) {
-      for (const m of list) out.push({ m, convId })
-    }
+  for (const [convId, list] of Object.entries(db.messages || {})) {
+    for (const m of list) out.push({ m, convId })
   }
   return out
 }
@@ -138,10 +96,6 @@ function everyThread(db) {
 function findMessage(db, messageId) {
   const id = String(messageId)
   for (const [convId, list] of Object.entries(db.messages || {})) {
-    const m = list.find(x => String(x.messageId) === id)
-    if (m) return { m, list, convId }
-  }
-  for (const [convId, list] of Object.entries(db.channelPosts || {})) {
     const m = list.find(x => String(x.messageId) === id)
     if (m) return { m, list, convId }
   }
@@ -169,16 +123,6 @@ function person(db, userId) {
     username: String(userId || '').replace(/^u-/, ''),
     fullName: String(userId || ''),
   }
-}
-
-/** "Sign messages" is composed SERVER-SIDE as `"@" + username` (MessageService)
- *  — never a human label, and never localised. Computing it here instead of
- *  storing it keeps it in step with whatever the users slice calls the poster. */
-function signatureOf(db, m, convId) {
-  const ch = channel(db, convId)
-  if (!ch?.settings?.signMessages) return null
-  if ((m.type || 'TEXT') === 'SYSTEM') return null
-  return '@' + person(db, m.senderId).username
 }
 
 /** MediaRefResponse. `_clip` swaps in a bundled, offline-playable data URI so a
@@ -287,15 +231,6 @@ function msgDto(db, m, convId) {
     systemEvent: m.systemEvent || null,
     createdAt: agoIso(m._ago ?? 0),
     starred: !!m.starred,
-    /* Hashtags are re-extracted on every write and every edit, in EVERY
-       conversation type — not only in channels (Hashtags.extract in
-       MessageService). Derived here so a fixture body and its tags can't drift. */
-    tags: m.tags || hashtagsOf(m.deleted ? '' : m.body),
-    authorSignature: signatureOf(db, m, cid),
-    /* null OUTSIDE a channel — "this counter does not exist here". */
-    views: m.views ?? null,
-    forwards: m.forwards ?? null,
-    comments: m.comments ?? null,
     poll: pollDto(m.poll),
     location: m.location || null,
     contact: m.contact || null,
@@ -356,32 +291,6 @@ function memberDto(db, m) {
     role: m.role || 'MEMBER',
     status: m.status || 'ACTIVE',
     joinedAt: agoIso(m._joinedAgo ?? 0),
-  }
-}
-
-/** ChannelResponse. */
-function channelDto(db, ch) {
-  const posts = db.channelPosts?.[ch.id] || []
-  return {
-    id: ch.id,
-    handle: ch.handle || '',
-    title: ch.title || '',
-    description: ch.description || '',
-    category: ch.category || '',
-    publicChannel: ch.publicChannel !== false,
-    verified: !!ch.verified,
-    subscriberCount: ch.subscriberCount ?? 0,
-    postCount: posts.length || ch.postCount || 0,
-    ownerId: ch.ownerId || null,
-    subscribed: !!ch.subscribed,
-    pendingJoinRequest: !!ch.pendingJoinRequest,
-    myRole: ch.myRole || null,
-    avatarUrl: ch.avatarUrl || null,
-    coverUrl: ch.coverUrl || null,
-    settings: ch.settings || null,
-    linkedGroupId: ch.linkedGroupId || null,
-    createdAt: agoIso(ch._createdAgo ?? 0),
-    shareUrl: ch.publicChannel === false ? null : (ch.shareUrl || null),
   }
 }
 
@@ -501,8 +410,7 @@ export const routes = [
     },
   },
 
-  /* Redeem an invite token. `PENDING_APPROVAL` is a SUCCESS arm and carries a
-     null conversation — ChatJoinPage renders "Request sent" for it. */
+  /* Redeem an invite token. */
   {
     m: 'POST', p: re('\\/conversations\\/join'),
     fn: (db, { body, lang }) => {
@@ -520,17 +428,9 @@ export const routes = [
         throw mockError(410, 'INVITE_EXHAUSTED', 'This invite link has reached its limit.')
       }
       if (row) row.useCount = (row.useCount ?? 0) + 1
-      /* PENDING_APPROVAL is a SUCCESS arm: the use is consumed and a join
-         request is filed, so `conversation` is null and the caller must branch
-         on `status`. */
-      if (row?.requiresApproval || (!row && /req|approve/i.test(token))) {
-        return { status: 'PENDING_APPROVAL', conversation: null }
-      }
       const c = convo(db, found?.holder?.id) || convo(db, 'c-grp-kurdology')
       if (!c) throw mockError(404, 'INVITE_NOT_FOUND', 'This invite link has expired.')
       c.archived = false
-      const ch = channel(db, c.id)
-      if (ch && !ch.subscribed) { ch.subscribed = true; ch.myRole = ch.myRole || 'MEMBER' }
       return { status: 'JOINED', conversation: convoDto(db, c, lang) }
     },
   },
@@ -575,7 +475,7 @@ export const routes = [
     m: 'GET', p: re('\\/conversations\\/([^/]+)\\/messages'),
     fn: (db, { params, query }) => {
       init(db)
-      if (!convo(db, params[0]) && !db.channelPosts?.[params[0]]) throw mockError(404, 'CONVERSATION_NOT_FOUND')
+      if (!convo(db, params[0])) throw mockError(404, 'CONVERSATION_NOT_FOUND')
       const res = messagePage(thread(db, params[0]), query)
       return { ...res, items: res.items.map(m => msgDto(db, m, params[0])) }
     },
@@ -599,18 +499,6 @@ export const routes = [
         .filter(m => searchable(m) && matches(m, query.q))
         .reverse()
         .slice(0, Math.min(100, Number(query.limit) || 30))
-        .map(m => msgDto(db, m, params[0]))
-    },
-  },
-  /* EXACT tag match — a lookup, not a search. */
-  {
-    m: 'GET', p: re('\\/conversations\\/([^/]+)\\/messages\\/by-tag'),
-    fn: (db, { params, query }) => {
-      init(db)
-      const tag = String(query.tag || '').replace(/^#/, '').toLowerCase()
-      return thread(db, params[0])
-        .filter(m => (m.tags || []).some(x => String(x).toLowerCase() === tag))
-        .reverse()
         .map(m => msgDto(db, m, params[0]))
     },
   },
@@ -671,12 +559,6 @@ export const routes = [
     fn: (db, { params, body }) => {
       init(db)
       const c = convo(db, params[0])
-      const ch = channel(db, params[0])
-      /* A channel is admins-only: the composer is locked for subscribers, and
-         the server answers the same way if one gets past it. */
-      if (ch && !(ch.myRole === 'OWNER' || ch.myRole === 'ADMIN')) {
-        throw mockError(403, 'SEND_NOT_ALLOWED', 'Only channel admins can post here.')
-      }
       if (c?.groupSettings?.sendMode === 'ADMINS_ONLY' && c.myRole === 'MEMBER') {
         throw mockError(403, 'SEND_NOT_ALLOWED', 'Only admins can post in this group.')
       }
@@ -706,10 +588,6 @@ export const routes = [
           : undefined,
         location: type === 'LOCATION' ? body?.location : undefined,
         contact: type === 'CONTACT' ? body?.contact : undefined,
-        /* The three counters only exist inside a channel — outside one they
-           stay ABSENT so msgDto can emit null (never 0). Tags and the author
-           signature are derived in msgDto, for every conversation type. */
-        ...(ch ? { views: 1, forwards: 0, comments: ch.linkedGroupId ? 0 : null } : {}),
       })
       return msgDto(db, appendMessage(db, params[0], row), params[0])
     },
@@ -777,12 +655,6 @@ export const routes = [
       init(db)
       const c = convo(db, params[0])
       if (!c) throw mockError(404, 'CONVERSATION_NOT_FOUND')
-      const ch = channel(db, params[0])
-      /* `hiddenSubscribers` is enforced, not decorative — the roster 403s for a
-         non-admin and ConversationInfo renders that as a quiet note. */
-      if (ch?.settings?.hiddenSubscribers && !(ch.myRole === 'OWNER' || ch.myRole === 'ADMIN')) {
-        throw mockError(403, 'SUBSCRIBERS_HIDDEN', 'This channel hides its subscriber list.')
-      }
       return page(membersOf(c).map(m => memberDto(db, m)), paging({ size: 30, ...query }))
     },
   },
@@ -831,15 +703,10 @@ export const routes = [
       return NO_CONTENT
     },
   },
-  /* Group-only until the backend taught it channels: on a CHANNEL id this
-     endpoint now delegates to unsubscribe (and refuses the owner), which is
-     why the chat surfaces can offer one "Leave" for both kinds. */
   {
     m: 'POST', p: re('\\/conversations\\/([^/]+)\\/leave'),
     fn: (db, { params }) => {
       init(db)
-      const ch = channel(db, params[0])
-      if (ch) return leaveChannel(db, ch)
       dropConvo(db, params[0])
       return NO_CONTENT
     },
@@ -860,44 +727,7 @@ export const routes = [
     },
   },
 
-  /* ---- invite links ---- */
-  {
-    m: 'POST', p: re('\\/conversations\\/([^/]+)\\/invite-links'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const c = inviteHolder(db, params[0])
-      if (!c) throw mockError(404, 'CONVERSATION_NOT_FOUND')
-      c._invites = c._invites || []
-      const row = {
-        id: `inv-${++db._chat.seq}`, createdBy: SELF, _createdAgo: 0,
-        _expiresInMinutes: body?.expiresInHours ? body.expiresInHours * 60 : null,
-        maxUses: body?.maxUses ?? null, useCount: 0, revoked: false,
-        requiresApproval: !!body?.requiresApproval,
-        permanent: !body?.expiresInHours && body?.maxUses == null,
-      }
-      c._invites.unshift(row)
-      /* The plaintext token comes back EXACTLY ONCE — only a hash is stored. */
-      const token = `ika-${row.id}${row.requiresApproval ? '-req' : ''}`
-      return { ...inviteDto(c.id, row), token, shareUrl: `https://ika.example/join/${token}` }
-    },
-  },
-  {
-    m: 'GET', p: re('\\/conversations\\/([^/]+)\\/invite-links'),
-    fn: (db, { params }) => {
-      init(db)
-      const c = inviteHolder(db, params[0])
-      return (c?._invites || []).map(r => inviteDto(c.id, r))
-    },
-  },
-  {
-    m: 'DELETE', p: re('\\/conversations\\/([^/]+)\\/invite-links\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      const row = (inviteHolder(db, params[0])?._invites || []).find(r => r.id === params[1])
-      if (row) row.revoked = true
-      return NO_CONTENT
-    },
-  },
+  /* ---- invite link ---- */
   {
     m: 'POST', p: re('\\/conversations\\/([^/]+)\\/invite-link'),
     fn: (db, { params, body }) => {
@@ -1025,17 +855,15 @@ export const routes = [
       return convoDto(db, c, lang)
     },
   },
-  /* One call, FOUR blast radii — the server picks from what you are:
-     group/channel owner deletes for everyone, a channel subscriber leaves for
-     good, and a DM/group member clears their own copy. The last case is the
-     only one that comes back on the next message; the fixture has no other
-     sender, so here they all end in the same disappearance. */
+  /* One call, several blast radii — the server picks from what you are:
+     a group owner deletes for everyone, and a DM/group member clears their own
+     copy. The last case is the only one that comes back on the next message;
+     the fixture has no other sender, so here they all end in the same
+     disappearance. */
   {
     m: 'DELETE', p: re('\\/conversations\\/([^/]+)'),
     fn: (db, { params }) => {
       init(db)
-      const ch = channel(db, params[0])
-      if (ch) return ch.myRole === 'OWNER' ? deleteChannel(db, ch) : leaveChannel(db, ch)
       dropConvo(db, params[0])
       return NO_CONTENT
     },
@@ -1089,7 +917,6 @@ export const routes = [
       if (fakeVerdict(body?.body) === 'BLOCK') throw blockedError()
       hit.m.body = body?.body || ''
       hit.m._editedAgo = 0
-      hit.m.tags = hashtagsOf(hit.m.body)      // hashtags follow the body on an edit
       return msgDto(db, hit.m, hit.convId)
     },
   },
@@ -1238,8 +1065,7 @@ export const routes = [
     m: 'GET', p: re('\\/messaging\\/starred'),
     fn: (db, { query }) => {
       init(db)
-      /* Across ALL conversations — a channel post is a message like any other,
-         so starring one has to show up here too. */
+      /* Across ALL conversations. */
       const rows = everyThread(db)
         .filter(({ m }) => m.starred && !m.deleted)
         .sort((a, b) => (a.m._ago ?? 0) - (b.m._ago ?? 0))     // most recent first
@@ -1348,387 +1174,19 @@ export const routes = [
       return NO_CONTENT
     },
   },
-
-  /* ===== channels ====================================================== */
-
-  {
-    m: 'GET', p: re('\\/channels\\/discover'),
-    fn: (db, { query }) => {
-      init(db)
-      const q = String(query.q || '').toLowerCase()
-      return (db.channels || [])
-        .filter(c => c.publicChannel !== false)
-        .filter(c => !query.category || c.category === query.category)
-        .filter(c => !q || `${c.title} ${c.description} ${c.handle}`.toLowerCase().includes(q))
-        .sort((a, b) => (b.subscriberCount || 0) - (a.subscriberCount || 0))
-        .map(c => channelDto(db, c))
-    },
-  },
-  {
-    m: 'GET', p: re('\\/channels\\/by-handle\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      const bare = String(params[0]).replace(/^@/, '').toLowerCase()
-      const ch = (db.channels || []).find(c => String(c.handle).toLowerCase() === bare)
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND', 'No channel at that address.')
-      return channelDto(db, ch)
-    },
-  },
-  {
-    m: 'POST', p: re('\\/channels'),
-    fn: (db, { body }) => {
-      init(db)
-      const id = `ch-new-${++db._chat.seq}`
-      const ch = {
-        id,
-        handle: String(body?.handle || id).replace(/^@/, ''),
-        title: body?.title || 'Channel',
-        description: body?.description || '',
-        category: body?.category || '',
-        publicChannel: body?.publicChannel !== false,
-        verified: false, subscriberCount: 1, postCount: 0, ownerId: SELF,
-        subscribed: true, pendingJoinRequest: false, myRole: 'OWNER',
-        linkedGroupId: null, _createdAgo: 0,
-        settings: body?.settings || { reactionsEnabled: true, signMessages: false, joinByRequest: false },
-        shareUrl: body?.publicChannel === false ? null : `https://ika.example/c/${body?.handle || id}`,
-        _admins: [{ userId: SELF, role: 'OWNER', _sinceAgo: 0, rights: null }],
-      }
-      db.channels.unshift(ch)
-      db.channelPosts[id] = []
-      db.conversations.unshift({
-        id, type: 'CHANNEL', title: ch.title, description: ch.description, ownerId: SELF,
-        memberCount: 1, myRole: 'OWNER', myStatus: 'ACTIVE', unreadCount: 0, hasUnread: false,
-        pinned: false, archived: false, disappearingSeconds: 0, _createdAgo: 0, _lastReadIdx: -1,
-      })
-      return channelDto(db, ch)
-    },
-  },
-  /* ---- identity: photo, cover, verified ----
-     The picked File becomes an object URL, so a photo chosen during the demo
-     really appears on the channel header instead of a broken plate. */
-  {
-    m: 'POST', p: re('\\/channels\\/([^/]+)\\/(photo|cover)'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      const file = typeof body?.get === 'function' ? body.get('file') : null
-      const url = file && typeof URL !== 'undefined' && URL.createObjectURL
-        ? URL.createObjectURL(file)
-        : `/uploads/channels/${ch.id}-${params[1]}.jpg`
-      ch[params[1] === 'photo' ? 'avatarUrl' : 'coverUrl'] = url
-      return channelDto(db, ch)
-    },
-  },
-  {
-    m: 'DELETE', p: re('\\/channels\\/([^/]+)\\/(photo|cover)'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (ch) ch[params[1] === 'photo' ? 'avatarUrl' : 'coverUrl'] = null
-      return NO_CONTENT
-    },
-  },
-  /* PLATFORM ROLE_ADMIN only — not the channel owner. */
-  {
-    m: 'PUT', p: re('\\/channels\\/([^/]+)\\/verified'),
-    fn: (db, { params, query }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      if (db.me?.role !== 'ADMIN' && db.me?.role !== 'ROLE_ADMIN') {
-        throw mockError(403, 'FORBIDDEN', 'Only platform administrators can verify a channel.')
-      }
-      ch.verified = String(query.verified) === 'true'
-      return channelDto(db, ch)
-    },
-  },
-
-  {
-    m: 'GET', p: re('\\/channels\\/([^/]+)\\/admins'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      return (ch._admins || []).map(a => {
-        const p = person(db, a.userId)
-        return {
-          userId: a.userId, username: p.username, fullName: p.fullName,
-          role: a.role || 'ADMIN',
-          /* A null rights OBJECT (owner, legacy admins) means FULL rights. */
-          rights: a.rights || null,
-          since: agoIso(a._sinceAgo ?? 0),
-        }
-      })
-    },
-  },
-  {
-    m: 'PUT', p: re('\\/channels\\/([^/]+)\\/admins\\/([^/]+)'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      ch._admins = ch._admins || []
-      let row = ch._admins.find(a => a.userId === params[1])
-      if (!row) { row = { userId: params[1], role: 'ADMIN', _sinceAgo: 0 }; ch._admins.push(row) }
-      /* On the request side every flag is nullable and NULL MEANS TRUE, so a
-         bare PUT grants full rights. */
-      row.rights = body && Object.keys(body).length ? { ...body } : null
-      const p = person(db, row.userId)
-      return {
-        userId: row.userId, username: p.username, fullName: p.fullName,
-        role: row.role, rights: row.rights, since: agoIso(row._sinceAgo ?? 0),
-      }
-    },
-  },
-  {
-    m: 'DELETE', p: re('\\/channels\\/([^/]+)\\/admins\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (ch?._admins) ch._admins = ch._admins.filter(a => a.userId !== params[1] || a.role === 'OWNER')
-      return NO_CONTENT
-    },
-  },
-  {
-    m: 'GET', p: re('\\/channels\\/([^/]+)\\/join-requests'),
-    fn: (db, { params, query }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      const status = query.status || 'PENDING'
-      const rows = (ch._joinRequests || [])
-        .filter(r => !status || r.status === status)
-        .map(r => joinRequestDto(db, ch, r))
-      return page(rows, paging({ size: 50, ...query }))
-    },
-  },
-  {
-    m: 'POST', p: re('\\/channels\\/([^/]+)\\/join-requests\\/([^/]+)\\/(approve|reject)'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      const row = (ch?._joinRequests || []).find(r => r.userId === params[1])
-      if (!row) throw mockError(404, 'JOIN_REQUEST_NOT_FOUND')
-      row.status = params[2] === 'approve' ? 'APPROVED' : 'REJECTED'
-      row._decidedAgo = 0
-      row.decidedBy = SELF
-      if (params[2] === 'approve') ch.subscriberCount = (ch.subscriberCount || 0) + 1
-      return joinRequestDto(db, ch, row)
-    },
-  },
-  /* Views are REPORTED, not counted: each (post, viewer) pair is deduped
-     server-side, so re-reporting is free. */
-  {
-    m: 'POST', p: re('\\/channels\\/([^/]+)\\/posts\\/views'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const seen = (db._chat.viewed[params[0]] = db._chat.viewed[params[0]] || {})
-      const counted = []
-      for (const id of body?.messageIds || []) {
-        if (seen[id]) continue
-        seen[id] = true
-        const hit = findMessage(db, id)
-        if (hit?.m?.views != null) hit.m.views += 1
-        counted.push(String(id))
-      }
-      return { counted }
-    },
-  },
-  {
-    m: 'GET', p: re('\\/channels\\/([^/]+)\\/posts\\/([^/]+)\\/comments'),
-    fn: (db, { params, query }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch?.linkedGroupId) return []
-      const list = thread(db, ch.linkedGroupId)
-        .filter(m => String(m._postId) === String(params[1]))
-        .reverse()
-      let from = 0
-      if (query.before) {
-        const i = list.findIndex(m => String(m.messageId) === String(query.before))
-        from = i >= 0 ? i + 1 : 0
-      }
-      return list.slice(from, from + Math.min(100, Number(query.limit) || 30))
-        .map(m => msgDto(db, m, ch.linkedGroupId))
-    },
-  },
-  /* The comment belongs to the discussion GROUP, not the channel — never merge
-     it into the channel timeline. */
-  {
-    m: 'POST', p: re('\\/channels\\/([^/]+)\\/posts\\/([^/]+)\\/comments'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch?.linkedGroupId) throw mockError(400, 'DISCUSSION_DISABLED', 'This channel has no discussion group.')
-      const post = findMessage(db, params[1])
-      if (post?.m?.comments != null) post.m.comments += 1
-      const row = newRow(db, ch.linkedGroupId, {
-        type: body?.type || 'TEXT', body: body?.body || '', media: body?.media || [],
-        replyToId: params[1], _postId: params[1],
-      })
-      return msgDto(db, appendMessage(db, ch.linkedGroupId, row), ch.linkedGroupId)
-    },
-  },
-  {
-    m: 'GET', p: re('\\/channels\\/([^/]+)\\/stats'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      const s = ch._stats || {}
-      const posts = db.channelPosts?.[ch.id] || []
-      const joinsByDay = {}
-      for (let d = 29; d >= 0; d--) {
-        const day = new Date(Date.now() - d * 86400_000).toISOString().slice(0, 10)
-        joinsByDay[day] = Math.round(seeded(`${ch.id}:${day}`) * 24)
-      }
-      return {
-        subscriberCount: ch.subscriberCount ?? 0,
-        onlineSubscribers: s.onlineSubscribers ?? 0,
-        joinedLast7Days: s.joinedLast7Days ?? 0,
-        joinedLast30Days: s.joinedLast30Days ?? 0,
-        leftLast30Days: s.leftLast30Days ?? 0,
-        mutedCount: s.mutedCount ?? 0,
-        notificationsEnabledCount: Math.max(0, (ch.subscriberCount ?? 0) - (s.mutedCount ?? 0)),
-        postCount: posts.length,
-        postsByType: s.postsByType || {},
-        totalViews: s.totalViews ?? 0,
-        totalForwards: s.totalForwards ?? 0,
-        joinsByDay,
-        joinsBySource: s.joinsBySource || {},
-        topPosts: posts.slice().sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 3).map(m => msgDto(db, m, ch.id)),
-      }
-    },
-  },
-  /* Three viewer states, not two: a joinByRequest channel FILES A REQUEST and
-     answers with a non-member. */
-  {
-    m: 'POST', p: re('\\/channels\\/([^/]+)\\/subscribe'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      if (ch.publicChannel === false) throw mockError(403, 'CHANNEL_PRIVATE', 'This channel is invite only.')
-      if (ch.settings?.joinByRequest && !ch.subscribed) {
-        ch.pendingJoinRequest = true
-        ch._joinRequests = ch._joinRequests || []
-        if (!ch._joinRequests.some(r => r.userId === SELF)) {
-          ch._joinRequests.unshift({ id: `jr-${++db._chat.seq}`, userId: SELF, status: 'PENDING', _requestedAgo: 0 })
-        }
-        return channelDto(db, ch)
-      }
-      if (!ch.subscribed) {
-        ch.subscribed = true
-        ch.myRole = ch.myRole || 'MEMBER'
-        ch.subscriberCount = (ch.subscriberCount || 0) + 1
-        if (!convo(db, ch.id)) {
-          db.conversations.unshift({
-            id: ch.id, type: 'CHANNEL', title: ch.title, description: ch.description,
-            ownerId: ch.ownerId, memberCount: ch.subscriberCount, myRole: 'MEMBER', myStatus: 'ACTIVE',
-            unreadCount: 0, hasUnread: false, pinned: false, archived: false,
-            disappearingSeconds: 0, _createdAgo: ch._createdAgo ?? 0, _lastReadIdx: -1,
-          })
-        }
-      }
-      return channelDto(db, ch)
-    },
-  },
-  /* Unsubscribe = leave; both spellings run the one implementation. */
-  {
-    m: 'DELETE', p: re('\\/channels\\/([^/]+)\\/subscribe'),
-    fn: (db, { params }) => {
-      init(db)
-      return leaveChannel(db, channel(db, params[0]))
-    },
-  },
-  {
-    m: 'PUT', p: re('\\/channels\\/([^/]+)\\/discussion-group\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (ch) ch.linkedGroupId = params[1]
-      return NO_CONTENT
-    },
-  },
-  {
-    m: 'DELETE', p: re('\\/channels\\/([^/]+)\\/discussion-group'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (ch) ch.linkedGroupId = null
-      return NO_CONTENT
-    },
-  },
-  {
-    m: 'GET', p: re('\\/channels\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND', 'That channel does not exist.')
-      return channelDto(db, ch)
-    },
-  },
-  /* Owner-only, for everyone. Declared AFTER the `…/subscribe`, `…/photo` and
-     `…/admins/{id}` DELETEs above: `re()` anchors both ends, so the bare-id
-     pattern cannot swallow them — but keeping the general form last matches
-     how the rest of this table is ordered and survives a looser regex. */
-  {
-    m: 'DELETE', p: re('\\/channels\\/([^/]+)'),
-    fn: (db, { params }) => {
-      init(db)
-      return deleteChannel(db, channel(db, params[0]))
-    },
-  },
-  /* `settings` is a WHOLE-OBJECT replacement — every knob omitted is reset. */
-  {
-    m: 'PATCH', p: re('\\/channels\\/([^/]+)'),
-    fn: (db, { params, body }) => {
-      init(db)
-      const ch = channel(db, params[0])
-      if (!ch) throw mockError(404, 'CHANNEL_NOT_FOUND')
-      for (const k of ['title', 'description', 'category', 'handle']) {
-        if (body?.[k] != null) ch[k] = body[k]
-      }
-      if (body?.publicChannel != null) ch.publicChannel = !!body.publicChannel
-      if (body?.settings) ch.settings = { ...body.settings }
-      const c = convo(db, ch.id)
-      if (c) { c.title = ch.title; c.description = ch.description }
-      return channelDto(db, ch)
-    },
-  },
 ]
 
 /* ---------------------------------------------------------
    Small builders used above (hoisted declarations)
    --------------------------------------------------------- */
 
-/** The server's own extractor: lower-cased #hashtags off the body. */
-function hashtagsOf(body) {
-  const out = []
-  for (const m of String(body || '').matchAll(/#([\p{L}\p{N}_]{2,32})/gu)) {
-    const tag = m[1].toLowerCase()
-    if (!out.includes(tag)) out.push(tag)
-  }
-  return out
-}
-
-/** Invite links hang off the CHANNEL record for a channel and off the
- *  conversation for a group — one endpoint, two holders. */
-function inviteHolder(db, id) {
-  return channel(db, id) || convo(db, id)
-}
-
 /** The link a plaintext token belongs to — `{ holder, row }`, or null when the
- *  token was not minted by this fixture. Mirrors `POST …/invite-links`, which
- *  is the only place the plaintext is ever produced. */
+ *  token was not minted by this fixture. Mirrors `POST …/invite-link`, which is
+ *  the only place the plaintext is ever produced. */
 function redeemable(db, token) {
-  for (const holder of [...(db.channels || []), ...(db.conversations || [])]) {
-    for (const row of holder._invites || []) {
-      if (token === `ika-${row.id}${row.requiresApproval ? '-req' : ''}`) return { holder, row }
-    }
-  }
-  return null
+  const m = /^ika-legacy-(.+)$/.exec(token)
+  const holder = m ? convo(db, m[1]) : null
+  return holder ? { holder, row: null } : null
 }
 
 function dropMine(rows) {
@@ -1771,36 +1229,5 @@ function draftDto(conversationId, d) {
     media: d.media || [],
     replyToId: d.replyToId ?? null,
     updatedAt: agoIso(d._updatedAgo ?? 0),
-  }
-}
-
-/** InviteLinkInfoResponse — never carries the plaintext token. */
-function inviteDto(conversationId, r) {
-  return {
-    id: r.id,
-    conversationId,
-    createdBy: r.createdBy || null,
-    createdAt: agoIso(r._createdAgo ?? 0),
-    expiresAt: r._expiresInMinutes ? agoIso(-r._expiresInMinutes) : null,
-    maxUses: r.maxUses ?? null,
-    useCount: r.useCount ?? 0,
-    revoked: !!r.revoked,
-    requiresApproval: !!r.requiresApproval,
-    permanent: !!r.permanent,
-  }
-}
-
-function joinRequestDto(db, ch, r) {
-  const p = person(db, r.userId)
-  return {
-    id: r.id,
-    conversationId: ch.id,
-    userId: r.userId,
-    username: p.username,
-    fullName: p.fullName,
-    status: r.status || 'PENDING',
-    requestedAt: agoIso(r._requestedAgo ?? 0),
-    decidedBy: r.decidedBy || null,
-    decidedAt: r._decidedAgo == null ? null : agoIso(r._decidedAgo),
   }
 }

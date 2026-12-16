@@ -101,7 +101,7 @@ function ContactSync({ onSynced }) {
         <span className="csync-ic"><Icon name="users"/></span>
         <div className="csync-hd">
           <h3>Find people you already know</h3>
-          <p>Match your address book against Hikmah Web. Contacts are hashed on your device — the server only ever receives one-way SHA-256 hashes, never names, emails or numbers.</p>
+          <p>Match your address book against Nibras. Contacts are hashed on your device — the server only ever receives one-way SHA-256 hashes, never names, emails or numbers.</p>
         </div>
         <button className="btn btn-secondary btn-sm" onClick={() => setOpen(o => !o)} aria-expanded={open}>
           {open ? 'Close' : 'Upload contacts'}
@@ -159,7 +159,7 @@ function ContactSync({ onSynced }) {
           {result && (
             <p className="csync-result">
               <Icon name="check" className="xs"/>
-              Uploaded {result.stored.toLocaleString()} hashed contacts — <b>{result.matched.toLocaleString()} already on Hikmah Web</b>.
+              Uploaded {result.stored.toLocaleString()} hashed contacts — <b>{result.matched.toLocaleString()} already on Nibras</b>.
               {result.skipped > 0 && <span className="muted"> ({result.skipped.toLocaleString()} entries skipped.)</span>}
               {' '}Suggestions are rebuilding.
             </p>

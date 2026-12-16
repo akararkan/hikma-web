@@ -119,7 +119,7 @@ export const SETTINGS_INDEX = [
   { tab: 'safety', anchor: 'strikes', card: 'Account standing', title: 'Strikes', keywords: ['warnings', 'violations', 'standing', 'penalty'] },
 
   /* ---- about ---- */
-  { tab: 'about', anchor: 'about', card: 'About Hikmah Web', title: 'App version', keywords: ['build', 'version', 'update'] },
+  { tab: 'about', anchor: 'about', card: 'About Nibras', title: 'App version', keywords: ['build', 'version', 'update'] },
   { tab: 'about', anchor: 'policies', card: 'Policies', title: 'Privacy Policy and Terms', keywords: ['terms of service', 'guidelines', 'legal', 'agreement'] },
 ]
 

@@ -1,7 +1,7 @@
 /* =========================================================
    Shared photo viewer — the one full-screen surface for the
    pictures that live OUTSIDE a post: profile photos, profile
-   covers, channel art, group medallions.
+   covers, group medallions.
 
    PostCard keeps its own gallery Lightbox (it pages through a
    post's images with the arrow keys); this one shows a single

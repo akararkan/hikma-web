@@ -170,10 +170,6 @@ export function Composer({
      caller too — ChatPage resolves that before it reaches here, so this
      component never has to know who is an admin. */
   slowModeSeconds = 0,
-  /* Channel admins can post without waking anyone. Only shown where the wire
-     supports it (a channel you may post to) — elsewhere `silent` is a field
-     the server ignores, and a control that does nothing is worse than none. */
-  allowSilent = false,
   placeholder = 'Write a message…',
 }) {
   const [files, setFiles] = React.useState([])
@@ -200,7 +196,6 @@ export function Composer({
      authority on the window, and its `retryAfterSeconds` is what a second tab
      (or a clock that drifted) is reconciled against. */
   const [cooldown, setCooldown] = React.useState(0)
-  const [silent, setSilent] = React.useState(false)
 
   const taRef = React.useRef(null)
   const dragDepthRef = React.useRef(0)   // dragenter/leave pair counter — see the root div
@@ -435,10 +430,7 @@ export function Composer({
     stopTyping()
     setSending(true)
     try {
-      await onSendText?.({ body, silent })
-      // Per-post, not a mode: the next message gets a notification unless the
-      // author asks for silence again.
-      setSilent(false)
+      await onSendText?.({ body })
       if (slowModeSeconds > 0) setCooldown(slowModeSeconds)
     } catch (e) {
       /* Over quota. The server's own `Retry-After` beats the local guess —
@@ -457,7 +449,7 @@ export function Composer({
       taRef.current?.focus()
     }
   }, [sending, text, files, editing, onCommitEdit, onDraftChange, onSendFiles, onSendText,
-      revokeTray, stopTyping, withActivity, slowModeSeconds, silent])
+      revokeTray, stopTyping, withActivity, slowModeSeconds])
 
   /* One interval for the whole countdown, torn down when it reaches zero —
      not a fresh timeout per tick, which would drift. */
@@ -663,7 +655,7 @@ export function Composer({
           exact wording was scored and refused, and resubmitting it can only be
           refused identically. `CONTENT_UNDER_REVIEW` — the one moderation
           state where retrying IS honest — is never returned for a message; it
-          exists only on the three metadata edits (channel, group, stream), so
+          exists only on the metadata edits (group), so
           <ModerationAlert/> will never render a retry from this call site.
 
           The copy is the server's, verbatim: no category, no score, no echo of
@@ -888,24 +880,6 @@ export function Composer({
               aria-label="Message"
             />
           </div>
-
-          {/* Silent posting — delivers normally, sends no push. Offered only
-              where it means something: a channel post reaches every
-              subscriber's lock screen, which is exactly the cost a correction
-              or a footnote should not pay. It is a per-post choice, so it
-              RESETS after each send rather than latching. */}
-          {!editing && allowSilent && (
-            <button
-              type="button"
-              className={'ch-cbtn' + (silent ? ' on' : '')}
-              onClick={() => setSilent(v => !v)}
-              aria-pressed={silent}
-              aria-label={silent ? 'Silent post — no notification' : 'Post silently'}
-              title={silent ? 'Silent — subscribers get no push' : 'Send without a notification'}
-            >
-              <Icon name={silent ? 'mute' : 'volume'}/>
-            </button>
-          )}
 
           {/* The types a textarea cannot express — poll, location, contact.
               Hidden while editing: an edit changes a message's BODY, and none

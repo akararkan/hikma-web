@@ -91,14 +91,9 @@ export const NOTIFICATION_GROUPS = [
     ['STORY_PUBLISHED', 'New stories'], ['STORY_REACTED', 'Reactions to your story'],
     ['STORY_REPLIED', 'Replies to your story'],
   ]},
-  { label: 'Messages & calls', rows: [
+  { label: 'Messages', rows: [
     ['NEW_MESSAGE', 'New messages'], ['MESSAGE_REQUEST', 'Message requests'],
     ['MESSAGE_MENTION', 'Mentions in chats'], ['ADDED_TO_GROUP', 'Added to a group'],
-    ['CALL_MISSED', 'Missed calls'],
-  ]},
-  { label: 'Channels & live', rows: [
-    ['CHANNEL_NEW_POST', 'Channel posts'], ['CHANNEL_JOIN_REQUEST', 'Channel join requests'],
-    ['CHANNEL_JOIN_APPROVED', 'Channel join approved'], ['STREAM_STARTED', 'Live streams'],
   ]},
   { label: 'System', rows: [
     ['SYSTEM_MESSAGE', 'System messages'], ['SYSTEM_ANNOUNCEMENT', 'Announcements'],
@@ -124,7 +119,7 @@ export const LOCKED_NOTIFICATION_TYPES = new Set(['ACCOUNT_WARNING'])   // BYPAS
 /* DND daysMask: bit 0 (1) = Monday … bit 6 (64) = Sunday. 0 = every day. */
 export const DND_DAYS = [['Mon', 1], ['Tue', 2], ['Wed', 4], ['Thu', 8], ['Fri', 16], ['Sat', 32], ['Sun', 64]]
 
-export const REPORT_TARGET_TYPES = ['USER', 'POST', 'COMMENT', 'RESEARCH', 'QUESTION', 'ANSWER', 'MESSAGE', 'CHANNEL', 'STORY']
+export const REPORT_TARGET_TYPES = ['USER', 'POST', 'COMMENT', 'RESEARCH', 'QUESTION', 'ANSWER', 'MESSAGE', 'STORY']
 export const REPORT_REASONS = [
   ['SPAM', 'Spam'], ['HARASSMENT', 'Harassment'], ['HATE_SPEECH', 'Hate speech'],
   ['MISINFORMATION', 'Misinformation'], ['NUDITY_SEXUAL', 'Nudity or sexual content'],
@@ -249,7 +244,7 @@ export const settings = {
 
   /* ---- notification matrix + DND + push tokens ---- */
   notifications: {
-    matrix() { return http.get('/api/v1/settings/notifications') },                // {TYPE:{PUSH:bool,…}} — all 42 rows
+    matrix() { return http.get('/api/v1/settings/notifications') },                // {TYPE:{PUSH:bool,…}} — every row
     setPref(eventType, channel, enabled) {
       return http.put(`/api/v1/settings/notifications/${eventType}/${channel}`, { enabled })   // 204
         .finally(dropPrefsCache)

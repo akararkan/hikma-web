@@ -1,11 +1,11 @@
 /* =========================================================
-   qrToken — reading a Hikmah Web profile code back out of whatever
+   qrToken — reading a Nibras profile code back out of whatever
    the user pasted, and building the payload we actually paint.
    ---------------------------------------------------------
    The backend mints ONE thing, an opaque rotatable token
    (QrDtos.QrTokenResponse.opaqueToken, 32 URL-safe base64
    chars), and offers a convenience `uri` of `irc://u/<token>`.
-   That scheme is unopenable here: Hikmah Web is a web app, no
+   That scheme is unopenable here: Nibras is a web app, no
    protocol handler is registered, and a phone camera scanning
    an irc:// code just shows an inert string. So the SCANNED
    payload is an https link to this app's own /qr/:opaque

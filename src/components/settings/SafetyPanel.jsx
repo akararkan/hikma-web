@@ -31,7 +31,7 @@ const APPEALABLE_STATES = new Set(['ACTIONED', 'DISMISSED'])
    standalone route, so they stay a plain word rather than a dead one. */
 const TARGET_ROUTE = {
   POST: '/posts/', RESEARCH: '/research/', QUESTION: '/qna/',
-  USER: '/u/', CHANNEL: '/channels/',
+  USER: '/u/',
 }
 
 /* 'HATE_SPEECH' → 'Hate speech' for values outside the label maps. */

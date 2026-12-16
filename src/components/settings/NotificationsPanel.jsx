@@ -48,7 +48,7 @@ import {
 /* Honest per-column caveats. Shown as a header tooltip and repeated as
    footnotes under the table for anyone who never hovers a header. */
 const CHANNEL_NOTE = {
-  DESKTOP: 'Shown by this browser while Hikmah Web is open in a tab',
+  DESKTOP: 'Shown by this browser while Nibras is open in a tab',
   IN_APP: 'Everything reaches your inbox today — saved for when this can be split',
   PUSH: 'Saved on your account; no push service is sending on this deployment yet',
   EMAIL: 'Email delivery is currently governed by your email preferences',
@@ -178,7 +178,7 @@ export function NotificationsMatrixPanel() {
 
   const askDesktop = async () => setPerm(await ensurePermission())
   const testDesktop = () => {
-    if (!notify({ title: 'Hikmah Web', body: 'Desktop notifications are working.', tag: 'ika-test' })) {
+    if (!notify({ title: 'Nibras', body: 'Desktop notifications are working.', tag: 'ika-test' })) {
       showToast('Your browser refused to show it', 'err')
     }
   }
@@ -291,7 +291,7 @@ export function NotificationsMatrixPanel() {
 
           <SubHead>Desktop alerts</SubHead>
           <p className="stx-sub">
-            Raised by this browser while Hikmah Web is open, for the types ticked in the Desktop column.
+            Raised by this browser while Nibras is open, for the types ticked in the Desktop column.
             They stay quiet while you are looking at the app, and during quiet hours.
           </p>
           <ControlRow
@@ -693,7 +693,7 @@ export function PushTokensPanel() {
           <Icon name="info"/>
           <span>
             Push delivery is not configured for this build, so no device can register here yet.
-            Desktop alerts above still work while Hikmah Web is open, and the in-app inbox is unaffected.
+            Desktop alerts above still work while Nibras is open, and the in-app inbox is unaffected.
           </span>
         </div>
       ) : (

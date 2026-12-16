@@ -34,7 +34,7 @@
 import { http } from './http.js'
 
 /* ---------- redaction ----------------------------------------------------
-   Chat and live-chat bodies are withheld from staff BY POLICY: the case still
+   Chat bodies are withheld from staff BY POLICY: the case still
    carries its scores, labels, verdict and thresholds, so a moderator can decide
    without reading a private message. The server substitutes this exact string
    (em dash is U+2014) into `CaseDetail.fields[].text` and into `QueueRow.preview`.
@@ -47,7 +47,7 @@ import { http } from './http.js'
 export const MODERATION_REDACTED = '[private message — body withheld from staff by policy]'
 
 /** Entity types whose text never reaches staff (EnumSet in the controller). */
-export const REDACTED_ENTITY_TYPES = ['CHAT_MESSAGE', 'LIVE_CHAT']
+export const REDACTED_ENTITY_TYPES = ['CHAT_MESSAGE']
 
 /** True when this text is the policy placeholder rather than real content. */
 export function isRedactedText(text) {
@@ -67,12 +67,12 @@ export const MODERATION_STATUSES = ['IN_REVIEW', 'PENDING', 'APPROVED', 'REJECTE
 /** ModerationVerdict — per-FIELD outcome, not per-case status. */
 export const MODERATION_VERDICTS = ['APPROVE', 'REVIEW', 'REJECT']
 
-/** ModeratedEntityType, in enum order. Same 14 keys as ENTITY_LABEL in
+/** ModeratedEntityType, in enum order. Same keys as ENTITY_LABEL in
  *  src/lib/moderation.js — import the nouns from there, not from here. */
 export const MODERATED_ENTITY_TYPES = [
   'POST', 'POST_COMMENT', 'STORY', 'STORY_POLL', 'RESEARCH', 'RESEARCH_COMMENT',
-  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CHANNEL', 'STREAM_META',
-  'LIVE_CHAT', 'CONTENT_ANNOTATION', 'MEDIA_IMAGE',
+  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CONVERSATION',
+  'CONTENT_ANNOTATION', 'MEDIA_IMAGE',
 ]
 
 /** True for the NSFW image gate's cases (docs/moderation/image-moderation.md).
@@ -283,7 +283,7 @@ const review = {
    *   console's "not found" branch has to live in the error handler.
    * - `fields[].scores` is `{}` (not absent) when the stored blob was empty or
    *   malformed; an empty score map means "we could not read it", not "all zero".
-   * - `fields[].text` is the redaction placeholder for CHAT_MESSAGE / LIVE_CHAT.
+   * - `fields[].text` is the redaction placeholder for CHAT_MESSAGE.
    * - `thresholds.entityType` comes back LOWERCASE while `summary.entityType` is
    *   UPPERCASE, in the same payload.
    */
@@ -303,7 +303,7 @@ const review = {
    * MODERATION_CASE_DECIDED error in the code path despite the constant
    * existing (drift: api.md lists it as a live 400; zero throw sites).
    *
-   * `teachModel` is a silent no-op for CHAT_MESSAGE / LIVE_CHAT.
+   * `teachModel` is a silent no-op for CHAT_MESSAGE.
    */
   decide(caseId, { action, reason, teachModel } = {}) {
     return http.post(`/api/v1/admin/moderation/review/${caseId}/decide`, {
@@ -377,7 +377,7 @@ const settings = {
    * - `overrides` is the raw DB rows: keys are dotted setting keys, values are
    *   ALWAYS strings (`"0.45"`, `"true"`) even when they mean numbers or flags.
    * - `effective.entityTypes` is keyed by the LOWERCASE type key, and the
-   *   top-level keys contain literal dots (`"livechat.buffer.ms"`) — they are
+   *   top-level keys contain literal dots — they are
    *   flat JSON keys, not a nested object.
    * - `warning` appears only when moderation is disabled or inference is down,
    *   and is server copy: render it verbatim.
@@ -679,7 +679,7 @@ const queue = {
    *   50 of one ordering".
    * - `targetType` filters the REPORTS feeder only. When it is absent, reports
    *   are additionally narrowed client-side by the server to POST/COMMENT/STORY,
-   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE / CHANNEL reports are
+   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE reports are
    *   INVISIBLE unless you ask for that type explicitly.
    * - An unrecognised `source` returns an empty array rather than a 400.
    * - `reportCount` is COUNT(*), not distinct reporters.

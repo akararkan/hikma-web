@@ -2,13 +2,12 @@
    Notification chime — real sounds, autoplay-safe, one pref.
    ---------------------------------------------------------
    The chime now plays the SAME sound set as the mobile app
-   (hikma-mobile/assets/sounds, re-encoded to mp3 under
+   (nibras-mobile/assets/sounds, re-encoded to mp3 under
    /public/sounds), so a notification sounds identical on web
    and on the phone:
 
      · 'message'      → /sounds/message.mp3       (chat traffic)
      · 'notification' → /sounds/notification.mp3  (the inbox)
-     · 'live'         → /sounds/live.mp3          (followed user went live)
 
    The old synthesized two-note bell is kept as a FALLBACK, not
    deleted: if an asset hasn't finished decoding when the first
@@ -27,11 +26,6 @@
    silently skipped — the browser would refuse anyway, and a
    console warning per event is just noise.
 
-   The call ringtone (looping /sounds/ringtone.mp3, same file
-   the phone rings with) is exposed via startRingtone/stopRingtone
-   for CallContext; it loops on the shared context and is cut off
-   at the source node, never faded, so answer feels instant.
-
    The preference is app-wide, persisted, and read through a
    subscribe/snapshot pair so a `useSyncExternalStore` toggle
    re-renders every consumer the moment it flips.
@@ -42,8 +36,6 @@ const KEY = 'ika.notifsound'
 const FILES = {
   message: '/sounds/message.mp3',
   notification: '/sounds/notification.mp3',
-  live: '/sounds/live.mp3',
-  ringtone: '/sounds/ringtone.mp3',
 }
 
 let ctx = null
@@ -163,31 +155,8 @@ export function playChime(kind = 'notification') {
   const ac = ensureCtx()
   if (!ac || ac.state !== 'running') return
   lastPlay = now
-  const buf = buffers.get(kind === 'live' ? 'live' : kind === 'message' ? 'message' : 'notification')
+  const buf = buffers.get(kind === 'message' ? 'message' : 'notification')
   if (buf) { playBuffer(ac, buf); return }
   loadBuffer(kind in FILES ? kind : 'notification')   // warm for next time…
   playSynth(ac, kind)                                  // …but this event still sounds
-}
-
-/* ---------- call ringtone ---------- */
-
-let ringSrc = null
-
-/** Loop the phone's ringtone. Returns true if audio actually started (so the
- *  caller can fall back to its synth warble when the asset/context isn't
- *  ready). The notification pref does NOT gate this — an incoming call has
- *  its own mute affordance in the overlay, and missing a call because inbox
- *  dings were off would be a trap. */
-export function startRingtone() {
-  const ac = ensureCtx()
-  if (!ac || ac.state !== 'running') { loadBuffer('ringtone'); return false }
-  const buf = buffers.get('ringtone')
-  if (!buf) { loadBuffer('ringtone'); return false }
-  stopRingtone()
-  ringSrc = playBuffer(ac, buf, { gain: 0.85, loop: true })
-  return true
-}
-
-export function stopRingtone() {
-  if (ringSrc) { try { ringSrc.stop() } catch { /* already stopped */ } ringSrc = null }
 }

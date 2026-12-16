@@ -1,0 +1,250 @@
+/* =========================================================
+   CHAT PAYLOADS — typed message payloads (poll / location /
+   contact / video note), the poll / location / contact
+   composer, and the slow-mode countdown note.
+   ---------------------------------------------------------
+   Loaded AFTER ika-messages-theme.css, so anything here that
+   touches a shared class wins. Still BEFORE responsive.css.
+
+   Prefixes
+     .pc-*   the poll/location/contact composer
+     .fm-*   form pieces shared by that composer and the group info editor
+     .ch-poll / .ch-loc / .ch-contact / .ch-vnote
+             typed payloads, inside a bubble
+   ========================================================= */
+
+/* =========================================================
+   9 · Typed payloads inside a bubble
+   ========================================================= */
+
+/* ---- poll ---- */
+.ch-poll{
+  display:grid;gap:9px;
+  margin:2px 0 6px;padding:11px 12px;
+  border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card-2);
+  min-width:min(280px,68vw);
+}
+.ch-row.mine .ch-poll{
+  border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1);
+}
+.ch-poll-head{ display:flex;align-items:center;gap:8px; }
+.ch-poll-kind{
+  flex:1;display:inline-flex;align-items:center;gap:5px;
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+}
+.ch-row.mine .ch-poll-kind{ color:rgba(255,255,255,.65); }
+.ch-poll-closed{
+  font-size:10.5px;color:var(--gold-deep);text-transform:uppercase;letter-spacing:.06em;
+}
+.ch-poll-q{ font-size:14px;font-weight:600;line-height:1.4; }
+
+.ch-poll-opts{ display:grid;gap:6px; }
+.ch-poll-opt{
+  position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:8px;
+  padding:9px 11px;border-radius:var(--r-sm);
+  border:1px solid var(--line);background:var(--card);
+  font:inherit;font-size:13px;color:inherit;text-align:start;cursor:pointer;
+}
+.ch-poll-opt:disabled{ cursor:default; }
+.ch-poll-opt:not(:disabled):hover{ border-color:var(--gold); }
+.ch-poll-opt.mine{ border-color:var(--navy); }
+.ch-poll-opt.right{ border-color:var(--good);background:var(--good-wash); }
+.ch-poll-opt.wrong{ border-color:var(--danger); }
+.ch-row.mine .ch-poll-opt{
+  border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;
+}
+.ch-poll-fill{
+  position:absolute;inset-inline-start:0;inset-block:0;
+  width:var(--pct,0%);background:var(--wash);
+  transition:width .3s cubic-bezier(.2,.8,.3,1);
+}
+.ch-row.mine .ch-poll-fill{ background:rgba(255,255,255,.16); }
+.ch-poll-opt.right .ch-poll-fill{ background:rgba(66,106,90,.16); }
+.ch-poll-mark{
+  position:relative;width:15px;flex:0 0 auto;
+  display:grid;place-items:center;color:var(--navy);
+}
+.ch-poll-opt.right .ch-poll-mark{ color:var(--good); }
+.ch-poll-opt.wrong .ch-poll-mark{ color:var(--danger); }
+.ch-row.mine .ch-poll-mark{ color:#fff; }
+.ch-poll-text{ position:relative;flex:1;min-width:0; }
+.ch-poll-pct{ position:relative;font-size:12px;font-weight:600;opacity:.75; }
+
+.ch-poll-why{
+  margin:0;padding:8px 10px;border-radius:var(--r-sm);
+  background:var(--gold-wash);border:1px solid var(--brass-soft);
+  font-size:12.5px;line-height:1.5;color:var(--ink-soft);
+}
+.ch-poll-foot{
+  display:flex;align-items:center;gap:12px;
+  font-size:11.5px;color:var(--muted);
+}
+.ch-row.mine .ch-poll-foot{ color:rgba(255,255,255,.6); }
+.ch-poll-act{
+  border:0;background:transparent;padding:0;cursor:pointer;
+  font:inherit;font-size:11.5px;color:var(--gold-deep);
+  text-decoration:underline;text-underline-offset:2px;
+}
+.ch-row.mine .ch-poll-act{ color:var(--brass-soft); }
+
+/* ---- location ---- */
+.ch-loc{
+  display:flex;align-items:center;gap:10px;
+  margin:2px 0 6px;padding:10px 12px;
+  border-radius:var(--r);border:1px solid var(--line);background:var(--card-2);
+  text-decoration:none;color:inherit;min-width:min(240px,64vw);
+}
+.ch-loc:hover{ border-color:var(--gold); }
+.ch-row.mine .ch-loc{ border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1); }
+.ch-loc-pin{
+  width:34px;height:34px;border-radius:50%;flex:0 0 auto;
+  display:grid;place-items:center;
+  background:var(--wash);color:var(--navy);
+}
+.ch-row.mine .ch-loc-pin{ background:rgba(255,255,255,.16);color:#fff; }
+.ch-loc-body{ flex:1;min-width:0;display:grid;gap:1px; }
+.ch-loc-name{ font-size:13.5px;font-weight:600; }
+.ch-loc-addr,.ch-loc-co{ font-size:11.5px;opacity:.7; }
+.ch-loc-co{ font-family:var(--mono);font-size:10.5px; }
+.ch-loc-live{
+  font-size:10px;text-transform:uppercase;letter-spacing:.06em;
+  color:#fff;background:var(--danger);border-radius:999px;padding:2px 7px;
+}
+.ch-loc-out{ opacity:.5;flex:0 0 auto; }
+
+/* ---- contact ---- */
+.ch-contact{
+  display:flex;align-items:center;gap:10px;
+  margin:2px 0 6px;padding:10px 12px;
+  border-radius:var(--r);border:1px solid var(--line);background:var(--card-2);
+  min-width:min(240px,64vw);
+}
+.ch-row.mine .ch-contact{ border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1); }
+.ch-contact-av{
+  width:34px;height:34px;border-radius:50%;flex:0 0 auto;
+  display:grid;place-items:center;background:var(--wash);color:var(--navy);
+}
+.ch-row.mine .ch-contact-av{ background:rgba(255,255,255,.16);color:#fff; }
+.ch-contact-body{ flex:1;min-width:0;display:grid;gap:1px; }
+.ch-contact-name{ font-size:13.5px;font-weight:600; }
+.ch-contact-tel{ font-size:12px;color:inherit;opacity:.75;text-decoration:none; }
+.ch-contact-tel:hover{ text-decoration:underline; }
+.ch-contact-act{
+  border:1px solid var(--line);background:var(--card);cursor:pointer;
+  border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;color:var(--ink-soft);
+}
+.ch-row.mine .ch-contact-act{
+  border-color:rgba(255,255,255,.3);background:transparent;color:#fff;
+}
+
+/* ---- video note (circular) ---- */
+.ch-vnote{
+  position:relative;border:0;padding:0;cursor:pointer;background:transparent;
+  width:180px;height:180px;border-radius:50%;overflow:hidden;
+  box-shadow:0 0 0 2px var(--card),var(--shadow-sm);
+  margin:2px 0 6px;display:block;
+}
+.ch-vnote video{ width:100%;height:100%;object-fit:cover;display:block; }
+.ch-vnote-play{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:rgba(0,23,47,.32);color:#fff;
+}
+
+
+/* =========================================================
+   11 · The poll / location / contact composer
+   ========================================================= */
+
+.pc-kinds{ display:grid;gap:8px;margin-bottom:14px; }
+.pc-kind{
+  display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;
+  padding:10px 12px;border-radius:var(--r);
+  border:1px solid var(--line);background:var(--card);
+  cursor:pointer;text-align:start;font:inherit;color:inherit;
+}
+.pc-kind:hover{ border-color:var(--gold); }
+.pc-kind.on{ border-color:var(--navy);background:var(--wash); }
+.pc-kind .ico{ grid-row:span 2;color:var(--navy); }
+.pc-kind-l{ font-size:13.5px;font-weight:600;color:var(--navy-deep); }
+.pc-kind-h{ font-size:11.5px;color:var(--muted); }
+
+.pc-opt{ display:flex;gap:6px;align-items:center;margin-bottom:6px; }
+.pc-opt .field{ flex:1;min-width:0; }
+.pc-correct{
+  flex:0 0 auto;width:26px;height:26px;border-radius:50%;cursor:pointer;
+  display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--card);color:transparent;
+}
+.pc-correct:hover{ border-color:var(--good);color:var(--line); }
+.pc-correct.on{ border-color:var(--good);background:var(--good);color:#fff; }
+
+.pc-two{ display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+
+/* =========================================================
+   12 · Composer — the slow-mode countdown
+   ========================================================= */
+
+.ch-slownote{ color:var(--gold-deep); }
+.ch-slownote b{ font-variant-numeric:tabular-nums; }
+
+/* =========================================================
+
+/* ---- responsive ---- */
+@media(max-width:720px){
+  .pc-two{ grid-template-columns:1fr; }
+  .ch-vnote{ width:150px;height:150px; }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .ch-poll-fill{ transition:none; }
+}
+
+/* ---- Poll payload · flat payload, sunken option rows, radio ticks ---- */
+.ch-poll{ background:transparent; border:0; padding:2px 0 4px; }
+.ch-row.mine .ch-poll{ background:transparent; border:0; }
+.ch-poll-q{ font-family:var(--serif); font-size:15.5px; line-height:1.45; }
+.ch-poll-opt{ background:var(--card-2); border-radius:10px; }
+.ch-poll-mark{
+  width:16px; height:16px; border-radius:50%;
+  border:1.5px solid var(--line); background:var(--card);
+}
+.ch-poll-opt.mine .ch-poll-mark{ background:var(--navy); border-color:var(--navy); color:#fff; }
+.ch-poll-opt.right .ch-poll-mark{ border-color:var(--good); }
+.ch-poll-opt.wrong .ch-poll-mark{ border-color:var(--danger); }
+.ch-poll-pct{ font-family:var(--mono); font-size:11.5px; font-variant-numeric:tabular-nums; }
+/* the same payload inside my navy bubble */
+.ch-row.mine .ch-poll-mark{ background:transparent; border-color:rgba(255,255,255,.45); }
+.ch-row.mine .ch-poll-opt.mine .ch-poll-mark{ background:rgba(255,255,255,.92); border-color:transparent; color:var(--navy); }
+
+/* =========================================================
+   Form pieces — the poll/location/contact composer modal and
+   the group info panel's inline name/description editor.
+   ========================================================= */
+.fm-modal{ max-width:680px; }
+.ch-modal-body.fm-modal-body{ padding:20px 18px; }
+.fm-form{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+.fm-field{ display:flex; flex-direction:column; gap:6px; }
+.fm-field > span{ font:600 13px/1 var(--sans); color:var(--ink-2); }
+.fm-field > span small{
+  margin-inline-start:6px; font-weight:500; font-size:11.5px; color:var(--muted);
+}
+.fm-field textarea.field{ resize:vertical; min-height:74px; line-height:1.5; }
+
+.fm-btn{
+  height:34px; padding:0 14px; border-radius:9px;
+  border:1px solid var(--line); background:var(--card);
+  font:600 13px/1 var(--sans); color:var(--ink-2); white-space:nowrap;
+  cursor:pointer;
+  transition:background .14s ease, border-color .14s ease, color .14s ease;
+}
+.fm-btn:hover{ border-color:var(--navy); color:var(--navy); background:var(--card-2); }
+.fm-btn:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+.fm-btn:disabled{ opacity:.55; cursor:progress; }
+
+@media (max-width:720px){
+  /* the shared shell becomes a full-bleed bottom sheet here (chat.css §9);
+     the desktop 680px cap loads later, so it must be released explicitly. */
+  .fm-modal{ max-width:none; }
+}

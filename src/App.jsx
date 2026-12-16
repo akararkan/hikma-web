@@ -1,5 +1,5 @@
 /* =========================================================
-   Hikmah Web — Islamic Knowledge Archive
+   Nibras — Islamic Knowledge Archive
    Router + providers. The Layout renders the shell; protected
    routes require auth. All data is live from the backend.
 
@@ -13,7 +13,7 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, RequireAuth, RequireRole, PLATFORM_ADMIN_ROLES } from './context/AuthContext.jsx'
 import { ChatProvider } from './context/ChatContext.jsx'
-import { CallProvider } from './context/CallContext.jsx'
+
 import { Layout } from './components/Layout.jsx'
 import { VersionGate } from './components/VersionGate.jsx'
 import { Loader } from './components/states.jsx'
@@ -39,10 +39,7 @@ const SettingsPage       = named(() => import('./pages/SettingsPage.jsx'), 'Sett
 const TagPage            = named(() => import('./pages/TagPage.jsx'), 'TagPage')
 const ChatPage           = named(() => import('./pages/ChatPage.jsx'), 'ChatPage')
 const ChatJoinPage       = named(() => import('./pages/ChatJoinPage.jsx'), 'ChatJoinPage')
-const ChannelsPage       = named(() => import('./pages/ChannelsPage.jsx'), 'ChannelsPage')
-const ChannelPage        = named(() => import('./pages/ChannelPage.jsx'), 'ChannelPage')
-const ChannelLinkPage    = named(() => import('./pages/ChannelLinkPage.jsx'), 'ChannelLinkPage')
-const LivePage           = named(() => import('./pages/LivePage.jsx'), 'LivePage')
+
 const AdminSearchPage    = named(() => import('./pages/AdminSearchPage.jsx'), 'AdminSearchPage')
 const AdminModerationPage = named(() => import('./pages/AdminModerationPage.jsx'), 'AdminModerationPage')
 const QrResolvePage      = named(() => import('./pages/QrResolvePage.jsx'), 'QrResolvePage')
@@ -71,16 +68,11 @@ export default function App() {
 
             {/* protected app shell */}
             {/* ChatProvider wraps the shell (not just the chat route) so the ONE
-                /messaging/stream socket and the unread badge live app-wide.
-                CallProvider sits INSIDE it — it consumes that socket's firehose
-                via subscribe() — and above <Layout/> so an incoming call rings
-                on the feed, not only on /chat. */}
+                /messaging/stream socket and the unread badge live app-wide. */}
             <Route element={
               <RequireAuth>
                 <ChatProvider>
-                  <CallProvider>
-                    <Layout/>
-                  </CallProvider>
+                  <Layout/>
                 </ChatProvider>
               </RequireAuth>
             }>
@@ -103,21 +95,11 @@ export default function App() {
                   mistaken for a conversation id. */}
               <Route path="chat/join/:token" element={<ChatJoinPage/>}/>
               <Route path="chat/:id" element={<ChatPage/>}/>
-              {/* A channel IS a conversation, so its POSTS live at
-                  /chat/<channelId>. /channels discovers; /channels/:id is the
-                  channel's profile — cover, badges and the admin console,
-                  i.e. everything that describes the channel rather than
-                  carrying its posts. */}
-              <Route path="channels" element={<ChannelsPage/>}/>
-              <Route path="channels/:id" element={<ChannelPage/>}/>
-              {/* The routes behind the server-minted share links:
-                  /c/{handle} on every public ChannelResponse.shareUrl, and
-                  /join/{token} on InviteLinkResponse.shareUrl (same page as
-                  the older /chat/join/:token, kept for existing links). */}
-              <Route path="c/:handle" element={<ChannelLinkPage/>}/>
+              {/* /join/{token} is the server-minted share URL for a group
+                  invite (same page as the older /chat/join/:token, kept for
+                  existing links). */}
               <Route path="join/:token" element={<ChatJoinPage/>}/>
-              <Route path="live" element={<LivePage/>}/>
-              <Route path="live/:id" element={<LivePage/>}/>
+
               <Route path="notifications" element={<NotificationsPage/>}/>
               <Route path="activity" element={<ActivityPage/>}/>
               <Route path="saved" element={<SavedPage/>}/>

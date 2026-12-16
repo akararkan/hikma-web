@@ -32,8 +32,7 @@ import { systemNoticeOf } from './systemEvents.js'
 import { VoiceNote } from './VoiceNote.jsx'
 import { durationOf } from './mediaPrefs.js'
 import { gteId } from '../../api/ids.js'
-import { PollCard, LocationCard, ContactCard, PostRail, CommentsBar, VideoNote } from './PostExtras.jsx'
-import { nfmt } from '../channels/channelArt.js'
+import { PollCard, LocationCard, ContactCard, VideoNote } from './PostExtras.jsx'
 import FileChip from '../FileChip.jsx'
 
 /* Reaction strip offered on hover — mirrors the platform's reaction set. */
@@ -262,15 +261,6 @@ export function MessageBubble({
   onOpenMedia,
   onOpenProfile,
   onPoll,
-  onTag,
-  onComments,
-  /* Channel policy, resolved by ChatPage from `ChannelSettings`. Both are
-     ABSENCES rather than disabled states: a control that can only ever answer
-     403 is worse than no control, and both of these are the channel's policy
-     rather than a role the reader could be granted. */
-  reactionsOff = false,
-  allowedReactions = null,   // non-empty → only these emoji are accepted
-  protectedContent = false,  // forwarding refused channel-wide
 }) {
   const { enrichAuthor, watchUsers, myId } = useChat()
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -319,16 +309,7 @@ export function MessageBubble({
     ? 'You'
     : quotedWho?.full || null
 
-  /* The quick strip, narrowed to what this channel actually accepts. An emoji
-     outside a non-empty `allowedReactions` is refused server-side, so offering
-     it would be offering a 403. If the whitelist and the house set don't
-     overlap at all, the channel's own list wins — it is the authoritative
-     answer to "what can I react with here". */
-  const quick = React.useMemo(() => {
-    if (!allowedReactions?.length) return QUICK
-    const kept = QUICK.filter(e => allowedReactions.includes(e))
-    return kept.length ? kept : allowedReactions.slice(0, 6)
-  }, [allowedReactions])
+  const quick = QUICK
 
   const closeAll = React.useCallback(() => { setMenuOpen(false); setReactOpen(false) }, [])
 
@@ -467,12 +448,7 @@ export function MessageBubble({
   const menuItems = []
   if (!msg.deleted && !msg.pending) {
     menuItems.push({ key: 'reply', label: 'Reply', icon: 'reply', run: () => onReply?.(msg) })
-    /* `protectedContent` asks clients to disable copy and save alongside the
-       forward the server actually enforces. Honoured here — the server cannot
-       stop a clipboard write, so the only place this promise can be kept is
-       the client, and quietly ignoring it would make the channel's setting a
-       lie to the admin who switched it on. */
-    if (hasText && !protectedContent) {
+    if (hasText) {
       menuItems.push({
         key: 'copy',
         label: 'Copy text',
@@ -483,34 +459,27 @@ export function MessageBubble({
         },
       })
     }
-    // `protectedContent` refuses every forward out of this channel (403), so
-    // the row is absent rather than present-and-failing.
-    if (!protectedContent) {
-      menuItems.push({ key: 'forward', label: 'Forward', icon: 'forward', run: () => onForward?.(msg) })
-    }
+    menuItems.push({ key: 'forward', label: 'Forward', icon: 'forward', run: () => onForward?.(msg) })
     /* VoiceNote surfaces no anchor, and since every audio row renders as the
        player (mediaFrom normalises AUDIO→VOICE) this menu is the only place a
-       received recording — a lecture, a nasheed — can be SAVED. Honoured
-       against protectedContent for the same reason Copy is. */
-    if (!protectedContent) {
-      const audio = (msg.media || []).filter(m => m.kind === 'VOICE' && m.url)
-      if (audio.length) {
-        menuItems.push({
-          key: 'saveaudio',
-          label: audio.length === 1 ? 'Save audio' : `Save audio (${audio.length})`,
-          icon: 'download',
-          run: () => {
-            for (const m of audio) {
-              const a = document.createElement('a')
-              a.href = m.url
-              a.download = m.fileName || 'audio'
-              document.body.appendChild(a)
-              a.click()
-              a.remove()
-            }
-          },
-        })
-      }
+       received recording — a lecture, a nasheed — can be SAVED. */
+    const audio = (msg.media || []).filter(m => m.kind === 'VOICE' && m.url)
+    if (audio.length) {
+      menuItems.push({
+        key: 'saveaudio',
+        label: audio.length === 1 ? 'Save audio' : `Save audio (${audio.length})`,
+        icon: 'download',
+        run: () => {
+          for (const m of audio) {
+            const a = document.createElement('a')
+            a.href = m.url
+            a.download = m.fileName || 'audio'
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+          }
+        },
+      })
     }
     // A star is PRIVATE — nobody else can see it, so it is offered on every
     // readable message, mine or not.
@@ -537,7 +506,7 @@ export function MessageBubble({
         /* `subject` is the dialog's excerpt plate: in a run of near-identical
            bubbles "this message" alone does not say WHICH one, and a report
            filed against the wrong message is worse than none. It is shown
-           locally, never sent — so protectedContent has nothing to withhold. */
+           locally, never sent. */
         run: () => openReport({
           targetType: 'MESSAGE', targetId: msg.id, targetLabel: 'this message',
           subject: hasText ? msg.body : '',
@@ -564,10 +533,6 @@ export function MessageBubble({
       className={
         'ch-row' +
         (mine ? ' mine' : '') +
-        /* A broadcast POST, not a chat message. Its reactions are a public
-           tally rather than a private aside between two people, so they are
-           given real weight — see `.ch-row.is-post .ch-react`. */
-        (msg.isPost ? ' is-post' : '') +
         (runStart ? ' run-start' : '') +
         (runEnd ? ' run-end' : '')
       }
@@ -613,7 +578,6 @@ export function MessageBubble({
             (msg.failed ? ' failed' : '') +
             (msg.deleted ? ' deleted' : '') +
             (isVisualOnly ? ' media-only' : '') +
-            (protectedContent ? ' protected' : '') +
             (flash ? ' flash' : '')
           }
           onTouchStart={startPress}
@@ -703,17 +667,6 @@ export function MessageBubble({
           )}
 
           <span className="ch-meta">
-            {/* A broadcast post's view count belongs BESIDE the clock, the way
-                every channel reader already expects to find it — not in a
-                separate counter row. `!= null`, so a post with zero views
-                still shows its counter. */}
-            {msg.views != null && !msg.deleted && (
-              <span className="ch-meta-views" title={`${msg.views} unique viewers`}>
-                <Icon name="eye" aria-hidden="true"/>
-                {nfmt(msg.views)}
-                <span className="sr-only"> views</span>
-              </span>
-            )}
             {msg.starred && !msg.deleted && (
               <span className="ch-meta-star" title="Starred">
                 <Icon name="star" aria-hidden="true"/>
@@ -732,12 +685,6 @@ export function MessageBubble({
             {receipt}
           </span>
         </div>
-
-        {/* Tags, signature and the view/forward counters. Outside the bubble,
-            because on a broadcast post they belong to the POST rather than to
-            the utterance — and because the bubble's meta line already floats
-            inside the text flow. */}
-        {!msg.deleted && <PostRail msg={msg} onTag={onTag}/>}
 
         {msg.failed && (
           <button type="button" className="ch-retry" onClick={() => onRetry?.(msg)}>
@@ -767,26 +714,12 @@ export function MessageBubble({
             ))}
           </div>
         )}
-
-        {/* The comments bar closes the post, BELOW the reactions — reacting is
-            a one-tap response to what you just read, commenting is leaving the
-            post for a thread, so they run in that order. It is a full-width
-            row rather than a chip in the counter rail: on a broadcast channel
-            it is the reader's only way to reply, so it gets a button's weight.
-            `!= null` is the test — a post with zero comments still offers the
-            affordance; a post in a channel with no discussion group linked
-            has none at all. */}
-        {!msg.deleted && msg.comments != null && (
-          <CommentsBar msg={msg} channelId={msg.conversationId} onOpen={onComments}/>
-        )}
       </div>
 
       {/* hover rail — hidden on touch by CSS, replaced by long-press */}
       {!msg.deleted && !msg.pending && (
         <div className={'ch-tools' + (menuOpen || reactOpen ? ' open' : '')}>
-          {/* Reacting is refused channel-wide (403 REACTIONS_DISABLED) when the
-              admins turn it off — so the opener goes, not just the strip. */}
-          <div className="ch-tool-wrap" hidden={reactionsOff}>
+          <div className="ch-tool-wrap">
             <button
               type="button"
               ref={reactBtnRef}
@@ -895,9 +828,7 @@ export function MessageBubble({
             ref={sheetRef}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Same gate as the hover rail — the touch path must not offer
-                what the pointer path correctly hides. */}
-            <div className="ch-sheet-reacts" hidden={reactionsOff}>
+            <div className="ch-sheet-reacts">
               {quick.map(e => (
                 <button
                   key={e}

@@ -17,7 +17,7 @@ import { maxId, cmpId } from '../api/ids.js'
 import { showToast } from '../components/ui.jsx'
 import { useAuth } from './AuthContext.jsx'
 import { chatError } from '../components/chat/chatErrors.js'
-import { clearCallsFor } from '../components/chat/callLog.js'
+
 import { playChime } from '../lib/chime.js'
 
 const ChatCtx = React.createContext(null)
@@ -99,7 +99,7 @@ export function ChatProvider({ children }) {
   const convoFetchRef = React.useRef(new Set())      // conversationIds with a hydration GET in flight
   const localClearsRef = React.useRef(new Map())     // convId -> Date.now() of THIS tab's own clear (echo guard)
   const subscribersRef = React.useRef(new Set())     // firehose subscribers
-  const stageInvitesRef = React.useRef(new Map())    // streamId -> { member, at } — pending stage invites
+
   const typingRef = React.useRef({})                 // { convId: { userId: { until, activity } } }
   const typingSentRef = React.useRef(new Map())      // { convId: { at, activity } } — send throttle
   /* Mirror of `chatSettings`, so the stable-identity callbacks (sendTyping)
@@ -282,7 +282,7 @@ export function ChatProvider({ children }) {
        cannot be muted: nobody mutes a stranger before their first message).
        NEW_MESSAGE notifications only fire for OFFLINE users, so this is the
        only sound an online user gets for chat; chime.js's global throttle
-       absorbs any overlap with the channel-post notification bell. */
+       absorbs any overlap with the notification bell. */
     if (bump) {
       // findConvo, NOT a bare inbox scan: a muted conversation living in the
       // ARCHIVED list read as unknown here and chimed anyway.
@@ -503,15 +503,9 @@ export function ChatProvider({ children }) {
         },
         onMember: (evt) => {
           const mine = String(evt.userId) === String(myIdRef.current)
-          /* I was removed / I left → drop the conversation from my inbox.
-             `UNSUBSCRIBED` is the channel's spelling of the same thing (a
-             channel leave removes the membership row rather than leaving a
-             `LEFT` tombstone) and the server sends it straight to the
-             leaver's own tabs, which is what keeps a leave performed in ONE
-             tab from leaving a live-looking channel row in the others. */
+          /* I was removed / I left → drop the conversation from my inbox. */
           if (mine && (evt.memberChange === 'REMOVED'
-                    || evt.memberChange === 'LEFT'
-                    || evt.memberChange === 'UNSUBSCRIBED')) {
+                    || evt.memberChange === 'LEFT')) {
             removeConvo(evt.conversationId)
             return
           }
@@ -525,8 +519,8 @@ export function ChatProvider({ children }) {
               patchConvo(evt.conversationId, { myStatus: 'RESTRICTED' })
             } else if (evt.memberChange === 'UNRESTRICTED') {
               patchConvo(evt.conversationId, { myStatus: 'ACTIVE' })
-            } else if (evt.memberChange === 'ADDED' || evt.memberChange === 'SUBSCRIBED') {
-              // I was (re-)added, or I subscribed to a channel in another tab.
+            } else if (evt.memberChange === 'ADDED') {
+              // I was (re-)added.
               // Nothing local can be patched into shape — role, status,
               // settings and the history floor are all new — so pull the
               // authoritative row. Previously this fell through the `mine`
@@ -542,8 +536,8 @@ export function ChatProvider({ children }) {
           // INSIDE the updater: reading convosRef first and writing an absolute
           // value made a burst of joins collapse to a single +1, because every
           // handler in the burst read the same pre-flush snapshot.
-          const delta = (evt.memberChange === 'ADDED' || evt.memberChange === 'SUBSCRIBED') ? 1
-            : (evt.memberChange === 'REMOVED' || evt.memberChange === 'LEFT' || evt.memberChange === 'UNSUBSCRIBED') ? -1 : 0
+          const delta = evt.memberChange === 'ADDED' ? 1
+            : (evt.memberChange === 'REMOVED' || evt.memberChange === 'LEFT') ? -1 : 0
           if (delta) {
             const bump = (list) => list.map(c => (
               c.id === evt.conversationId
@@ -559,22 +553,6 @@ export function ChatProvider({ children }) {
           if (requestsLoadedRef.current && evt.request) {
             setRequests(prev => [evt.request, ...prev.filter(r => r.id !== evt.request.id)])
           }
-        },
-        /* A stage invite can land while the user is anywhere in the app — the
-           full Accept/Decline banner lives in the live room, so away from it
-           say what happened and where to go. The frame fires ONCE, and the
-           roster never lists INVITED members, so the invite is also STASHED —
-           LivePage takes it on mount and shows the banner; without the stash a
-           user who walks to the stream after the toast would find nothing to
-           accept. The room's own banner covers the in-room case; suppress the
-           toast there to avoid saying it twice. */
-        onStream: (evt) => {
-          if (evt.type !== 'stream.stage.invite' || !evt.stageMember || !evt.streamId) return
-          stageInvitesRef.current.set(String(evt.streamId), { member: evt.stageMember, at: Date.now() })
-          if (window.location.pathname.includes(`/live/${evt.streamId}`)) return
-          const who = evt.stageMember.displayName
-            || (evt.stageMember.handle ? '@' + evt.stageMember.handle : 'The host')
-          showToast(`${who} invited you up on their live stage — open their stream to accept`)
         },
         onAny: broadcast,                        // firehose → subscribe() consumers (useThread etc.)
         onError: async (readyState) => {
@@ -749,10 +727,6 @@ export function ChatProvider({ children }) {
        unknown-conversation branch between the optimistic remove and the 204
        and re-upsert the row (its GET resolves with a pre-delete DTO). */
     removeConvo(convId)
-    // Local call cards must not outlive the thread they annotated — a
-    // resurrected conversation would otherwise open on pre-delete call
-    // history floating above "the beginning of the conversation".
-    clearCallsFor(convId)
     return true
   }, [removeConvo, upsertConvo, findConvo])
 
@@ -788,7 +762,6 @@ export function ChatProvider({ children }) {
     emitLocal({ type: 'conversation.updated', conversationId: convId, conversation: null, memberChange: 'CLEARED', _local: true })
     try {
       await api.chat.conversations.clear(convId)
-      clearCallsFor(convId)     // same rule as deleteConvo: cards below the clear point go too
       return true
     }
     catch (e) {
@@ -1014,18 +987,6 @@ export function ChatProvider({ children }) {
 
   React.useEffect(() => () => clearTimeout(usersTimerRef.current), [])
 
-  /** One-shot pickup of a stage invite that arrived while the user was away
-   *  from that live page. Consumed on read; stale invites (>10 min) are dead —
-   *  the host has almost certainly moved on, and offering a seat that will
-   *  403 is worse than offering nothing. */
-  const takeStageInvite = React.useCallback((streamId) => {
-    const key = String(streamId || '')
-    const entry = stageInvitesRef.current.get(key)
-    if (!entry) return null
-    stageInvitesRef.current.delete(key)
-    return Date.now() - entry.at < 10 * 60 * 1000 ? entry.member : null
-  }, [])
-
   const subscribe = React.useCallback((handler) => {
     subscribersRef.current.add(handler)
     return () => subscribersRef.current.delete(handler)
@@ -1048,7 +1009,6 @@ export function ChatProvider({ children }) {
     sendTyping, typingIn, presenceOf, watchPresence,
     watchUsers, userOf, enrichAuthor,
     subscribe, setActiveConversation,
-    takeStageInvite,
   }
   return <ChatCtx.Provider value={value}>{children}</ChatCtx.Provider>
 }

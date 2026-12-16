@@ -1,27 +1,22 @@
 /* =========================================================
-   Post extras — the typed payloads and the channel-post rail
+   Post extras — the typed message payloads
    ---------------------------------------------------------
    Four message types carry a structured payload instead of (or
-   alongside) text — POLL, LOCATION, CONTACT and VIDEO_NOTE —
-   and a channel post carries three counters plus its tags and
-   the signature of the admin who published it. All of that is
-   here so MessageBubble stays a bubble.
-
-   The counters are the delicate part. `views`, `forwards` and
-   `comments` are **null outside a channel**, and that null is
-   meaningful: it says "this counter does not exist here", not
-   "zero". `comments` is additionally null when no discussion
-   group is linked. So every test is `!= null`, never truthiness
-   — with `&&` a post with zero views would silently lose its
-   counter row the moment it was published, which is exactly
-   when an author looks at it.
+   alongside) text — POLL, LOCATION, CONTACT and VIDEO_NOTE.
+   All of that is here so MessageBubble stays a bubble.
    ========================================================= */
 import React from 'react'
-import { Icon, Avatar, showToast } from '../ui.jsx'
-import { nfmt } from '../channels/channelArt.js'
+import { Icon, showToast } from '../ui.jsx'
 import { api } from '../../api/index.js'
-import { useChat } from '../../context/ChatContext.jsx'
 import { chatError } from './chatErrors.js'
+
+/** 1 234 → "1.2k". Counts only; never used on an id. */
+function nfmt(n) {
+  const v = Number(n) || 0
+  if (v < 1000) return String(v)
+  if (v < 1000000) return `${(v / 1000).toFixed(v < 10000 ? 1 : 0).replace('.0', '')}k`
+  return `${(v / 1000000).toFixed(1).replace('.0', '')}M`
+}
 
 /* ---------------------------------------------------------
    POLL — including quiz mode.
@@ -182,173 +177,6 @@ export function ContactCard({ contact, onOpenProfile }) {
         </button>
       )}
     </div>
-  )
-}
-
-/* ---------------------------------------------------------
-   The channel-post rail: tags, signature, counters.
-   --------------------------------------------------------- */
-export function PostRail({ msg, onTag }) {
-  /* Views deliberately do NOT live here — they sit beside the clock inside the
-     bubble, where a channel reader already looks for them (MessageBubble's
-     `.ch-meta`). What is left is what has no other home: the tags, the
-     forward count (only once it has happened — "forwarded 0 times" is noise),
-     and the posting admin's signature. */
-  const hasForwards = msg.forwards != null && msg.forwards > 0
-  if (!msg.tags?.length && !msg.authorSignature && !hasForwards) return null
-
-  return (
-    <div className="ch-postrail">
-      {!!msg.tags?.length && (
-        <div className="ch-tags">
-          {msg.tags.map(t => (
-            <button key={t} className="ch-tag" onClick={() => onTag?.(t)}>#{t}</button>
-          ))}
-        </div>
-      )}
-
-      {(hasForwards || msg.authorSignature) && (
-        <div className="ch-counters">
-          {hasForwards && (
-            <span className="ch-counter" title={`Forwarded ${msg.forwards} times`}>
-              <Icon name="forward" className="xs"/>{nfmt(msg.forwards)}
-            </span>
-          )}
-          {msg.authorSignature && (
-            <span className="ch-sig" title="Posted by">{msg.authorSignature}</span>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/* =========================================================
-   The comments bar — the full-width row under a channel post
-   ---------------------------------------------------------
-   Telegram's shape: a stack of the most recent commenters'
-   faces, the count, an unread dot, and a chevron. Three things
-   about it are load-bearing rather than decorative:
-
-   · The FACES are fetched, not free. The post row carries only a
-     `comments` NUMBER, so the avatars cost one request per post.
-     That request is therefore made only when the bar is actually
-     on screen (an IntersectionObserver, not on mount — every
-     loaded message is in the DOM, so mounting would fire one
-     request per post in the page), memoised per (post, count),
-     and de-duplicated while in flight. A failure leaves the bar
-     rendering perfectly well without faces.
-
-   · The DOT is real. There is no per-post comment read state on
-     the wire, so it is NOT "unread comments" — inventing that
-     would be a lie the moment you reloaded. It means exactly
-     "the count went up while you were looking at this post and
-     you have not opened the thread since", which useThread can
-     actually observe (`commentsUnseen`).
-
-   · A post with NO comments still gets the bar, reading "Leave a
-     comment" — that is the affordance's whole job on a broadcast
-     channel, where a reader has no other way to reply.
-   ========================================================= */
-
-/* (postId → { count, faces }) for the session. Keyed with the count so a post
-   that gains a comment re-fetches its faces instead of showing a stale set. */
-const FACE_CACHE = new Map()
-const FACE_INFLIGHT = new Map()
-
-async function loadFaces(channelId, postId, count) {
-  const hit = FACE_CACHE.get(postId)
-  if (hit && hit.count === count) return hit.faces
-  if (FACE_INFLIGHT.has(postId)) return FACE_INFLIGHT.get(postId)
-
-  const p = api.channels.discussion.list(channelId, postId, { limit: 3 })
-    .then(rows => {
-      // Newest first off the wire. One face per PERSON — three comments from
-      // the same reader is one avatar, not the same picture three times.
-      const seen = new Set()
-      const faces = []
-      for (const m of rows) {
-        const id = String(m.senderId || '')
-        if (!id || seen.has(id)) continue
-        seen.add(id)
-        faces.push({ userId: m.senderId, sender: m.sender })
-        if (faces.length === 3) break
-      }
-      FACE_CACHE.set(postId, { count, faces })
-      return faces
-    })
-    .catch(() => [])
-    .finally(() => FACE_INFLIGHT.delete(postId))
-
-  FACE_INFLIGHT.set(postId, p)
-  return p
-}
-
-export function CommentsBar({ msg, channelId, onOpen }) {
-  const { enrichAuthor, watchUsers } = useChat()
-  const [faces, setFaces] = React.useState(() => FACE_CACHE.get(msg.id)?.faces || [])
-  const ref = React.useRef(null)
-  const count = msg.comments ?? 0
-
-  /* Fetch the faces only once the bar is genuinely visible. `rootMargin` gives
-     it a screen of warning so the avatars are there before the row is read,
-     rather than popping in under the eye. */
-  React.useEffect(() => {
-    const el = ref.current
-    if (!el || !channelId || count === 0) return undefined
-    const cached = FACE_CACHE.get(msg.id)
-    if (cached?.count === count) { setFaces(cached.faces); return undefined }
-
-    let alive = true
-    const io = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return
-      io.disconnect()
-      loadFaces(channelId, msg.id, count).then(f => {
-        if (!alive) return
-        setFaces(f)
-        const ids = f.map(x => x.userId).filter(Boolean)
-        if (ids.length) watchUsers(ids)
-      })
-    }, { rootMargin: '400px 0px' })
-    io.observe(el)
-    return () => { alive = false; io.disconnect() }
-  }, [msg.id, channelId, count, watchUsers])
-
-  /* The numeral gets its own span so the stylesheet can set it apart (serif,
-     gold, tabular) without the label losing its single-ellipsis overflow. */
-  const label = count === 0
-    ? 'Leave a comment'
-    : <><span className="ch-cbar-n">{nfmt(count)}</span> {count === 1 ? 'comment' : 'comments'}</>
-
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={'ch-cbar' + (count === 0 ? ' empty' : '')}
-      onClick={() => onOpen?.(msg)}
-      aria-label={count === 0 ? 'Leave a comment on this post' : `Open ${count} comments`}
-    >
-      {!!faces.length && (
-        <span className="ch-cbar-faces" aria-hidden="true">
-          {faces.map((f, i) => {
-            const who = enrichAuthor(f.sender, f.userId)
-            return (
-              <span className="ch-cbar-face" key={f.userId || i} style={{ zIndex: faces.length - i }}>
-                <Avatar size={28} src={who?.profileImage} initials={who?.initials || '·'} color={who?.avc}/>
-              </span>
-            )
-          })}
-        </span>
-      )}
-      {!faces.length && <Icon name="comment" className="sm ch-cbar-ico"/>}
-
-      <span className="ch-cbar-label">{label}</span>
-      {/* Not "unread comments" — see the header. This dot means the count moved
-          under your eyes and you have not opened the thread since. */}
-      {msg.commentsUnseen && <span className="ch-cbar-dot" aria-label="New since you looked"/>}
-
-      <Icon name="chevright" className="sm ch-cbar-go"/>
-    </button>
   )
 }
 

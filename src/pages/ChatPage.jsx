@@ -33,14 +33,11 @@ import { StarredPanel } from '../components/chat/StarredPanel.jsx'
 import { ScheduledPanel } from '../components/chat/ScheduledPanel.jsx'
 import { ChatPrefsPanel } from '../components/chat/ChatPrefsPanel.jsx'
 import { SeenBySheet } from '../components/chat/SeenBySheet.jsx'
-import { CommentsPanel, TagPanel } from '../components/chat/ChannelPanels.jsx'
 import { useServerDraft } from '../components/chat/useServerDraft.js'
 import { PostComposer } from '../components/chat/PostComposer.jsx'
 import { VideoPlayer } from '../components/chat/VideoPlayer.jsx'
 import { deleteIntentOf, leaveIntentOf, sendBlockReason, canSendIn } from '../components/chat/conversationActions.js'
 import { typingSentence, dominantActivity } from '../components/chat/activity.js'
-import { useConversationCalls } from '../components/chat/callLog.js'
-import { useCall } from '../context/CallContext.jsx'
 import { api } from '../api/index.js'
 import { maxId } from '../api/ids.js'
 import { chatError } from '../components/chat/chatErrors.js'
@@ -196,7 +193,7 @@ function ForwardPicker({ msg, onClose, onPick }) {
 
   const needle = q.trim().toLowerCase()
   /* Forward re-evaluates FULL send permission against the target, so filtering
-     on "am I a member?" alone offered broadcast channels and admins-only groups
+     on "am I a member?" alone offered admins-only groups
      that bounce with 403 after the user has already picked one. Same predicate
      as the composer, from one place. */
   const rows = conversations.filter(c => (
@@ -243,7 +240,6 @@ export function ChatPage() {
     removeConvo, deleteConvo, userOf, watchUsers, chatSettings, connected,
     inboxHasMore, archivedHasMore, inboxLoadingMore, loadMoreInbox, loadMoreArchived,
   } = useChat()
-  const { startCall, inCall } = useCall()
   const [query, setQuery] = React.useState('')
 
   const isRequests = location.pathname.endsWith('/requests')
@@ -260,11 +256,8 @@ export function ChatPage() {
   const [viewer, setViewer] = React.useState(null)           // { items, index } for the lightbox
   const [addingPeople, setAddingPeople] = React.useState(false)
   const [pinBarOpen, setPinBarOpen] = React.useState(true)
-  /* Channel-only sheets. They are NOT part of `panel`: both are opened from a
-     post rather than from the header rail, and either may sit over an already
-     open panel without evicting it. */
-  const [commentsFor, setCommentsFor] = React.useState(null)  // post whose comments are open
-  const [tagQuery, setTagQuery] = React.useState(null)        // hashtag being looked up
+  /* The poll / location / contact composer is NOT part of `panel`: it may sit
+     over an already open panel without evicting it. */
   const [extrasOpen, setExtrasOpen] = React.useState(false)   // poll / location / contact composer
 
   const infoOpen = panel === PANELS.INFO
@@ -425,19 +418,12 @@ export function ChatPage() {
     const gone = (evt.type === 'conversation.updated' && evt.memberChange === 'DELETED')
       || (evt.type === 'member.changed'
           && String(evt.userId) === String(myId)
-          /* `UNSUBSCRIBED` is a channel leave — same outcome as REMOVED/LEFT
-             (no membership, no read access), different wire spelling. It also
-             arrives when I leave from another tab. */
           && (evt.memberChange === 'REMOVED'
-           || evt.memberChange === 'LEFT'
-           || evt.memberChange === 'UNSUBSCRIBED'))
+           || evt.memberChange === 'LEFT'))
     if (!gone) return
-    const channel = !!convoRef.current?.isChannel
     showToast(evt.type === 'conversation.updated'
-      ? (channel ? 'This channel was deleted' : 'This conversation was deleted')
-      : evt.memberChange === 'UNSUBSCRIBED'
-        ? 'You left this channel'
-        : 'You are no longer a member of this conversation')
+      ? 'This conversation was deleted'
+      : 'You are no longer a member of this conversation')
     navigate('/chat', { replace: true })
   }), [subscribe, id, myId, navigate])
 
@@ -505,21 +491,6 @@ export function ChatPage() {
      can. Shared with the forward picker so the two can never disagree. */
   const lockedReason = React.useMemo(() => sendBlockReason(convo), [convo])
 
-  /* Channel policy, fetched once per channel. The INBOX row
-     (`ConversationResponse`) does not carry `ChannelSettings` — only
-     `GET /channels/{id}` does — so reactions/protected-content gating would
-     silently default to "allowed" if it were read off `convo`. Fetching it is
-     what makes the suppression honest rather than decorative. */
-  const [channelPolicy, setChannelPolicy] = React.useState(null)
-  React.useEffect(() => {
-    if (!convo?.isChannel) { setChannelPolicy(null); return undefined }
-    let alive = true
-    api.channels.get(convo.id)
-      .then(ch => { if (alive) setChannelPolicy(ch?.settings || null) })
-      .catch(() => { /* leave everything permitted; the server still refuses */ })
-    return () => { alive = false }
-  }, [convo?.isChannel, convo?.id])
-
   const isStaff = convo?.myRole === 'OWNER' || convo?.myRole === 'ADMIN'
   const canModerate = !!convo?.isGroup && isStaff
   const canPin = !convo?.isGroup || isStaff || convo?.settings?.whoCanPin === 'ALL_MEMBERS'
@@ -531,7 +502,7 @@ export function ChatPage() {
   React.useEffect(() => {
     if (!convo) return
     const prev = document.title
-    document.title = `${convo.displayTitle || 'Chat'} · Hikmah Web`
+    document.title = `${convo.displayTitle || 'Chat'} · Nibras`
     return () => { document.title = prev }
   }, [convo])
 
@@ -601,10 +572,8 @@ export function ChatPage() {
   }, [id, navigate, thread])
 
   /* Deep link INTO a message: `/chat/{conversationId}?m={messageId}`.
-     The home feed's channel cards are the reason this exists — a CHANNEL_POST
-     has no page of its own, so "open it" means the channel timeline scrolled
-     to that message (FEED guide §2). Anything else that can produce a link to
-     a message (a share, a notification) gets it for free.
+     Anything that can produce a link to a message (a share, a notification)
+     gets it for free.
 
      It routes through `deferredJump` rather than calling `thread.jumpTo`
      directly, because the thread for this conversation has usually not
@@ -658,11 +627,10 @@ export function ChatPage() {
      neither is reversible from the client.
 
      Who gets which verb is NOT decided here — `leaveIntentOf.allowed` decides,
-     because the rule has four arms (a channel owner may never leave, a group
-     owner may only when alone) and two surfaces used to answer it separately.
-     Everyone it says no to falls to DELETE, whose meaning depends on the role
-     in turn — see conversationActions. `members.leave` covers a channel too:
-     the server delegates it to unsubscribe on a channel id. */
+     because the rule has several arms (a group owner may only leave when
+     alone) and two surfaces used to answer it separately. Everyone it says no
+     to falls to DELETE, whose meaning depends on the role in turn — see
+     conversationActions. */
   /* Guarded like the header's menu (`guard`/busy there): DialogHost STACKS
      dialogs, so an unguarded double-click queued a second confirm whose
      acceptance replayed the leave against a conversation already left — a 4xx
@@ -693,7 +661,7 @@ export function ChatPage() {
         setPanel(null)
         navigate('/chat')
       } catch (e) {
-        showToast(chatError(e, leave.allowed ? `Could not leave the ${convo.isChannel ? 'channel' : 'group'}` : 'Could not delete'))
+        showToast(chatError(e, leave.allowed ? 'Could not leave the group' : 'Could not delete'))
       }
     } finally {
       leaveBusyRef.current = false
@@ -789,16 +757,6 @@ export function ChatPage() {
     restored: { icon: 'check', text: 'Back online', cls: 'ok' },
   }[netState]
 
-  /* The call log for this thread, merged into the timeline by MessageList.
-     Local to this device — see callLog.js for why that is the only place the
-     history can live today. */
-  const callEvents = useConversationCalls(id || null)
-  const onCallBack = React.useCallback((video) => {
-    if (!convo?.id) return
-    if (inCall) { showToast('You are already in a call'); return }
-    startCall(convo.id, video ? 'VIDEO' : 'VOICE')
-  }, [convo, inCall, startCall])
-
   const threadOpen = !!id && !isRequests
 
   /* The bottom nav is fixed OUTSIDE <main>, so no selector rooted at this
@@ -824,10 +782,6 @@ export function ChatPage() {
                 aria-label="Starred messages" title="Starred messages"
                 aria-pressed={panel === PANELS.STARRED}>
                 <Icon name="star"/>
-              </button>
-              <button className="icon-btn" onClick={() => navigate('/channels')}
-                aria-label="Browse channels" title="Channels">
-                <Icon name="broadcast"/>
               </button>
               <button className="icon-btn" onClick={togglePrefs}
                 aria-label="Chat privacy" title="Chat privacy"
@@ -947,7 +901,7 @@ export function ChatPage() {
            them with its own validation/caps and no new API. Depth counter,
            not a boolean: enter/leave fire per child crossed. */
         onDragEnter={(e) => {
-          /* No composer (read-only channel, restricted member) = no drop. */
+          /* No composer (restricted member) = no drop. */
           if (!threadOpen || lockedReason || !e.dataTransfer?.types?.includes?.('Files')) return
           e.preventDefault()
           dropDepthRef.current += 1
@@ -1060,7 +1014,6 @@ export function ChatPage() {
               onReload={thread.reload}
               myId={myId}
               isGroup={!!convo.isGroup}
-              isChannel={!!convo.isChannel}
               canModerate={canModerate}
               canPin={canPin}
               pinnedIds={pinnedIds}
@@ -1069,8 +1022,6 @@ export function ChatPage() {
               receiptsOff={receiptsOff}
               unreadFrom={unreadFrom}
               typers={typerViews}
-              callEvents={callEvents}
-              onCallBack={onCallBack}
               flashId={pendingJump}
               onReply={(m) => { setEditing(null); setReplyTo(m) }}
               onEdit={(m) => { setReplyTo(null); setEditing(m) }}
@@ -1095,11 +1046,6 @@ export function ChatPage() {
               onOpenProfile={(uid) => uid && navigate(`/u/${uid}`)}
               onOpenMedia={(items, index) => setViewer({ items, index })}
               onPoll={thread.applyPoll}
-              onTag={(tag) => setTagQuery(tag)}
-              onComments={(m) => { thread.seeComments(m.id); setCommentsFor(m) }}
-              reactionsOff={channelPolicy?.reactionsEnabled === false}
-              allowedReactions={channelPolicy?.allowedReactions || null}
-              protectedContent={!!channelPolicy?.protectedContent}
             />
             <Composer
               conversationId={convo.id}
@@ -1176,11 +1122,6 @@ export function ChatPage() {
                  exempt server-side, so an exempt caller is given 0 and never
                  sees a countdown they are not subject to. */
               slowModeSeconds={isStaff ? 0 : (convo.slowModeSeconds || 0)}
-              /* Silent posting only means something on a broadcast, where a
-                 post reaches every subscriber's lock screen. In a DM or group
-                 the server ignores the flag, so the control is absent rather
-                 than present-and-inert. */
-              allowSilent={!!convo.isChannel && !lockedReason}
             />
           </>
         )}
@@ -1238,17 +1179,6 @@ export function ChatPage() {
 
       {panel === PANELS.PREFS && <ChatPrefsPanel onClose={() => setPanel(null)}/>}
 
-      {commentsFor && convo?.isChannel && (
-        <CommentsPanel
-          channelId={convo.id}
-          post={commentsFor}
-          linkedGroupId={convo.linkedGroupId}
-          onClose={() => setCommentsFor(null)}
-          onCountChange={(postId, delta) => thread.bumpComments(postId, delta)}
-          onOpenProfile={(uid) => { setCommentsFor(null); if (uid) navigate(`/u/${uid}`) }}
-        />
-      )}
-
       {extrasOpen && convo && (
         <PostComposer
           conversationId={convo.id}
@@ -1258,15 +1188,6 @@ export function ChatPage() {
              brought level by the same `message.new` echo every other send
              uses — there is no optimistic bubble to reconcile. */
           onSent={() => { setReplyTo(null); setExtrasOpen(false) }}
-        />
-      )}
-
-      {tagQuery && (
-        <TagPanel
-          conversationId={convo?.id}
-          tag={tagQuery}
-          onClose={() => setTagQuery(null)}
-          onJumpTo={(mid) => { setTagQuery(null); onJump(mid, id) }}
         />
       )}
 

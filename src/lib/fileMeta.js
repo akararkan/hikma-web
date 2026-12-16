@@ -99,8 +99,6 @@ export const UPLOAD_CONTEXTS = {
   story:    { surface: 'STORY',        kinds: ['IMAGE', 'VIDEO'],            maxCount: 1 },
   avatar:   { surface: 'AVATAR',       kinds: ['IMAGE'], imageCap: PROFILE_IMAGE_CAP, maxCount: 1 },
   cover:    { surface: 'PROFILE_COVER', kinds: ['IMAGE'], imageCap: PROFILE_IMAGE_CAP, maxCount: 1 },
-  channelPhoto: { surface: 'CHANNEL_PHOTO', kinds: ['IMAGE'], imageCap: PROFILE_IMAGE_CAP, maxCount: 1 },
-  channelCover: { surface: 'CHANNEL_COVER', kinds: ['IMAGE'], imageCap: PROFILE_IMAGE_CAP, maxCount: 1 },
   research: { surface: 'RESEARCH_MEDIA', kinds: null,                        maxCount: 20 },
   qna:      { surface: 'QNA_ATTACHMENT', kinds: null,                        maxCount: 1 },
 }

@@ -1,10 +1,10 @@
 /* =========================================================
    Explore page — /explore       (SEARCH: global-search.md)
    ---------------------------------------------------------
-   The unified search surface: ONE query over up to seven ES
-   indices, merged into one score-ordered list across all EIGHT
+   The unified search surface: ONE query over up to six ES
+   indices, merged into one score-ordered list across all SEVEN
    entity types — posts, reels, questions, ANSWERS, research,
-   people, channels and sounds. Rows render straight from the
+   people and sounds. Rows render straight from the
    expanded hit (titlePreview / authorUsername / authorName /
    createdAt), so a results page costs ZERO hydration calls;
    hydration happens on tap, in the detail page.
@@ -59,7 +59,7 @@ const pushRecent = (term) => {
   return next
 }
 
-/* The tab row IS the `types=` vocabulary — all eight, plus ALL. Keeping the
+/* The tab row IS the `types=` vocabulary — all seven, plus ALL. Keeping the
    list here (rather than importing SEARCH_TYPES) is deliberate: the order and
    the labels are editorial, the type ids are the contract. */
 const TYPES = [
@@ -70,7 +70,6 @@ const TYPES = [
   ['ANSWER', 'Answers'],
   ['RESEARCH', 'Research'],
   ['USER', 'People'],
-  ['CHANNEL', 'Channels'],
   ['SOUND', 'Sounds'],
 ]
 const typesArg = (f) => (f === 'ALL' ? undefined : [f])
@@ -82,12 +81,11 @@ const TYPE_META = {
   ANSWER:   { icon:'comment',   label:'Answer',   plural:'Answers',   color:'var(--emerald-deep)' },
   RESEARCH: { icon:'research',  label:'Research', plural:'Research',  color:'var(--brass)' },
   USER:     { icon:'user',      label:'Person',   plural:'People',    color:'var(--navy)' },
-  CHANNEL:  { icon:'megaphone', label:'Channel',  plural:'Channels',  color:'var(--blue)' },
   SOUND:    { icon:'music',     label:'Sound',    plural:'Sounds',    color:'var(--emerald-deep)' },
 }
-const TYPE_ORDER = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'CHANNEL', 'SOUND']
+const TYPE_ORDER = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'SOUND']
 
-/* A ninth type can ship on the server before this table knows about it. Render
+/* An eighth type can ship on the server before this table knows about it. Render
    it as a plain content row labelled with whatever the server called it —
    never crash on a missing meta, never silently drop the row. */
 const metaOf = (t) => TYPE_META[t] || { icon:'feed', label: t || 'Result', plural: t || 'Other', color:'var(--muted)' }
@@ -104,7 +102,7 @@ const metaOf = (t) => TYPE_META[t] || { icon:'feed', label: t || 'Result', plura
 const searchKeyOf = (term, filter, scholars) => `${term}\u0000${filter}\u0000${scholars ? 1 : 0}`
 
 /* Trending-tag scope only exists for the four CONTENT scopes the tag
-   subsystem counts; people/channels/sounds/answers fall back to ALL. */
+   subsystem counts; people/sounds/answers fall back to ALL. */
 const SCOPE_OF = { ALL:'ALL', POST:'POST', REEL:'REEL', QUESTION:'QUESTION', RESEARCH:'RESEARCH' }
 
 /* Stable colour from username so an avatar matches the one on the detail page. */
@@ -122,11 +120,10 @@ function gradientFor(seed = '') {
 }
 
 /* ---------------------------------------------------------
-   Rows. Three shapes, because three of the eight types are not
+   Rows. Three shapes, because two of the seven types are not
    authored content and reading them as though they were is what
    makes a merged result list feel wrong: a person is not "posted
-   by" anyone, a channel's `authorUsername` IS its @handle, and a
-   sound's `authorName` is the ARTIST.
+   by" anyone, and a sound's `authorName` is the ARTIST.
    --------------------------------------------------------- */
 
 /* Real thumbnail layer for a reel tile: the poster image when the row carries
@@ -214,24 +211,6 @@ function PersonRow({ hit, onOpen }) {
   )
 }
 
-/** CHANNEL hit — `authorUsername` is the channel @handle, not a person. */
-function ChannelRow({ hit, onOpen }) {
-  const title = hit.titlePreview || 'Channel'
-  const handle = handleOf(hit.authorUsername || '', '')
-  return (
-    <article className="qna-card x-hit x-hit-channel" onClick={onOpen} data-hit={`CHANNEL:${hit.contentId}`}>
-      <header>
-        <span className="x-hit-crest"><Icon name="megaphone" className="sm"/></span>
-        <div>
-          <div className="qna-name"><b dir="auto">{title}</b></div>
-          <div className="qna-sub">{handle ? `@${handle}` : 'Public channel'}{hit.time && <> · {hit.time}</>}</div>
-        </div>
-        <span className="status hit-type-pill" style={{ color:TYPE_META.CHANNEL.color }}>Channel</span>
-      </header>
-    </article>
-  )
-}
-
 /** SOUND hit — no route exists, so it plays in place. `authorName` = artist. */
 function SoundRow({ hit, playing, onPlay }) {
   const title = hit.titlePreview || 'Sound'
@@ -309,7 +288,6 @@ export function ExplorePage() {
   const [sounds, setSounds] = React.useState([])
   const [featured, setFeatured] = React.useState([])
   const [reels, setReels] = React.useState([])
-  const [channels, setChannels] = React.useState([])
   const [trending, setTrending] = React.useState([])
 
   const audioRef = React.useRef(null)
@@ -500,7 +478,6 @@ export function ExplorePage() {
       }).slice(0, 5))
     }).catch(() => {})
     api.research.feed({ size: 3 }).then(setFeatured).catch(() => {})
-    api.channels.discover('').then(rows => setChannels((rows || []).slice(0, 4))).catch(() => {})
     ;(async () => {
       let r = []
       try { r = await api.reels.forYou({ pageSize: 9 }) } catch { /* not deployed */ }
@@ -555,7 +532,6 @@ export function ExplorePage() {
   const renderHit = (h) => {
     const key = `${h.contentType}:${h.contentId}`
     if (h.contentType === 'USER')    return <PersonRow  key={key} hit={h} onOpen={() => openHit(h)}/>
-    if (h.contentType === 'CHANNEL') return <ChannelRow key={key} hit={h} onOpen={() => openHit(h)}/>
     if (h.contentType === 'SOUND')   return <SoundRow   key={key} hit={h} playing={playing} onPlay={previewHit}/>
     return <ContentRow key={key} hit={h} onOpen={() => openHit(h)}/>
   }
@@ -566,14 +542,14 @@ export function ExplorePage() {
         <div className="phead">
           <div>
             <h1>Explore</h1>
-            <p className="sub">Search posts, reels, answers, research, people, channels and sounds across the Hikmah Web community.</p>
+            <p className="sub">Search posts, reels, answers, research, people and sounds across the Nibras community.</p>
           </div>
         </div>
 
         <div className="explore-search">
           <Icon name="search" className="sm"/>
           <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey}
-            placeholder="Search everything — people, channels, research, sounds…"/>
+            placeholder="Search everything — people, research, sounds…"/>
           {hits !== null ? <button className="kbd" onClick={clear}>Clear</button> : <span className="kbd">⏎</span>}
         </div>
 
@@ -815,28 +791,6 @@ export function ExplorePage() {
                 </section>
 
                 <PymkRail limit={4} title="People to follow"/>
-
-                {!!channels.length && (
-                  <section className="xd-card">
-                    <div className="xd-head">
-                      <h3 className="x-kick"><Icon name="megaphone" className="sm"/> Channels to join</h3>
-                      <button className="xd-all" onClick={() => navigate('/channels')}>See all</button>
-                    </div>
-                    <div className="xd-chan-list">
-                      {channels.map(c => (
-                        <button key={c.id} className="xd-chan" onClick={() => navigate(`/channels/${c.id}`)}>
-                          {c.avatarUrl
-                            ? <img src={c.avatarUrl} alt=""/>
-                            : <span className="xd-chan-ph"><Icon name="megaphone" className="sm"/></span>}
-                          <span className="xd-chan-body">
-                            <b dir="auto">{c.title}</b>
-                            <span>@{c.handle} · {fmt(c.subscriberCount)} subscriber{c.subscriberCount === 1 ? '' : 's'}</span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                )}
               </aside>
             </div>
           </div>

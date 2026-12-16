@@ -1,42 +1,4 @@
-/* =============================================================
-   Hikmah Web "Warm Archive" — Messages · Channels · Live REDESIGN LAYER
-   -------------------------------------------------------------
-   Handoff #3 (design/pkg-messages-channels-live), rebuilt against
-   this repo's REAL markup. Imported LAST after chat.css and
-   chat-extras.css and BEFORE responsive.css, so equal-specificity
-   rules here win on source order. Presentation only — no markup,
-   logic or network changes.
 
-   HOW THIS LAYER RELATES TO THE SHEETS BELOW IT
-   · chat.css       keeps every structural invariant (scrollwrap /
-     jump-pill siblinghood, .ch-meta float shape, media intrinsic
-     sizing, portal skins with no placement, the z-index ladder).
-     This file NEVER touches position/z-index/height mechanics.
-   · chat-extras.css §20/§21 stay as the channels base + chat
-     polish. The rules here override §20's *design* (warm plate →
-     the handoff's navy broadcast plate, gradient crests → solid
-     tint crests) property-by-property; §20's functional scaffold
-     (tint spine wiring, skeletons, handle states, button swap)
-     is kept and only re-skinned.
-
-   DEVIATIONS FROM THE RAW HANDOFF FILE, ON PURPOSE  [Hikmah Web-FIX]
-   1. .ch-list / .ch-datesep / .chat-grid / .cv-avatar … do not
-      exist here — the real vocabulary is .ch-scroll, .ch-day,
-      .main.ch-main, .cv-medallion. Everything below binds to the
-      real names; the handoff-only selectors were dropped, not
-      carried as dead weight.
-   2. No heights on chat media. The handoff's `.ch-media img
-      {height:130px}` breaks the intrinsic-ratio contract that
-      MessageList's prepend scroll-anchoring depends on.
-   3. No positioning on .ch-emoji / .ch-quickreact — both portal
-      through <Popover> (position:fixed from JS). Skin only.
-   4. The gold "live" identity (typing preview, header status) is
-      kept over the handoff's blue/green — it is this theme's
-      signature and already consistent across the app.
-   5. The receipt ticks, unread badge and quick-react mechanics in
-      chat.css/§21 are richer than the handoff's static versions
-      and are left in charge.
-   ============================================================= */
 
 /* =========================================================
    0 · Local values
@@ -100,11 +62,6 @@
 /* group medallions keep their gold wash but soften to the new radius */
 .cv-medallion{ border-radius:14px; }
 
-/* Live signals go BLUE (prototype spec): "typing…" in the rail,
-   under the thread title AND the in-thread caption + icon read as
-   activity, not as gold markers — gold stays reserved for pins,
-   stars and unread. (The recording-voice mic keeps its red via
-   chat.css's higher-specificity act- rule.) */
 .cv-preview.typing{ color:var(--blue); font-style:normal; font-weight:600; }
 .ch-hd-sub.live{ color:var(--blue); font-style:normal; font-weight:600; }
 .ch-typing-label{ color:var(--blue); font-style:normal; font-weight:600; }
@@ -303,7 +260,6 @@
 .ch-send:not(:disabled):hover{ transform:translateY(-1px); }
 .ch-send:not(:disabled):active{ transform:scale(.92); }
 
-/* the recording strip matches the pill envelope */
 .ch-rec{ border-radius:999px; }
 
 /* the reply/edit strip slides in with a slightly softer card */
@@ -322,413 +278,11 @@
 .ci-medallion{ border-radius:26px; }
 
 /* =========================================================
-   5 · Channels — shared page vocabulary
-   .cn-title / .cn-sub serve two contexts: the navy hero on
-   /channels (§6 recolours them) and the plain page head that
-   /live shares (.cn-head, styled here — it had no rules at all).
-   ========================================================= */
-/* The discovery search reuses .ch-list-search, which §1 turned
-   into a 40px pill — beside the 42px filter chips that reads as
-   a misprint. Same pill, toolbar gauge. */
-.ch-list-search.cn-search{ height:42px; }
-
-.cn-head{
-  display:flex; align-items:flex-end; justify-content:space-between;
-  gap:16px; flex-wrap:wrap;
-  margin:2px 0 22px;
-}
-.cn-head > div{ flex:1 1 320px; min-width:0; }
-.cn-head .cn-title{ font-size:clamp(26px,3vw,32px); margin:0; }
-.cn-head .cn-sub{ margin-top:6px; }
-.cn-head .btn{ flex:0 0 auto; }
-
-/* =========================================================
-   6 · Channels — the navy broadcast plate (handoff signature)
-   Replaces §20.1's warm plate: deep navy gradient, gold-lit
-   medallion with expanding broadcast rings, inverted CTA.
-   Every §20 property that would bleed through is restated.
-   ========================================================= */
-.cn-hero{
-  border:0; box-shadow:0 18px 44px -24px rgba(0,23,47,.55);
-  gap:22px; padding:26px 28px;
-  background:
-    radial-gradient(120% 160% at 88% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(150deg,#00172f 0%,#002147 60%,#163e66 100%);
-  color:#dce9f6;
-}
-[dir="rtl"] .cn-hero{
-  background:
-    radial-gradient(120% 160% at 12% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(-150deg,#00172f 0%,#002147 60%,#163e66 100%);
-}
-.cn-hero-art{
-  width:68px; height:68px; border-radius:50%;
-  border:1px solid rgba(185,214,242,.4);
-  background:radial-gradient(circle at 50% 38%, rgba(255,255,255,.2), rgba(255,255,255,.07) 70%);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.25);
-  color:#b9d6f2;
-}
-.cn-hero-art .ico{ width:30px; height:30px; }
-/* the §20 pulse rings survive, re-inked for the navy plate */
-.cn-hero-art::before,
-.cn-hero-art::after{ border-color:rgba(185,214,242,.42); }
-.cn-hero .cn-eyebrow{ color:#a9b7cb; letter-spacing:.16em; }
-.cn-hero .cn-title{ color:#f2f0f0; font-size:clamp(27px,3.2vw,36px); }
-.cn-hero .cn-title em{ color:#b9d6f2; }
-.cn-hero .cn-sub{ color:#a9c4de; font-size:13.5px; }
-.cn-hero-stats{ color:#a9b7cb; }
-.cn-hero .cn-hero-stats b{ color:#dce9f6; }
-.cn-hero .cn-hero-sep{ color:rgba(185,214,242,.55); }
-/* the CTA inverts: paper button on navy */
-.cn-hero .btn-primary{
-  background:#ffffff; color:var(--navy);
-  box-shadow:0 10px 24px -12px rgba(0,0,0,.5);
-}
-.cn-hero .btn-primary:hover{ background:#e1ebf6; color:var(--navy-deep); }
-.cn-hero .btn-primary .ico{ color:var(--gold-deep); }
-
-/* =========================================================
-   7 · Channels — "Your channels" rail + crests
-   Crests go SOLID tint (the handoff's card identity): a white
-   serif letter on the discipline colour, everywhere the same.
-   ========================================================= */
-.cn-mine:hover{ border-color:var(--t,var(--gold)); }
-.cn-mine-crest{
-  background:var(--t,var(--navy));
-  border:0; color:#ffffff;
-  box-shadow:inset 0 -10px 18px -12px rgba(0,0,0,.45);
-}
-.cn-mine-dot{
-  background:linear-gradient(160deg,var(--gold) 0%,var(--gold-deep) 130%);
-  color:#ffffff;
-  box-shadow:0 0 0 2px var(--card);
-}
-.cn-section-n{ font-variant-numeric:tabular-nums; }
-
-/* =========================================================
-   8 · Channels — discovery cards
-   §20.4 keeps the geometry (cover · straddling crest · foot);
-   this deepens the cover into the handoff's plate gradient and
-   matches the crest to the rail's solid tint.
-   ========================================================= */
-.cn-card-cover{
-  background:
-    linear-gradient(150deg, rgba(0,0,0,.30) 0%, rgba(255,255,255,.10) 100%),
-    var(--t,var(--navy));
-}
-.cn-card-mark{ color:rgba(255,255,255,.22); }
-.cn-card-crest{
-  background:var(--t,var(--navy));
-  color:#ffffff;
-  border:3px solid var(--card);
-  box-shadow:inset 0 -12px 20px -14px rgba(0,0,0,.5), var(--shadow-sm);
-}
-/* the skeleton crest must stay a quiet grey — restate over the
-   solid tint above (same trick §20.5 used) */
-.cn-skel .cn-card-crest{ background:var(--line-soft); color:transparent; box-shadow:none; }
-.cn-skel .cn-card-cover{ background:var(--card-2); }
-
-.cn-card:hover{ border-color:var(--t,var(--gold)); }
-.cn-card-title{ color:var(--navy); }
-
-/* The foot now carries THREE actions (share · open · subscribe) —
-   at the grid's minimum card width they overflowed and the card's
-   overflow:hidden clipped the subscribe button. Compact the row and
-   let the actions wrap under the meta as the last resort. */
-.cn-card-foot{ flex-wrap:wrap; row-gap:8px; }
-.cn-card-acts{ gap:6px; }
-.cn-card-acts .cn-btn{ padding:0 12px; }
-/* the icon-only share stays a tight square */
-.cn-card-acts .cn-btn[title="Share"]{ width:34px; padding:0; display:inline-grid; place-items:center; }
-
-/* /c/{handle} — the share-link landing card: one channel card,
-   centred like an invitation, nothing else competing with it */
-.cn-linkcard{ max-width:380px; margin:7vh auto 0; }
-.cn-linkcard .cn-card{ box-shadow:var(--shadow); }
-.cn-linkcard-note{
-  margin:14px 6px 0; text-align:center;
-  color:var(--muted); font-size:12.5px; line-height:1.6;
-}
-
-/* =========================================================
-   9 · Live — directory
-   ========================================================= */
-/* A stream card is a <button>, and Chrome vertically CENTRES a block
-   button's content — so on a grid-stretched card with a short
-   description the cover drifted off the top edge. Making the button
-   itself a column pins the cover to the top; the body absorbs the
-   leftover height so the meta row still hugs its text. */
-.lv-card{
-  display:flex; flex-direction:column; align-items:stretch;
-  transition:border-color .16s var(--mx-ease), box-shadow .16s var(--mx-ease),
-             transform .16s var(--mx-ease);
-}
-.lv-card-thumb{ width:100%; flex:0 0 auto; }
-.lv-card-body{ width:100%; flex:1 1 auto; }
-.lv-card:hover{
-  border-color:var(--live);
-  box-shadow:var(--shadow);
-  transform:translateY(-2px);
-}
-.lv-card:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
-.lv-card-thumb{
-  background:
-    radial-gradient(120% 130% at 85% 12%, rgba(31,78,126,.55) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(135deg,#00172f 0%,#002147 70%,#22456b 100%);
-  color:rgba(242,240,240,.45);
-}
-.lv-card-body h3{ color:var(--navy-deep); font-size:15.5px; }
-.lv-card-meta .pill{
-  padding:1px 8px; font-size:10.5px; font-weight:700;
-  color:var(--gold-deep); background:var(--gold-wash);
-}
-
-/* The header's actions are a wrapper div now (Your streams + Go live), and
-   `.cn-head > div` above hands every direct div the TITLE block's
-   `flex:1 1 320px` — which would let the buttons claim half the header. The
-   class selector outranks it (0,2,0 beats 0,1,1) whatever the source order. */
-.cn-head > .lv-head-acts{ flex:0 0 auto; }
-
-/* the LIVE chip squares off — broadcast grammar, not a pill */
-.lv-badge{
-  border-radius:7px; padding:4px 11px;
-  font-size:12px; letter-spacing:.07em;
-  box-shadow:0 4px 12px -4px rgba(194,72,61,.6);
-}
-.lv-badge.sm{ border-radius:6px; padding:3px 8px; font-size:10px; }
-
-/* =========================================================
-   9.5 · Live — the "following is live" rail
-   The ring carries the whole signal, so it is the only thing
-   here that moves: an ember glow that breathes on a slow beat,
-   the way the .lv-dot does inside the badge. Geometry stays in
-   chat-extras §10 — this layer only gives it the identity.
-   ========================================================= */
-.lv-rail-head h2,
-.lv-sec h2{ font-family:var(--serif); font-size:15px; color:var(--navy-deep); }
-
-.lv-cell-ring{
-  box-shadow:0 6px 18px -10px rgba(194,72,61,.75);
-  animation:lvRing 2.6s var(--mx-ease) infinite;
-  transition:transform .16s var(--mx-ease);
-}
-@keyframes lvRing{
-  0%,100%{ box-shadow:0 6px 18px -10px rgba(194,72,61,.7) }
-  50%    { box-shadow:0 7px 24px -8px  rgba(194,72,61,1) }
-}
-.lv-cell:hover .lv-cell-ring{ transform:scale(1.05); }
-.lv-cell:active .lv-cell-ring{ transform:scale(.99); }
-.lv-cell:hover .lv-cell-nm{ color:var(--navy-deep); }
-/* the ring IS the control's shape — outline the circle, not the column */
-.lv-cell:focus-visible{ outline:none; }
-.lv-cell:focus-visible .lv-cell-ring{ outline:2px solid var(--blue); outline-offset:3px; }
-
-.lv-cell-tag{
-  box-shadow:0 3px 9px -3px rgba(194,72,61,.7);
-  /* the chip sits ON the paper the page is made of, so the notch it cuts
-     out of the ring has to be that same paper — restated here because the
-     rail also rides the card surface inside a channel page */
-  border-color:var(--paper);
-}
-.lv-card-host small{ color:var(--muted); }
-
-/* =========================================================
-   10 · Live — the room
-   The chat rail pins itself beside the stage on desktop, so
-   scrolling the description never scrolls the conversation away
-   — the handoff's fixed-room feel without fighting the page
-   shell. Releases below 900px (chat-extras §10 stacks it).
-   ========================================================= */
-.lv-room{ gap:18px; }
-.lv-stage{
-  box-shadow:0 26px 60px -30px rgba(11,18,32,.6);
-}
-.lv-meta-main h1{ color:var(--navy-deep); font-size:23px; }
-.lv-chat{
-  position:sticky; inset-block-start:76px;
-  height:calc(100dvh - 76px - 28px);
-  max-height:820px;
-  box-shadow:var(--shadow-sm);
-}
-.lv-chat-head h2{ font-family:var(--serif); font-size:15px; }
-.lv-chat-log{ padding:12px 12px; gap:6px; }
-.lv-chat-log .lv-line{
-  padding:4px 7px; border-radius:9px;
-  transition:background .14s var(--mx-ease);
-}
-.lv-chat-log .lv-line:not(.lv-line-presence):hover{ background:var(--mx-soft); }
-.lv-line-av{ border-radius:50%; }
-.lv-line-av:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
-.lv-chat-send .ch-send{ width:38px; height:38px; }
-.lv-chat-send .ch-send .ico{ width:17px; height:17px; }
-
-/* ingest — the gold-sealed card it deserves */
-.lv-ingest{ border-radius:var(--r-lg); }
-.lv-ingest-t > .ico{ color:var(--gold-deep); }
-.lv-ingest-t b{ font-weight:650; }
-
-/* the ended plate */
-.lv-ended .ico.lg{ width:34px; height:34px; color:rgba(185,214,242,.8); }
-
-/* =========================================================
-   10.5 · Calls — the .cl-* surface joins the design language
-   Re-skins chat-extras §8/§18 property-by-property: the frame
-   becomes the navy broadcast plate (same gradient family as the
-   channels hero and live thumbs), controls go glassy with lift,
-   Answer breathes while ringing. MECHANISMS UNTOUCHED: the
-   z-ladder (pill 150 / overlay 160 / devmenu 170), the 1px
-   mounted <video> rules, the auto-hide chrome transitions on
-   .cl-head/.cl-bar, and every measured --lvl behaviour.
-   ========================================================= */
-
-/* the frame — flat navy-deep becomes the broadcast plate */
-.cl-frame{
-  border-radius:20px;
-  border:1px solid rgba(255,255,255,.08);
-  background:
-    radial-gradient(120% 150% at 85% -12%, rgba(31,78,126,.42) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(165deg,#00172f 0%,#101d30 100%);
-  box-shadow:0 32px 80px -32px rgba(0,0,0,.7);
-}
-/* a VOICE call has no video to protect — let the plate glow through
-   instead of sitting on a near-black stage */
-.cl-overlay.voice .cl-stage{ background:transparent; }
-.cl-overlay.voice .cl-tile{ background:rgba(255,255,255,.05); }
-
-/* head — serif identity, gold ringing status (both already there);
-   just seat the actions in the glass language */
-.cl-head-id b{ font-size:17px; }
-.cl-head-acts .icon-btn{
-  background:rgba(255,255,255,.06);
-  transition:background .16s var(--mx-ease), color .16s var(--mx-ease);
-}
-
-/* the ringing card — a warm halo behind the seal */
-.cl-await-av::before{
-  content:""; position:absolute; inset:-34px; border-radius:50%;
-  background:radial-gradient(circle, rgba(185,214,242,.16) 0%, transparent 65%);
-  pointer-events:none;
-}
-.cl-await-nm{ font-size:23px; }
-.cl-await-sub{ font-size:13.5px; }
-.cl-overlay.ringing .cl-await-sub{ color:#d6e7f8; }
-
-/* controls — glass coins that lift; the off-inversion stays */
-.cl-ctl{
-  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
-  transition:background .16s var(--mx-ease), color .16s var(--mx-ease),
-             transform .14s var(--mx-ease), box-shadow .16s var(--mx-ease);
-}
-.cl-ctl:hover{ transform:translateY(-2px); box-shadow:0 10px 22px -10px rgba(0,0,0,.55); }
-.cl-ctl:active{ transform:scale(.94); }
-.cl-ctl:focus-visible,
-.cl-btn:focus-visible,
-.cl-pill-main:focus-visible,
-.cl-pill-ic:focus-visible,
-.cl-pill-x:focus-visible{ outline:2px solid #8fc1ee; outline-offset:2px; }
-
-/* Answer / End — weighted, and Answer breathes while it rings */
-.cl-btn{
-  transition:background .16s var(--mx-ease), transform .14s var(--mx-ease),
-             box-shadow .16s var(--mx-ease);
-}
-.cl-btn:hover{ transform:translateY(-2px); }
-.cl-btn:active{ transform:scale(.96); }
-.cl-btn.accept{
-  background:linear-gradient(180deg,#37905f,#2a6e4c);
-  box-shadow:0 10px 26px -10px rgba(47,122,85,.65);
-  animation:mxAnswer 1.8s ease-in-out infinite;
-}
-.cl-btn.accept:hover{ background:linear-gradient(180deg,#3d9a67,#2f7a55); }
-.cl-btn.decline{ box-shadow:0 10px 26px -10px rgba(194,72,61,.6); }
-@keyframes mxAnswer{
-  0%,100%{ box-shadow:0 10px 26px -10px rgba(47,122,85,.65); }
-  50%{ box-shadow:0 10px 34px -8px rgba(127,191,165,.75); }
-}
-
-/* self view — a framed miniature. max-height caps it on SHORT stages
-   (voice + screen-share, small windows): its fixed 3/4 ratio could
-   otherwise outgrow the stage and climb over the header. */
-.cl-self{
-  border-radius:14px;
-  border:1px solid rgba(255,255,255,.22);
-  box-shadow:0 14px 34px -14px rgba(0,0,0,.6);
-  max-height:72%;
-}
-
-/* tiles — soften the video corners into the plate */
-.cl-tile{ border-radius:14px; }
-
-/* the collapsed pill — brand ring + gold seam so it reads as IKA,
-   not as a generic dark blob floating over the page */
-.cl-pill{
-  border:1px solid rgba(185,214,242,.35);
-  background:
-    radial-gradient(120% 150% at 80% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 60%),
-    var(--navy-deep);
-  padding:5px;
-}
-.cl-pill-t{ font-variant-numeric:tabular-nums; }
-
-@media (max-width:720px){
-  /* chat-extras §8's phone rules load BEFORE this layer — restate the
-     full-bleed frame or the 20px radius/border above leaks onto phones */
-  .cl-frame{ border-radius:0; border:0; }
-}
-
-@media (prefers-reduced-motion:reduce){
-  .cl-btn.accept{ animation:none; }
-  .cl-ctl,.cl-btn{ transition:none; }
-  .cl-ctl:hover,.cl-ctl:active,.cl-btn:hover,.cl-btn:active{ transform:none; }
-}
-
-/* =========================================================
-   11 · Entrances — cards rise in, once, quickly
-   (§20.4 already staggers .cn-card; .lv-card and .cn-mine join
-   the same motion so the three surfaces feel like one system.)
-   ========================================================= */
-/* `backwards`, NOT `both`: a held final keyframe (transform:none)
-   outranks normal author rules and would permanently suppress the
-   :hover lifts below — the exact trap chat-extras §21.2 documents. */
-@keyframes mxRise{ from{ opacity:0; transform:translateY(9px) } to{ opacity:1; transform:none } }
-.lv-grid > .lv-card{ animation:mxRise .32s var(--mx-ease) backwards; }
-.lv-grid > .lv-card:nth-child(2){ animation-delay:.04s }
-.lv-grid > .lv-card:nth-child(3){ animation-delay:.08s }
-.lv-grid > .lv-card:nth-child(4){ animation-delay:.12s }
-.lv-grid > .lv-card:nth-child(5){ animation-delay:.16s }
-.lv-grid > .lv-card:nth-child(6){ animation-delay:.20s }
-.cn-rail > .cn-mine{ animation:mxRise .3s var(--mx-ease) backwards; }
-.cn-rail > .cn-mine:nth-child(2){ animation-delay:.05s }
-.cn-rail > .cn-mine:nth-child(3){ animation-delay:.10s }
-.cn-rail > .cn-mine:nth-child(4){ animation-delay:.15s }
-
-/* =========================================================
    12 · Responsive seams this layer adds
-   (chat.css §10 and chat-extras §20.7 keep everything they
-   already own — only the new pieces are handled here.)
+   (chat.css §10 keeps everything it already owns — only the
+   new pieces are handled here.)
    ========================================================= */
-@media (max-width:900px){
-  /* stacked room: the chat card scrolls with the page again */
-  .lv-chat{ position:static; height:min(56vh,460px); max-height:none; }
-}
 @media (max-width:720px){
-  .cn-head{ align-items:stretch; flex-direction:column; }
-  /* `flex:1 1 320px` above is a WIDTH basis for the row layout — the moment
-     the header turns into a column that same basis becomes a HEIGHT, and the
-     title block was being inflated to 320px. Measured on /live at 390px: a
-     376px-tall header holding 73px of text, with the "Go live" button pushed
-     most of a screen below the subtitle. */
-  .cn-head > div{ flex:0 0 auto; }
-  .cn-head .btn{ width:100%; justify-content:center; }
-  /* the two header actions stack rather than fighting over one row */
-  .cn-head > .lv-head-acts{ flex-direction:column; align-items:stretch; }
-  .cn-hero{
-    box-shadow:0 14px 34px -20px rgba(0,23,47,.5);
-    /* restate chat-extras §20.7's phone metrics — this file loads
-       after it, so the desktop gap/padding above would win */
-    gap:16px; padding:22px;
-  }
-
   /* CASCADE RULE OF THIS FILE: chat.css §10's phone compacts load
      BEFORE this sheet, so every unconditional rule above that §10
      also compacts must be restated here or desktop metrics leak
@@ -752,26 +306,9 @@
    ========================================================= */
 @media (prefers-reduced-motion:reduce){
   .ch-blank-mark::before,.ch-blank-mark::after{ animation:none; opacity:0; }
-  .lv-grid > .lv-card,.cn-rail > .cn-mine{ animation:none; }
-  .lv-card,.lv-chat-log .lv-line{ transition:none; }
-  .lv-card:hover{ transform:none; }
-  /* the rail's ember pulse — the ring's colour still says LIVE without it */
-  .lv-cell-ring{ animation:none; transition:none; }
-  .lv-cell:hover .lv-cell-ring,
-  .lv-cell:active .lv-cell-ring{ transform:none; }
   .ch-send:not(:disabled):hover,
   .ch-send:not(:disabled):active{ transform:none; }
 }
-
-/* =========================================================
-   14 · Prototype polish — 2026-07 chat-prototypes handoff
-   Style-only refinements mapped onto the REAL class
-   vocabulary. Placement in THIS file (after chat.css and
-   chat-extras.css) is what lets equal-specificity rules win
-   on source order; the poll/discover refinements live in
-   channels-pro.css instead because THAT file loads after
-   this one.
-   ========================================================= */
 
 /* -- Messages · the typing bubble reads as an incoming bubble -- */
 .ch-typing-bubble{
@@ -818,100 +355,19 @@
 }
 .ci-hero-av::after{ animation-delay:1.6s; }
 
-/* -- Channel posts · article column: the card spans the reading width -- */
-.ch-row.is-post{ margin-top:18px; animation-duration:.32s; }
-.ch-row.is-post .ch-stack{ max-width:min(100%,720px); flex:1 1 auto; }
-.ch-row.is-post .ch-bubble{ padding:14px 16px 12px; border-radius:18px; line-height:1.75; }
-.ch-row.is-post .ch-row-av .avatar{ border-radius:10px; }
-
 /* -- File attachment · borderless sunken document tile -- */
 .ch-file{
   border:0; border-radius:12px; padding:9px 11px;
   box-shadow:inset 0 0 0 1px transparent; transition:box-shadow .14s ease;
 }
 .ch-file:hover{ box-shadow:inset 0 0 0 1px var(--blue); transform:none; }
-.ch-file-ico{ width:40px; height:48px; border-radius:8px; }
-
-/* -- Live · the following rail is a card plate; the ring notch and LIVE
-      tag re-key to the card surface now behind them -- */
-.lv-rail{
-  padding:14px 14px 4px; border:1px solid var(--line);
-  border-radius:var(--r-xl); background:var(--card); box-shadow:var(--shadow-sm);
-}
-.lv-rail .lv-cell-plate{ background:var(--card); }
-.lv-rail .lv-cell-tag{ border-color:var(--card); }
-.lv-cell-age{ font-family:var(--mono,monospace); font-size:10.5px; letter-spacing:-.01em; }
-
-/* -- Live · Go live is the page's one hot control: red fill + red glow
-      (prototype .golive), not another navy button -- */
-.lv-page .lv-head-acts .btn-primary{
-  background:var(--live); color:#fff;
-  box-shadow:0 6px 18px -6px rgba(194,72,61,.55);
-}
-.lv-page .lv-head-acts .btn-primary:hover{
-  background:#a83a30;
-  box-shadow:0 8px 22px -6px rgba(194,72,61,.7);
-}
-
-/* -- Live · one broadcast chip grammar: stage LIVE + host ON AIR -- */
-.lv-live-pill, .stg-onair{
-  border-radius:7px; letter-spacing:.07em;
-  box-shadow:0 4px 12px -4px rgba(194,72,61,.6);
-}
-
-/* -- Live · chat lines rise in as they land -- */
-.lv-chat-log .lv-line{ animation:mxRise .26s var(--mx-ease) backwards; }
-
-/* -- Live · the stage is the navy broadcast plate -- */
-.lv-stage{
-  background:
-    radial-gradient(120% 150% at 85% -12%, rgba(31,78,126,.42) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(135deg,#00172f 0%,#002147 70%,#22456b 100%);
-}
-/* the player-gradient band the stage controls ride on; z 1 stays above
-   the z-auto video and the camera-off plate, and slots under the cell
-   chrome stg-tag/stg-ctl(2), floats(3), overlay/topbar(4), rail(5);
-   pointer-events:none keeps taps on video */
-.lv-stage:has(.stg-grid)::after{
-  content:''; position:absolute; inset-inline:0; inset-block-end:0;
-  height:84px; z-index:1; pointer-events:none;
-  background:linear-gradient(transparent, rgba(11,18,32,.55));
-}
-
-/* -- Live · a toggled-OFF cast control flips to the light inverted fill
-      (prototype hostbtn.is-off) so mute reads at a glance on the dark
-      stage; aria-pressed=true here means the track is OFF -- */
-/* :not(.rec-on) — the Record button also carries aria-pressed, but there
-   pressed means recording ON and it must keep its red .rec-on fill */
-.stg-cast-btn[aria-pressed="true"]:not(.rec-on){
-  background:#ffffff; color:var(--navy-deep); border-color:#ffffff;
-}
-.stg-cast-btn[aria-pressed="true"]:not(.rec-on):hover{ background:#fff; border-color:#fff; }
-
-/* -- Live · the ended plate leads with a gold seal -- */
-.lv-ended{ gap:10px; }
-.lv-ended .ico.lg{
-  width:58px; height:58px; padding:13px;
-  border:1px solid rgba(185,214,242,.55); border-radius:50%;
-  background:rgba(185,214,242,.08);
-}
-.lv-ended h3{ font-size:22px; }
+.ch-file-ico{ width:40px; height:48px; border-radius:8px; }      
 
 /* Phone restatements — chat.css §10 loads BEFORE this layer, so every
    unconditional rule above on a §10-compacted selector needs its own
    ≤720 value (cascade rule; see the file header). */
-@media (max-width:720px){
-  .ch-row.is-post{ margin-top:14px; }
-  .ch-row.is-post .ch-stack{ max-width:100%; }
-  .ch-row.is-post .ch-bubble{ padding:12px 13px 10px; }
-  .lv-stage:has(.stg-grid)::after{ height:132px; }
-}
-@media (max-width:600px){
-  .lv-rail{ padding:11px 11px 2px; }
-}
 @media (prefers-reduced-motion:reduce){
   .ci-hero-av::before,.ci-hero-av::after{ animation:none; opacity:0; }
-  .lv-chat-log .lv-line{ animation:none; }
   .ch-file{ transition:none; }
 }
 
@@ -967,9 +423,8 @@
    (22px pill − 9px overlap), and the bottom-aligned avatar would sink to its
    level — the face hanging under the message instead of beside its last
    line. Lift it by exactly that extension, calibrated to the pill metrics
-   above. Broadcast posts top-align their avatar (channels-pro.css) and are
-   excluded. */
-.ch-row:not(.is-post):has(.ch-reacts) .ch-row-av{ margin-bottom:15px; }
+   above. */
+.ch-row:has(.ch-reacts) .ch-row-av{ margin-bottom:15px; }
 
 /* ---- new followers — an invitation to talk, answered in place ---- */
 .cv-flw{
@@ -1030,176 +485,6 @@
 .cv-flw-row:hover .cv-flw-cta{ background:var(--navy-deep); }
 @media (prefers-reduced-motion:reduce){
   .cv-flw-row{ transition:none; }
-}
-
-/* =========================================================
-   16 · Live viewer room — prototype grammar (2026-07-30)
-   The stage chrome, chat rail, meta block and ingest panel
-   take the chat-prototypes' LiveStreaming design, bound to
-   the REAL StreamRoom classes. Style-only; §23's stacking
-   rungs (ovl 4 · rail 5) and phone behaviour are untouched.
-   ========================================================= */
-
-/* ---- stage chrome: one glass grammar ---- */
-.lv-topbar{ gap:8px; }
-.lv-count{
-  border-radius:7px; padding:4px 10px;
-  background:rgba(11,18,32,.55); backdrop-filter:blur(8px);
-  font:600 12px/1.5 var(--sans); letter-spacing:.01em;
-}
-.lv-ctl{
-  width:36px; height:36px;
-  background:rgba(255,255,255,.14); backdrop-filter:blur(8px);
-  transition:background .14s ease, transform .12s ease;
-}
-.lv-ctl:hover{ background:rgba(255,255,255,.26); transform:translateY(-1px); }
-.lv-sound-pill{
-  border-radius:999px;
-  background:rgba(255,255,255,.14); backdrop-filter:blur(8px); color:#f2f0f0;
-  font-weight:650;
-}
-.lv-sound-pill:hover{ background:rgba(255,255,255,.26); }
-
-/* the tap rail becomes the player's circular glass buttons */
-.lv-react-btn{
-  width:40px; height:40px; border:0; border-radius:50%;
-  background:rgba(255,255,255,.14); backdrop-filter:blur(8px);
-  font-size:18px;
-  transition:background .14s ease, transform .12s ease;
-}
-.lv-react-btn:hover{ background:rgba(255,255,255,.26); transform:translateY(-2px); }
-
-/* ---- meta block: serif masthead over a quiet byline row ---- */
-.lv-meta-main h1{
-  font-family:var(--serif); font-size:clamp(19px,2vw,23px);
-  font-weight:600; letter-spacing:-.3px; line-height:1.3;
-  color:var(--navy-deep); text-wrap:pretty;
-}
-.lv-meta-main p{ font-size:14.5px; line-height:1.7; color:var(--ink-soft); text-wrap:pretty; }
-.lv-meta-row{ gap:14px; font-size:12.5px; color:var(--muted); }
-.lv-meta-row .ico{ color:var(--muted); }
-
-/* ---- chat rail: the prototype chatrail card ---- */
-.lv-chat{ box-shadow:var(--shadow-sm); }
-.lv-chat-head{ gap:9px; padding:13px 15px; }
-.lv-chat-head h2{ font:600 15px/1 var(--serif); color:var(--navy-deep); }
-.lv-chat-n{
-  padding:2px 9px; border-radius:999px;
-  background:var(--card-2); color:var(--ink-soft);
-  font:700 10.5px/1.7 var(--sans); letter-spacing:.02em;
-}
-.lv-chat-log{ padding:12px; gap:6px; }
-.lv-chat-log .lv-line{
-  padding:4px 7px; border-radius:9px;
-  transition:background .14s ease;
-}
-.lv-chat-log .lv-line:hover{ background:var(--mx-soft); }
-.lv-line-body{ font-size:13px; }
-.lv-line-body b{ display:block; font-size:12px; font-weight:700; color:var(--navy); margin-block-end:1px; }
-.lv-line-presence{
-  font-size:11.5px; font-style:normal; color:var(--muted);
-  padding:3px 7px;
-}
-.lv-line-gift{
-  padding:4px 7px; border-radius:9px;
-  background:var(--gold-wash); color:var(--gold-deep);
-}
-.lv-chat-empty{
-  padding:18px 14px; text-align:center;
-  font-size:12.5px; line-height:1.6; color:var(--muted); text-wrap:pretty;
-}
-/* composer: pill field + the send coin */
-.lv-chat-send{ gap:8px; }
-.lv-chat-send .field{ border-radius:999px; padding:0 15px; }
-.lv-chat-send .ch-send{ width:40px; height:40px; flex:0 0 auto; }
-
-/* ---- host ingest: the gold broadcast panel ---- */
-.lv-ingest{
-  border-color:var(--brass-soft);
-  background:var(--gold-wash);
-}
-.lv-ingest-t b{ font-size:13.5px; color:var(--ink); }
-.lv-ingest-row code{
-  padding:8px 12px; border-radius:9px;
-  border:1px solid var(--brass-soft); background:var(--card);
-  font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
-}
-
-@media (prefers-reduced-motion:reduce){
-  .lv-ctl, .lv-react-btn, .lv-chat-log .lv-line{ transition:none; }
-  .lv-ctl:hover, .lv-react-btn:hover{ transform:none; }
-}
-
-/* the host's chat lines carry the prototype's navy HOST tag */
-.lv-line-hosttag{
-  display:inline-block; vertical-align:1px;
-  margin-inline-start:6px; padding:1px 6px;
-  border-radius:5px; background:var(--navy); color:#f2f0f0;
-  font:700 9px/1.5 var(--sans); font-style:normal; letter-spacing:.06em;
-}
-
-/* the host castbar now rides INSIDE .lv-stage on the bottom gradient
-   band (prototype player bar): dark-glass pills, red on-air chip. z 3
-   sits with the floats rung — above the band(1) and cell chrome(2),
-   under the phone overlay(4) and react rail(5). */
-.lv-stage .stg-castbar{
-  position:absolute; inset-inline:0; inset-block-end:12px;
-  justify-content:center; margin:0; padding-inline:12px;
-  z-index:3; pointer-events:none; flex-wrap:nowrap;
-}
-.lv-stage .stg-castbar > *{ pointer-events:auto; }
-.lv-stage .stg-onair{
-  background:var(--live); box-shadow:0 4px 12px -4px rgba(194,72,61,.6);
-}
-.lv-stage .stg-cast-btn{
-  border:0; border-radius:999px;
-  background:rgba(11,18,32,.55); backdrop-filter:blur(8px); color:#f2f0f0;
-  transition:background .14s ease, transform .12s ease;
-}
-.lv-stage .stg-cast-btn:hover{
-  background:rgba(11,18,32,.75); border-color:transparent; transform:translateY(-1px);
-}
-.lv-stage .stg-cast-btn.rec-on{
-  background:rgba(194,72,61,.85); color:#fff;
-}
-.lv-stage .stg-cast-btn.rec-on .lv-dot{ background:#fff; }
-/* the §14 light inverted OFF-state stays legible on the dark band; only
-   its hover needs restating against the glass hover above */
-.lv-stage .stg-cast-btn[aria-pressed="true"]:not(.rec-on){
-  background:#ffffff; color:var(--navy-deep);
-}
-.lv-stage .stg-cast-btn[aria-pressed="true"]:not(.rec-on):hover{
-  background:#fff; transform:translateY(-1px);
-}
-/* health warnings live below the stage in their own block */
-.lv-cast-warns{
-  margin-block-start:10px;
-  display:flex; flex-direction:column; gap:6px;
-}
-/* phones: the stage bottom belongs to the overlay comments + pinned
-   composer (§23, z4/z5) — the castbar docks under the topbar instead */
-@media (max-width:720px){
-  .lv-stage .stg-castbar{
-    inset-block-end:auto; inset-block-start:52px;
-    justify-content:flex-start; padding-inline:10px;
-    flex-wrap:wrap;
-  }
-}
-@media (prefers-reduced-motion:reduce){
-  .lv-stage .stg-cast-btn{ transition:none; }
-  .lv-stage .stg-cast-btn:hover,
-  .lv-stage .stg-cast-btn[aria-pressed="true"]:not(.rec-on):hover{ transform:none; }
-}
-
-/* the ticking elapsed clock beside the watching chip — mono glass, the
-   prototype's stage timecode */
-.lv-elapsed{
-  display:inline-flex; align-items:center;
-  padding:4px 10px; border-radius:7px;
-  background:rgba(11,18,32,.55); backdrop-filter:blur(8px);
-  color:#f2f0f0;
-  font:400 11.5px/1.5 var(--mono);
-  font-variant-numeric:tabular-nums; letter-spacing:.02em;
 }
 
 /* =========================================================
@@ -1315,7 +600,7 @@
    fold to the nearest step (≤30ms — imperceptible, now named). The spring
    pops (badge/receipt/quick-react) keep their own overshoot timings: they
    are calibrated, not drifting. */
-.ch-row:not(.is-post){ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
+.ch-row{ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
 .ch-tools{ transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
 .ch-send{ transition:background var(--t-base) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
 .ch-ctx{ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
@@ -1421,7 +706,6 @@
 /* §19 continued — utilities the JSX pass introduced */
 .ch-menu-rove{ display:contents; }                 /* keyboard-roving wrapper — zero box */
 .ch-srmeta{ user-select:none; }                    /* sr-only provenance; drag-copies skip it like .ch-meta */
-.ch-bubble.protected .ch-text{ user-select:none; } /* protected content: the no-copy promise now covers selection */
 .ch-load-error{
   display:flex; flex-direction:column; align-items:center; gap:var(--sp-2);
   color:var(--danger);

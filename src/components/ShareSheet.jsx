@@ -40,8 +40,7 @@ let seq = 0
 
 /** Open the share sheet. Falls back to a clipboard copy if no host is mounted.
  *  Pass `url` for surfaces whose response already carries a ready-to-share
- *  link (channels' /c/{handle}, live's /live/{id}) — no share-link API is
- *  fetched and no share is recorded for those. */
+ *  link — no share-link API is fetched and no share is recorded for those. */
 export function openShare(opts = {}) {
   if (openFn) openFn({ id: ++seq, ...opts })
   else {
@@ -59,7 +58,7 @@ export function ShareHost() {
 
 function ShareModal({ sheet, onClose }) {
   const { kind, id, title, onShared } = sheet
-  /* A DIRECT url (channels /c/{handle}, live /live/{id}) arrives ready-made
+  /* A DIRECT url arrives ready-made
      on the response — there is no share-link service to consult and no share
      counter to record for those surfaces. */
   const direct = sheet.url || null
@@ -114,13 +113,13 @@ function ShareModal({ sheet, onClose }) {
   const copy = () => { navigator.clipboard?.writeText(url).then(() => showToast('Link copied')).catch(() => {}); record() }
   const nativeShare = () => {
     record()
-    if (typeof navigator !== 'undefined' && navigator.share) navigator.share({ title: title || 'Hikmah Web', url }).catch(() => {})
+    if (typeof navigator !== 'undefined' && navigator.share) navigator.share({ title: title || 'Nibras', url }).catch(() => {})
     else copy()
   }
   const social = (href) => { record(); window.open(href, '_blank', 'noopener,noreferrer') }
 
   const enc = encodeURIComponent(url)
-  const encT = encodeURIComponent(title || 'Shared from Hikmah Web')
+  const encT = encodeURIComponent(title || 'Shared from Nibras')
   const SOCIAL = [
     { key: 'wa', label: 'WhatsApp', color: '#1faf54', icon: 'message', href: `https://wa.me/?text=${encT}%20${enc}` },
     { key: 'tg', label: 'Telegram', color: '#229ED9', icon: 'send',    href: `https://t.me/share/url?url=${enc}&text=${encT}` },

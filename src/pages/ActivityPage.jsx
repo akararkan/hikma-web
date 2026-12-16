@@ -153,7 +153,7 @@ export function ActivityPage() {
         {loading ? <Loader label={isMentions ? 'Loading your mentions…' : 'Loading activity…'}/>
           : !items.length ? (isMentions
             ? <EmptyState icon="at" title="No mentions yet" sub="When someone @mentions you in a post, comment, research, or Q&A, it will appear here."/>
-            : <EmptyState icon="list" title="No activity yet" sub="Your actions across Hikmah Web will appear here."/>)
+            : <EmptyState icon="list" title="No activity yet" sub="Your actions across Nibras will appear here."/>)
           : (
             <div className="card t-stagger" style={{ overflow:'hidden' }}>
               {grouped.map(({ a, head }) => {

@@ -142,7 +142,7 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
   return (
     <div className="ch-modal-overlay" role="dialog" aria-modal="true" aria-label="Send a poll, location or contact"
       onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}>
-      <div className="ch-modal cn-modal">
+      <div className="ch-modal fm-modal">
         <div className="ch-modal-head">
           <h3><Icon name="compose" className="sm"/>Send something else</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close" disabled={busy}>
@@ -150,7 +150,7 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
           </button>
         </div>
 
-        <div className="ch-modal-body cn-modal-body single">
+        <div className="ch-modal-body fm-modal-body">
           {/* Above the form, not below the Send button: it is the answer to the
               press that just happened, and the fields it refers to are what the
               author is about to scroll through. No retry — a message send only
@@ -170,14 +170,14 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
           </div>
 
           {kind === 'POLL' && (
-            <div className="cn-form">
-              <label className="cn-field">
+            <div className="fm-form">
+              <label className="fm-field">
                 <span>Question</span>
                 <input className="field" maxLength={300} value={question} dir="auto" autoFocus
                   onChange={e => setQuestion(e.target.value)} placeholder="What should we read next?"/>
               </label>
 
-              <div className="cn-field">
+              <div className="fm-field">
                 <span>Options <small>2 to {MAX_OPTIONS}</small></span>
                 {options.map((o, i) => (
                   <div className="pc-opt" key={i}>
@@ -209,7 +209,7 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
                   </div>
                 ))}
                 {options.length < MAX_OPTIONS && (
-                  <button type="button" className="cn-btn" onClick={() => setOptions(prev => [...prev, ''])}>
+                  <button type="button" className="fm-btn" onClick={() => setOptions(prev => [...prev, ''])}>
                     <Icon name="compose" className="xs"/>Add option
                   </button>
                 )}
@@ -253,7 +253,7 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
               </div>
 
               {quiz && (
-                <label className="cn-field">
+                <label className="fm-field">
                   <span>Explanation <small>shown after answering</small></span>
                   <textarea className="field" rows={2} maxLength={200} value={explanation} dir="auto"
                     onChange={e => setExplanation(e.target.value)}
@@ -264,28 +264,28 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
           )}
 
           {kind === 'LOCATION' && (
-            <div className="cn-form">
+            <div className="fm-form">
               <button className="btn" onClick={locate} disabled={locating}>
                 <Icon name="pin" className="xs"/>{locating ? 'Finding you…' : 'Use my location'}
               </button>
               <div className="pc-two">
-                <label className="cn-field">
+                <label className="fm-field">
                   <span>Latitude</span>
                   <input className="field" inputMode="decimal" value={loc.latitude}
                     onChange={e => setLoc(l => ({ ...l, latitude: e.target.value }))} placeholder="36.19"/>
                 </label>
-                <label className="cn-field">
+                <label className="fm-field">
                   <span>Longitude</span>
                   <input className="field" inputMode="decimal" value={loc.longitude}
                     onChange={e => setLoc(l => ({ ...l, longitude: e.target.value }))} placeholder="44.01"/>
                 </label>
               </div>
-              <label className="cn-field">
+              <label className="fm-field">
                 <span>Name <small>optional</small></span>
                 <input className="field" maxLength={120} value={loc.name} dir="auto"
                   onChange={e => setLoc(l => ({ ...l, name: e.target.value }))} placeholder="Erbil Citadel"/>
               </label>
-              <label className="cn-field">
+              <label className="fm-field">
                 <span>Address <small>optional</small></span>
                 <input className="field" maxLength={200} value={loc.address} dir="auto"
                   onChange={e => setLoc(l => ({ ...l, address: e.target.value }))}/>
@@ -294,20 +294,20 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
           )}
 
           {kind === 'CONTACT' && (
-            <div className="cn-form">
+            <div className="fm-form">
               <div className="pc-two">
-                <label className="cn-field">
+                <label className="fm-field">
                   <span>First name</span>
                   <input className="field" maxLength={80} value={contact.firstName} dir="auto" autoFocus
                     onChange={e => setContact(c => ({ ...c, firstName: e.target.value }))}/>
                 </label>
-                <label className="cn-field">
+                <label className="fm-field">
                   <span>Last name</span>
                   <input className="field" maxLength={80} value={contact.lastName} dir="auto"
                     onChange={e => setContact(c => ({ ...c, lastName: e.target.value }))}/>
                 </label>
               </div>
-              <label className="cn-field">
+              <label className="fm-field">
                 <span>Phone</span>
                 <input className="field" type="tel" maxLength={32} value={contact.phone}
                   onChange={e => setContact(c => ({ ...c, phone: e.target.value }))} placeholder="+964…"/>

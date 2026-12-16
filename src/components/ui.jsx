@@ -128,13 +128,9 @@ export const ICON_PATHS = {
   camera:    '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
   sparkle:   '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
 
-  /* ---- calls · channels · live · scheduling ---- */
+  /* ---- scheduling ---- */
   phone:     '<path d="M6.5 3h3l1.5 5-2.2 1.6a12.5 12.5 0 0 0 5.6 5.6L16 13l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17.5 17.5 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3z"/>',
-  phoneoff:  '<path d="M9.4 4.6 9.9 8l-2 1.5a12.5 12.5 0 0 0 4.7 4.7L14 12l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5 17.4 17.4 0 0 1-9.5-4M4.6 9.6A17.3 17.3 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3h3"/><path d="M3 3l18 18"/>',
   videooff:  '<path d="M17 9.5V8a2 2 0 0 0-2-2H9.5M5.2 6.2A2 2 0 0 0 3 8v8a2 2 0 0 0 2 2h10a2 2 0 0 0 1.8-1.2"/><path d="M17 10l4-2v8l-4-2"/><path d="M3 3l18 18"/>',
-  micoff:    '<path d="M9 9V6a3 3 0 0 1 5.9-.7M15 12V9M5 11a7 7 0 0 0 10.6 6M19 11a7 7 0 0 1-.6 2.8M12 18v3"/><path d="M3 3l18 18"/>',
-  minimize:  '<path d="M4 14h6v6M20 10h-6V4"/>',
-  broadcast: '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',
   megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h3l7 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 8a5 5 0 0 1 0 8"/>',
   hourglass: '<path d="M7 3h10M7 21h10"/><path d="M8 3v3.5a4 4 0 0 0 1.7 3.3L12 12l-2.3 2.2A4 4 0 0 0 8 17.5V21M16 3v3.5a4 4 0 0 1-1.7 3.3L12 12l2.3 2.2a4 4 0 0 1 1.7 3.3V21"/>',
   calendar:  '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -157,18 +153,8 @@ export const ICON_PATHS = {
   pip:       '<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><rect x="12" y="11" width="8" height="7" rx="1.5" fill="currentColor" stroke="none"/>',
   volumelow: '<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 9.5a4 4 0 0 1 0 5"/>',
 
-  /* ---- calls, part two: direction glyphs + link quality ----
-     A call card has to say WHICH WAY it went before it says anything else, so
-     direction is the arrow and the handset is constant. `signal` is drawn as
-     four bars and dimmed per-bar from CSS, so one glyph serves every grade. */
-  phonein:   '<path d="M6.5 3h3l1.5 5-2.2 1.6a12.5 12.5 0 0 0 5.6 5.6L16 13l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17.5 17.5 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3z"/><path d="M21 3l-6 6M15 3.6V9h5.4"/>',
-  phoneout:  '<path d="M6.5 3h3l1.5 5-2.2 1.6a12.5 12.5 0 0 0 5.6 5.6L16 13l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17.5 17.5 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3z"/><path d="M15 9l6-6M21 8.4V3h-5.4"/>',
-  phonemiss: '<path d="M6.5 3h3l1.5 5-2.2 1.6a12.5 12.5 0 0 0 5.6 5.6L16 13l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17.5 17.5 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3z"/><path d="M15 3l6 6M21 3l-6 6"/>',
-  signal:    '<path d="M4 20v-3M9.3 20v-6M14.7 20v-9M20 20V8"/>',
-  screen:    '<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M12 7.5v5M9.6 9.9L12 7.5l2.4 2.4"/>',
-  screenoff: '<path d="M21.5 14.4V6a2 2 0 0 0-2-2H8.6M4.6 4.6A2 2 0 0 0 2.5 6v8.5a2 2 0 0 0 2 2h13"/><path d="M8 20.5h8M12 16.5v4"/><path d="M3 3l18 18"/>',
-  swapcam:   '<circle cx="12" cy="13" r="3.2"/><path d="M3 9.5A2 2 0 0 1 5 7.5h1.6L8 5.2h4.6"/><path d="M21 14.5a2 2 0 0 1-2 2h-1.6L16 18.8h-4.6"/><path d="M11 3.6L12.8 5.2 11 6.8M13 15.2L11.2 16.8 13 18.4"/>',
   wifioff:   '<path d="M5 12.5a11 11 0 0 1 4.2-2.5M2 8.8A16 16 0 0 1 7.4 5.6M22 8.8a16 16 0 0 0-8.6-3.7M19 12.5a11 11 0 0 0-3-1.9"/><path d="M9.2 16.1a5.4 5.4 0 0 1 5.6 0"/><circle cx="12" cy="19.6" r="1" fill="currentColor" stroke="none"/><path d="M3 3l18 18"/>',
+  screen:    '<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M12 7.5v5M9.6 9.9L12 7.5l2.4 2.4"/>',
   refresh:   '<path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4.5V10H15"/>',
 }
 

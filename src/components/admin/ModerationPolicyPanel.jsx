@@ -643,10 +643,6 @@ export function ModerationPolicyPanel() {
         <ModelHealth model={data.model}/>
 
         <dl className="stx-kv">
-          <dt>Live-chat buffer</dt>
-          <dd>{eff['livechat.buffer.ms'] ?? '—'} ms</dd>
-          <dt>Live-chat borderline messages</dt>
-          <dd>{eff['livechat.borderline.hidden'] ? 'Hidden while scoring' : 'Shown while scoring'}</dd>
           <dt>Retrain — max F1 drop</dt>
           <dd>{eff['retrain.max-f1-drop'] ?? '—'}</dd>
           <dt>Retrain — human promote</dt>

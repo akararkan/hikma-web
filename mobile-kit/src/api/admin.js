@@ -27,7 +27,7 @@
    ========================================================= */
 import { http } from './http.js'
 
-/** The seven rebuildable corpora, with what each walk actually costs — the
+/** The six rebuildable corpora, with what each walk actually costs — the
  *  operator is about to block on it, so the UI can say so. */
 export const REINDEX_CORPORA = [
   { key: 'posts',     label: 'Posts & reels', store: 'Cassandra posts_by_id', note: 'Driver-paged walk; nothing held in memory.' },
@@ -35,7 +35,6 @@ export const REINDEX_CORPORA = [
   { key: 'answers',   label: 'Answers',       store: 'Postgres answers',      note: 'Live answers including reanswers, 100 per page.' },
   { key: 'research',  label: 'Research',      store: 'Postgres researches',   note: 'PUBLISHED only, 100 per page.' },
   { key: 'users',     label: 'People',        store: 'Postgres users',        note: 'Active accounts; recomputes followerCount per user.' },
-  { key: 'channels',  label: 'Channels',      store: 'Postgres conversations', note: 'Live PUBLIC channels only, 100 per page.' },
   { key: 'sounds',    label: 'Sounds',        store: 'Cassandra sounds_by_id', note: 'Full library walk plus counter reads.' },
 ]
 

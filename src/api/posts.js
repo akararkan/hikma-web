@@ -5,7 +5,6 @@
    ========================================================= */
 import { http } from './http.js'
 import { feedItemFrom, postFromFeedItem, postFromResponse, commentFrom, suggestionFrom, rawSuggestionFrom } from './adapters.js'
-import { liveStreamFrom } from './chat.js'
 
 export const posts = {
   /* ---- Home feed ---------------------------------------------------------
@@ -16,7 +15,7 @@ export const posts = {
                                 tail-pins the chronologically-oldest timeline
                                 item so `cursor = items.at(-1).createdAt` still
                                 paginates correctly.
-       home()  GET /feed/home   canonical. items + liveNow + an explicit
+       home()  GET /feed/home   canonical. items + an explicit
                                 nextCursor — the ONLY correct cursor for a
                                 ranked page, because ranked order is not
                                 chronological order.
@@ -33,31 +32,22 @@ export const posts = {
      `pageSize` only, and that one is real.) */
   async feed({ cursor, limit, pageSize = 20, ranked } = {}) {
     const rows = await http.get('/api/v1/posts/feed', { cursor, limit: limit || pageSize, ranked })
-    // Mixed stream: POST | RESEARCH | QUESTION | CHANNEL_POST, by entityType.
+    // Mixed stream: POST | RESEARCH | QUESTION, by entityType.
     return (rows || []).map(feedItemFrom)
   },
 
   /** The whole home screen in one request. Viewer-bound: anonymous → empty.
-   *  `liveNow` and the channel/explore injections are FIRST-PAGE ONLY, so a
+   *  The explore injections are FIRST-PAGE ONLY, so a
    *  cursor page legitimately comes back with items and nothing else. */
   async home({ cursor, pageSize = 20, ranked } = {}) {
     const res = await http.get('/api/v1/posts/feed/home', { cursor, pageSize, ranked })
     return {
       items: (res?.items || []).map(feedItemFrom),
-      liveNow: (res?.liveNow || []).map(liveStreamFrom).filter(Boolean),
       // Authoritative — never re-derive it from item order (guide §5).
       // null = end of feed.
       nextCursor: res?.nextCursor || null,
       ranked: res?.ranked !== false,
     }
-  },
-
-  /** The live rail alone — for polling it more often than the feed body.
-   *  Followed hosts first, topped up to 10 with the most-watched public
-   *  streams, blocked hosts removed. Same `LiveStreamResponse` as /streams. */
-  async liveNow() {
-    const rows = await http.get('/api/v1/posts/feed/live-now')
-    return (rows || []).map(liveStreamFrom).filter(Boolean)
   },
 
   async byAuthor(authorId, { cursor, pageSize = 20 } = {}) {

@@ -30,9 +30,6 @@ import { useChat } from '../../context/ChatContext.jsx'
 import { Popover } from './Popover.jsx'
 import { Switch } from './Switch.jsx'
 import { chatError } from './chatErrors.js'
-import {
-  useCallStats, useConversationCalls, clearCallsFor, describeCall, talkTime,
-} from './callLog.js'
 import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
 
 /* ---------- the permission matrix, client side ---------- */
@@ -91,7 +88,7 @@ function ScopeSelect({ value, onChange, label, disabled }) {
 /* ---------- the two moderated fields, edited in place ----------
    A group's name and description are the only text this panel writes, and both
    are scored by automated moderation before anyone else can read them (as
-   `ModeratedEntityType.CHANNEL` — there is no GROUP type). That rules out
+   `ModeratedEntityType.CONVERSATION`). That rules out
    uiPrompt, which is what these used to be:
 
      · uiPrompt RESOLVES AND UNMOUNTS the instant Save is pressed, so a refusal
@@ -137,10 +134,10 @@ function InfoEdit({ label, initial, multiline, maxLength, placeholder, onSave, o
   }
 
   return (
-    /* `.cn-field` carries the whole label+field layout already; the two inline
+    /* `.fm-field` carries the whole label+field layout already; the two inline
        properties only undo `.ci-hero`'s centring for a form, which is not worth
        a rule in a shared stylesheet. */
-    <div className="cn-field ci-hero-edit" style={{ textAlign: 'start', marginTop: 12 }}>
+    <div className="fm-field ci-hero-edit" style={{ textAlign: 'start', marginTop: 12 }}>
       <span>{label}</span>
       {multiline ? (
         <textarea ref={fieldRef} className="field" rows={3} dir="auto" value={value}
@@ -344,7 +341,6 @@ export function ConversationInfo({
 
   const [members, setMembers] = React.useState([])
   const [loadingMembers, setLoadingMembers] = React.useState(false)
-  const [membersHidden, setMembersHidden] = React.useState(false)
   const [invite, setInvite] = React.useState(null)
   const [media, setMedia] = React.useState([])
   const [savingSettings, setSavingSettings] = React.useState(false)
@@ -356,23 +352,6 @@ export function ConversationInfo({
      that structural rather than something each handler has to remember. */
   const [editingField, setEditingField] = React.useState(null)
   const { openable, viewer } = useImageViewer()   // the hero photo opens full-screen
-
-  /* Call history for this thread. `useCallStats` re-reads on every write to
-     the log, so ending a call updates the panel behind the overlay. */
-  const callStats = useCallStats(convo?.id || null)
-  const allCallsHere = useConversationCalls(convo?.id || null)
-  // Newest first, and only the last handful: this is a summary, and the
-  // timeline already carries every call in its own place.
-  const recentCalls = React.useMemo(() => allCallsHere.slice(-6).reverse(), [allCallsHere])
-  const clearCalls = React.useCallback(async () => {
-    const ok = await uiConfirm({
-      title: 'Clear call history?',
-      message: 'This removes the call cards from this conversation on this device. Nobody else is affected.',
-      danger: true,
-      confirmLabel: 'Clear',
-    })
-    if (ok) clearCallsFor(convo?.id)
-  }, [convo])
 
   /* Every other chat panel closes on Escape (search, modals, the lightbox);
      this one is a full-screen sheet below 900px, so without it a keyboard or
@@ -431,11 +410,9 @@ export function ConversationInfo({
   // Both inputs are hoisted to primitives so the declared deps and the ones the
   // compiler infers agree — a bare `convo` dep would refetch on every inbox tick.
   const convoId = convo?.id
-  const isChannel = !!convo?.isChannel
   const loadMembers = React.useCallback(async () => {
     if (!isGroup || !convoId) return
     setLoadingMembers(true)
-    setMembersHidden(false)
     try {
       // A group may hold up to 256 members (the eager-fan-out cutoff), so the
       // page size has to cover the whole roster or an admin silently loses
@@ -447,15 +424,11 @@ export function ConversationInfo({
         .filter(m => m.status === 'ACTIVE' || m.status === 'RESTRICTED')
         .sort((a, b) => (rank[a.role] - rank[b.role]) || a.username.localeCompare(b.username)))
     } catch (e) {
-      /* A channel with `hiddenSubscribers` answers 403 SUBSCRIBERS_HIDDEN for
-         everyone below admin — that is the setting doing its job, not a
-         failure, so the panel says so instead of raising an error toast. */
-      if (isChannel && e?.status === 403) { setMembers([]); setMembersHidden(true) }
-      else showToast(chatError(e, 'Could not load members'))
+      showToast(chatError(e, 'Could not load members'))
     } finally {
       setLoadingMembers(false)
     }
-  }, [isGroup, isChannel, convoId])
+  }, [isGroup, convoId])
 
   React.useEffect(() => { loadMembers() }, [loadMembers])
 
@@ -620,7 +593,7 @@ export function ConversationInfo({
           </div>
           <div className="ci-hero-sub">
             {isGroup
-              ? `${convo.memberCount || members.length} ${convo.isChannel ? 'subscriber' : 'member'}${(convo.memberCount || members.length) === 1 ? '' : 's'}`
+              ? `${convo.memberCount || members.length} member${(convo.memberCount || members.length) === 1 ? '' : 's'}`
               : (peer?.handle ? `@${peer.handle}` : '')}
           </div>
 
@@ -644,7 +617,7 @@ export function ConversationInfo({
           {editingField === 'description' && (
             <InfoEdit
               key="description"
-              label={convo.isChannel ? 'Channel description' : 'Group description'}
+              label="Group description"
               initial={convo.description || ''}
               multiline
               maxLength={500}
@@ -668,7 +641,7 @@ export function ConversationInfo({
                 {convo.description ? 'Edit description' : 'Add description'}
               </button>
             )}
-            {isGroup && !convo.isChannel && can('ADD_MEMBERS', myRole, settings) && (
+            {isGroup && can('ADD_MEMBERS', myRole, settings) && (
               <button type="button" className="rq-btn primary" onClick={onAddMembers}>Add people</button>
             )}
           </div>
@@ -765,61 +738,6 @@ export function ConversationInfo({
           </div>
         )}
 
-        {/* ----- call history -----
-            Counts and talk time for this thread, from the local log (see
-            callLog.js): the API has no call-history endpoint, so this is the
-            only record that exists — and the copy says "on this device"
-            rather than implying it is the account's full history. */}
-        {callStats.total > 0 && (
-          <div className="ci-section">
-            <div className="ci-label">
-              Calls <span className="ci-label-n">· {callStats.total}</span>
-            </div>
-            <div className="ci-callstats">
-              <div className="ci-stat">
-                <b>{callStats.total}</b>
-                <span>{callStats.total === 1 ? 'call' : 'calls'}</span>
-              </div>
-              <div className="ci-stat">
-                <b>{talkTime(callStats.talkMs)}</b>
-                <span>on the line</span>
-              </div>
-              <div className={'ci-stat' + (callStats.missed ? ' warn' : '')}>
-                <b>{callStats.missed}</b>
-                <span>missed</span>
-              </div>
-            </div>
-            <div className="ci-callsplit">
-              <Icon name="phoneout" className="xs"/>{callStats.outgoing} outgoing
-              <span className="ci-dot">·</span>
-              <Icon name="phonein" className="xs"/>{callStats.incoming} incoming
-            </div>
-            <div className="ci-calllist">
-              {recentCalls.map(e => {
-                const d = describeCall(e)
-                return (
-                  <div key={e.id} className={'ci-callrow tone-' + d.tone}>
-                    <Icon name={d.icon} className="sm"/>
-                    <span className="ci-callrow-t">{d.title}</span>
-                    <span className="ci-callrow-w">
-                      {new Date(e.endedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-                      {d.detail && <> · {d.detail}</>}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-            <div className="ci-note">
-              <Icon name="info" className="xs"/>
-              <span>Call history is kept on this device only — the server does not store one.</span>
-            </div>
-            <button type="button" className="ci-row click" onClick={clearCalls}>
-              <Icon name="eyeoff"/>
-              <div className="ci-row-body"><div className="ci-row-title">Clear call history</div></div>
-            </button>
-          </div>
-        )}
-
         {/* ----- shared media ----- */}
         {!!media.length && (
           <div className="ci-section">
@@ -845,14 +763,7 @@ export function ConversationInfo({
         {/* ----- group settings ----- */}
         {isGroup && can('CHANGE_SETTINGS', myRole, settings) && (
           <div className="ci-section">
-            <div className="ci-label">{convo.isChannel ? 'Channel permissions' : 'Group permissions'}</div>
-            {convo.isChannel && (
-              <p className="ci-note">
-                <Icon name="info" className="xs"/>
-                A channel broadcasts: only owners and admins post. Promote a
-                subscriber to admin below to let them publish too.
-              </p>
-            )}
+            <div className="ci-label">Group permissions</div>
 
             <div className="ci-row">
               <Icon name="send"/>
@@ -936,11 +847,8 @@ export function ConversationInfo({
           </div>
         )}
 
-        {/* ----- invite link -----
-            Groups AND channels: a PRIVATE channel has no public @handle URL,
-            so an invite link is the only way to share it (the backend now
-            accepts CHANNEL-typed conversations on the invite endpoints). */}
-        {(isGroup || convo.isChannel) && can('CREATE_INVITE', myRole, settings) && (
+        {/* ----- invite link ----- */}
+        {isGroup && can('CREATE_INVITE', myRole, settings) && (
           <div className="ci-section">
             <div className="ci-label">Invite link</div>
             <div className="ci-invite">
@@ -959,7 +867,7 @@ export function ConversationInfo({
               ) : (
                 <>
                   <div className="ci-row-sub" style={{ marginBottom: 9 }}>
-                    Create a link anyone can use to join this {convo.isChannel ? 'channel' : 'group'}. It expires in 7 days.
+                    Create a link anyone can use to join this group. It expires in 7 days.
                   </div>
                   <div className="ci-invite-actions">
                     <button type="button" className="rq-btn primary" onClick={makeInvite}>Create link</button>
@@ -975,17 +883,10 @@ export function ConversationInfo({
         {isGroup && (
           <div className="ci-section">
             <div className="ci-label">
-              {convo.isChannel ? 'Subscribers' : 'Members'}
+              Members
               <span className="ci-label-n">· {convo.memberCount || members.length}</span>
             </div>
-            {loadingMembers && !members.length && !membersHidden && <Loader label="Loading members…"/>}
-            {membersHidden && (
-              <p className="ci-note">
-                <Icon name="eyeoff" className="xs"/>
-                This channel keeps its subscriber list private — only its admins
-                can see who is here. The count above stays public.
-              </p>
-            )}
+            {loadingMembers && !members.length && <Loader label="Loading members…"/>}
             {visibleMembers.map(m => (
               <MemberRow
                 key={m.userId}
@@ -1037,7 +938,7 @@ export function ConversationInfo({
           )}
           {/* Clear sits above the heavier verb: per-user, keeps the row listed,
               and the context moves every piece of state (rail, badge, open
-              thread) itself. Channels are excluded by `clearIntentOf.allowed`. */}
+              thread) itself. */}
           {clearIntent.allowed && (
             <button type="button" className="ci-row click danger" onClick={doClear}>
               <Icon name="eraser"/>
@@ -1048,12 +949,10 @@ export function ConversationInfo({
             </button>
           )}
           {/* ONE row, and it never names its own verb. Leave vs delete, group
-              vs channel, "for me" vs "for everyone" — all four turn on rules
-              that live in conversationActions (a channel owner may never
-              leave; a group owner may only when alone), and `onLeave` in
-              ChatPage re-asks the same helper for the endpoint. Hard-coding
-              "Leave group" here is how a channel owner used to be shown a
-              button that could only 403. */}
+              vs delete, "for me" vs "for everyone" — all turn on rules that
+              live in conversationActions (a group owner may only leave when
+              alone), and `onLeave` in ChatPage re-asks the same helper for
+              the endpoint. */}
           <button type="button" className="ci-row click danger" onClick={onLeave}>
             <Icon name={dangerIntent.icon}/>
             <div className="ci-row-body">

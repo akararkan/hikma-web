@@ -1,5 +1,5 @@
 /* =============================================================
-   Hikmah Web — DARK MODE REPAIR LAYER            (2026-08-02)
+   Nibras — DARK MODE REPAIR LAYER            (2026-08-02)
    Every rule in this file is scoped under :root[data-theme="dark"],
    so the file is completely inert in the light theme. Nothing here
    may be copied out of that scope.
@@ -46,9 +46,7 @@
        (.sv-*, .se-*, .story-editor), media lightbox (.lightbox, .lb-*,
        .ch-lightbox-*), the auth split pane (.auth-left and the .auth-*
        inside it), dark video chrome (.rd-vp-*, .vp-*, .media-video-
-       shell), calls + live + the broadcast stage (.cl-*, .lv-stage,
-       .stg-*), channel cover art (.cp-cover, .cm-art-cover,
-       .cn-card-cover), code blocks (.prose pre), own-message bubbles.
+       shell), code blocks (.prose pre), own-message bubbles.
        These already read correctly on a dark page and are left
        alone — EXCEPT where they were painted with an inverting token
        (var(--navy)/var(--navy-deep)), which would have turned them
@@ -61,9 +59,8 @@
        -green/-blue/-orange/-cream) and text-colour classes
        (.prose .tc-*), the discipline spine --d-* categoricals, the
        chart series .stx-c0..c5, file-type colours, the like/heart
-       rose, presence green #3d9a5f, the live red --live, the
-       per-channel tint --t (set inline from data — only its
-       FALLBACK is repaired), and .stx-qr-box, which must stay white
+       rose, presence green #3d9a5f, the live red --live, and
+       .stx-qr-box, which must stay white
        with black modules or the QR stops scanning.
 
    Contrast budget used below (against --card #101c2c / --paper
@@ -134,48 +131,8 @@
    Bucket (b), but authored as var(--navy)/var(--navy-deep) — which
    go LIGHT on dark and would have bleached a surface whose whole
    content is white. Pinned back to the fixed Oxford blue-black.
-   --t is the per-channel tint (bucket c) and is preserved; only its
-   fallback changes.
    ========================================================= */
-:root[data-theme="dark"] .cl-frame,
-:root[data-theme="dark"] .cl-pill{background:var(--ox-blue-deep)}
-:root[data-theme="dark"] .cl-pill{
-  background:
-    radial-gradient(120% 150% at 80% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 60%),
-    var(--ox-blue-deep);
-}
-:root[data-theme="dark"] .cp-cover{
-  background-color:var(--ox-blue-deep);
-  background-image:
-    radial-gradient(90% 130% at 12% 108%, rgba(255,255,255,.14) 0%, transparent 55%),
-    radial-gradient(70% 110% at 88% -20%, rgba(255,255,255,.10) 0%, transparent 60%),
-    linear-gradient(135deg, var(--t,var(--ox-blue)) 0%, var(--ox-blue-deep) 88%);
-}
-:root[data-theme="dark"] .cp-cover.has-img,
-:root[data-theme="dark"] .cm-art-cover.has-img{
-  background-image:var(--cover),linear-gradient(135deg,var(--t,var(--ox-blue)) 0%,var(--ox-blue-deep) 100%);
-}
-:root[data-theme="dark"] .cm-art-cover{
-  background-color:var(--ox-blue-deep);
-  background-image:
-    radial-gradient(90% 130% at 12% 108%,rgba(255,255,255,.14) 0%,transparent 55%),
-    linear-gradient(135deg,var(--t,var(--ox-blue)) 0%,var(--ox-blue-deep) 88%);
-}
-:root[data-theme="dark"] .cp-crest,
-:root[data-theme="dark"] .cm-head-mark,
-:root[data-theme="dark"] .cm-art-crest{
-  background:linear-gradient(140deg,var(--t,var(--ox-blue)),var(--ox-blue-deep));
-}
-:root[data-theme="dark"] .cn-mine-crest,
-:root[data-theme="dark"] .cn-card-crest{background:var(--t,var(--ox-blue))}
-:root[data-theme="dark"] .cn-card-cover{
-  background:
-    linear-gradient(150deg, rgba(0,0,0,.30) 0%, rgba(255,255,255,.10) 100%),
-    var(--t,var(--ox-blue));
-}
-:root[data-theme="dark"] .lv-card-thumb{
-  background:linear-gradient(135deg,var(--ox-blue),var(--ox-blue-deep));
-}
+
 :root[data-theme="dark"] .cm-voice{
   background:linear-gradient(165deg,var(--ox-blue-deep),var(--ox-blue));
   border-color:var(--ox-blue-deep);
@@ -185,8 +142,6 @@
 :root[data-theme="dark"] .x-hit-crest{
   background:linear-gradient(140deg,var(--ox-blue),var(--ox-blue-deep));
 }
-/* Statistics tooltip — a floating dark plate with white text. */
-:root[data-theme="dark"] .cst-col-tip{background:var(--ox-blue-deep)}
 
 /* Own-message bubbles stay a filled blue with off-white ink: every
    child (quotes, files, waveform, polls, location, contact cards,
@@ -207,85 +162,6 @@
    and --emerald-deep (#2e6094) are the two button-capable blues the
    dark contract keeps, and #f2f0f0 holds 8.1:1 on the first.
    ========================================================= */
-:root[data-theme="dark"] .icon-btn.tint,
-:root[data-theme="dark"] .cta-compose,
-:root[data-theme="dark"] .tab.on,
-:root[data-theme="dark"] .tab.on:hover,
-:root[data-theme="dark"] .qna-page .tab.on,
-/* NOT the profile tabs: `.tabs.has-indicator .tab` is transparent BY DESIGN —
-   the fill is a separate sliding `.tab-indicator` behind it. Plating the tab
-   here covered the indicator (and killed the slide). It is re-plated in §14. */
-:root[data-theme="dark"] .chip.on,
-:root[data-theme="dark"] .vseg.on,
-:root[data-theme="dark"] .seg.feed-seg button.on,
-:root[data-theme="dark"] .cm-tab.on,
-:root[data-theme="dark"] .avatar,
-:root[data-theme="dark"] .botnav a.mid .plus,
-:root[data-theme="dark"] .rv-mtabbar a.mid .plus,
-:root[data-theme="dark"] .set-item.on,
-:root[data-theme="dark"] .tx-ord,
-:root[data-theme="dark"] .prof-actions .btn-primary,
-:root[data-theme="dark"] .rte-fmt-pill.on,
-:root[data-theme="dark"] .rte-tab.on,
-:root[data-theme="dark"] .rte-img-btn.on,
-:root[data-theme="dark"] .rte-size-apply,
-:root[data-theme="dark"] .r-owner-bar button.primary,
-:root[data-theme="dark"] .rd-fmt-b.on,
-:root[data-theme="dark"] .rm-rail-ck,
-:root[data-theme="dark"] .rm-cta,
-/* switch ON tracks are NOT here — see §14: on dark the "on" track has to be
-   BRIGHTER than the off track, and --emerald is darker than --dk-edge. */
-:root[data-theme="dark"] .rm-step.done .rm-step-ic,
-:root[data-theme="dark"] .cm-step.done .cm-step-icon,
-:root[data-theme="dark"] .plate-reel .pr-play,
-:root[data-theme="dark"] .r-play,
-:root[data-theme="dark"] .rrow-play,
-:root[data-theme="dark"] .hr-play,
-:root[data-theme="dark"] .ps-heart,
-:root[data-theme="dark"] .pc-comments .cmt-box .icon-btn,
-:root[data-theme="dark"] .section-label i,
-:root[data-theme="dark"] .qd-page .section-label i,
-:root[data-theme="dark"] .att-ic,
-:root[data-theme="dark"] .sa-ic,
-:root[data-theme="dark"] .nav-item .badge,
-:root[data-theme="dark"] .nav-item.active .badge,
-:root[data-theme="dark"] .ntf-count,
-:root[data-theme="dark"] .ntf-tile,
-:root[data-theme="dark"] .icon-btn .count,
-:root[data-theme="dark"] .ch-list-tabs .tab .badge,
-:root[data-theme="dark"] .cv-kind,
-:root[data-theme="dark"] .cv-kind.channel,
-:root[data-theme="dark"] .cv-badge,
-:root[data-theme="dark"] .ch-jump-n,
-:root[data-theme="dark"] .ch-sched-n,
-:root[data-theme="dark"] .botnav-dot,
-:root[data-theme="dark"] .rq-btn.primary,
-:root[data-theme="dark"] .ch-send,
-:root[data-theme="dark"] .ch-voice-play,
-:root[data-theme="dark"] .ch-voice-rate.on,
-:root[data-theme="dark"] .cn-btn.primary,
-:root[data-theme="dark"] .cn-chip.on,
-:root[data-theme="dark"] .cn-chip.sm.on,
-:root[data-theme="dark"] .cn-mine-dot,
-:root[data-theme="dark"] .cn-card-flag.wait,
-:root[data-theme="dark"] .cm-tab-btn.on,
-:root[data-theme="dark"] .cm-art-cam,
-:root[data-theme="dark"] .cv-flw-cta,
-:root[data-theme="dark"] .lv-line-hosttag,
-:root[data-theme="dark"] .lv-ovl-go,
-:root[data-theme="dark"] .lv-sup-rank.r1,
-:root[data-theme="dark"] .cl-ctl.on,
-:root[data-theme="dark"] .ch-poll-opt.mine .ch-poll-mark,
-:root[data-theme="dark"] .rvc-send,
-:root[data-theme="dark"] .se-poll-fab.edit,
-:root[data-theme="dark"] .stx-seg-btn.on,
-:root[data-theme="dark"] .stx-tick:checked,
-:root[data-theme="dark"] .stx-day.on,
-:root[data-theme="dark"] .stx-prog i,
-:root[data-theme="dark"] .pymk-btn.is-primary{
-  background:var(--emerald);
-  border-color:var(--emerald);
-}
 /* Hover partners of the same family (they read --navy-deep, which
    inverts one step brighter than --navy and breaks the same way). */
 :root[data-theme="dark"] .icon-btn.tint:hover,
@@ -300,8 +176,6 @@
 :root[data-theme="dark"] .pc-comments .cmt-box .icon-btn:hover,
 :root[data-theme="dark"] .rq-btn.primary:hover,
 :root[data-theme="dark"] .ch-send:hover,
-:root[data-theme="dark"] .cn-btn.primary:hover,
-:root[data-theme="dark"] .cm-art-cam:hover,
 :root[data-theme="dark"] .cv-flw-row:hover .cv-flw-cta,
 :root[data-theme="dark"] .rvc-send:not(:disabled):hover,
 :root[data-theme="dark"] .se-poll-fab.edit:hover,
@@ -310,15 +184,6 @@
   border-color:var(--emerald-deep);
 }
 /* Two plates in the family are gradients rather than flat fills. */
-:root[data-theme="dark"] .cv-badge,
-:root[data-theme="dark"] .ch-jump-n,
-:root[data-theme="dark"] .icon-btn .count,
-:root[data-theme="dark"] .ch-sched-n,
-:root[data-theme="dark"] .botnav-dot,
-:root[data-theme="dark"] .ch-voice-rate.on,
-:root[data-theme="dark"] .cl-ctl.on{
-  background:linear-gradient(160deg,var(--emerald) 0%,var(--ox-blue) 130%);
-}
 /* Story-ring gradients read --brass-soft/--gold — both go light, which
    is right for a ring, but the unseen ring must still out-contrast the
    seen one against the night body. */
@@ -353,8 +218,7 @@
 :root[data-theme="dark"] .rm-app .inp,
 :root[data-theme="dark"] .rm-search,
 :root[data-theme="dark"] .rvc-field,
-:root[data-theme="dark"] .share-url,
-:root[data-theme="dark"] .cn-handle{
+:root[data-theme="dark"] .share-url{
   background:var(--card-2);
   border-color:var(--dk-edge);
 }
@@ -423,8 +287,6 @@
 :root[data-theme="dark"] .btn-danger:hover,
 :root[data-theme="dark"] .dlg-ic.danger,
 :root[data-theme="dark"] .icon-btn.danger:hover,
-:root[data-theme="dark"] .cn-btn.on:hover,
-:root[data-theme="dark"] .cn-btn.on:focus-visible,
 :root[data-theme="dark"] .rq-btn.danger:hover,
 :root[data-theme="dark"] .ch-menu-item.danger:hover,
 :root[data-theme="dark"] .ci-row.danger:hover,
@@ -432,11 +294,9 @@
 :root[data-theme="dark"] .ch-retry,
 :root[data-theme="dark"] .ch-rec,
 :root[data-theme="dark"] .ci-tag.restricted,
-:root[data-theme="dark"] .cn-tag.danger,
 :root[data-theme="dark"] .af.bad .field,
 :root[data-theme="dark"] .auth-alert{background:var(--dk-red-wash)}
-/* .cn-tag.danger keeps a fixed --ox-red ink (2.5:1 on the night wash). */
-:root[data-theme="dark"] .cn-tag.danger{color:var(--danger);border-color:var(--dk-red-wash)}
+
 :root[data-theme="dark"] .ch-retry,
 :root[data-theme="dark"] .ch-rec,
 :root[data-theme="dark"] .ci-tag.restricted,
@@ -481,11 +341,7 @@
 :root[data-theme="dark"] .stx-tile-val,
 :root[data-theme="dark"] .stx-matrix .stx-mgroup td,
 :root[data-theme="dark"] .stx-day:hover,
-:root[data-theme="dark"] .stx-jump button:hover,
-:root[data-theme="dark"] .cp-stat b,
-:root[data-theme="dark"] .cp-link:hover{color:var(--rubric)}
-/* .cp-cat:hover is NOT in that list: its hover plate is a fixed Oxford Sky
-   fill, so Sky ink would be 1.7:1. Its pair is repaired whole in §14. */
+:root[data-theme="dark"] .stx-jump button:hover{color:var(--rubric)}
 :root[data-theme="dark"] .prose a,
 :root[data-theme="dark"] .prose a:hover,
 :root[data-theme="dark"] .tk-tag,
@@ -531,12 +387,6 @@
 :root[data-theme="dark"] .stx-sess-ic,
 :root[data-theme="dark"] .stx-tile-top .ico,
 :root[data-theme="dark"] .stx-find-opt .ico,
-:root[data-theme="dark"] .cp-handle,
-:root[data-theme="dark"] .cp-cat,
-:root[data-theme="dark"] .cp-link,
-:root[data-theme="dark"] .cp-badge .ico,
-:root[data-theme="dark"] .cp-facts dt .ico,
-:root[data-theme="dark"] .ca-pick.on > .ico,
 :root[data-theme="dark"] .pw-meter.s4 small{color:var(--blue)}
 :root[data-theme="dark"] .pca.saved .ico{fill:var(--blue);stroke:var(--blue)}
 :root[data-theme="dark"] .pca.active .ico{stroke:var(--blue)}
@@ -635,7 +485,6 @@
 :root[data-theme="dark"] .stx-matrix tr:hover td,
 :root[data-theme="dark"] .stx-matrix tr:focus-within td,
 :root[data-theme="dark"] .stx-table tr:hover td,
-:root[data-theme="dark"] .ca-pick.on,
 :root[data-theme="dark"] .prof-counts button:hover,
 :root[data-theme="dark"] .prof-counts button.active,
 :root[data-theme="dark"] .prof-counts button:active,
@@ -715,15 +564,9 @@
    inverted or tinted stops decoding on many scanners. */
 
 /* =========================================================
-   10 · CHAT / CHANNELS / NOTIFICATIONS odds and ends
+   10 · CHAT / NOTIFICATIONS odds and ends
    ========================================================= */
-:root[data-theme="dark"] .cn-hero-art{
-  background:radial-gradient(circle at 50% 38%, rgba(185,214,242,.16), rgba(185,214,242,.04) 70%);
-  box-shadow:inset 0 1px 2px rgba(185,214,242,.14);
-}
-:root[data-theme="dark"] .cn-card-flag{background:rgba(16,28,44,.94);color:var(--ink)}
-:root[data-theme="dark"] .cn-hero .btn-primary{background:var(--emerald);color:#f2f0f0}
-:root[data-theme="dark"] .cn-hero .btn-primary:hover{background:var(--emerald-deep)}
+
 :root[data-theme="dark"] .ch-react.mine{border-color:var(--ox-steel)}
 :root[data-theme="dark"] .ci-tag.admin{border-color:var(--ox-steel)}
 :root[data-theme="dark"] .ntf-unread-toggle.on{border-color:var(--ox-steel)}
@@ -733,30 +576,17 @@
 :root[data-theme="dark"] .rvc-x:hover,
 :root[data-theme="dark"] .cm-attach-row button:hover{background:var(--card-2)}
 :root[data-theme="dark"] .rvc::before{background:var(--line)}
-/* The stage "casting" toggle inverts to a white chip on the (dark by
-   design) live stage — that is correct there and stays. */
 
 /* =========================================================
    11 · WHITE PLATES THAT ARE *MEANT* TO BE WHITE
    The mirror of §3, and the easiest failure to miss. A handful of
    controls on the dark-by-design surfaces are deliberately a WHITE
-   chip — the "off" call control, the reels segment, the live-stage
-   cast toggle, the play button on an own-message bubble. Their plate
+   chip — the reels segment, the play button on an own-message bubble. Their plate
    is correct on dark and must stay; it is their INK that reads
    var(--navy) / var(--ink), both of which invert to a light value,
    so the glyph disappears into its own chip. Pin the ink to the
    fixed Oxford Blue — the plate never moves, so the literal is safe.
    ========================================================= */
-:root[data-theme="dark"] .rv-segs .rv-tab.on,
-:root[data-theme="dark"] .cl-ctl.off,
-:root[data-theme="dark"] .cl-pill-ic.off,
-:root[data-theme="dark"] .stg-cast-btn[aria-pressed="true"]:not(.rec-on),
-:root[data-theme="dark"] .lv-stage .stg-cast-btn[aria-pressed="true"]:not(.rec-on),
-:root[data-theme="dark"] .ch-row.mine .ch-voice-play,
-:root[data-theme="dark"] .ch-row.mine .ch-voice-rate.on,
-:root[data-theme="dark"] .ch-row.mine .ch-poll-opt.mine .ch-poll-mark,
-:root[data-theme="dark"] .rd-page .rd-hero-follow:not(.on),
-:root[data-theme="dark"] .rd-hero-follow:not(.on){color:var(--ox-blue)}
 /* Those three sit INSIDE an own-message bubble, so §3 also matches
    them at equal specificity and re-plates them in --emerald — which
    would leave Oxford Blue ink on a mid-blue chip (1.9:1). Restore
@@ -768,10 +598,6 @@
 :root[data-theme="dark"] .ch-row.mine .ch-voice-play{background:rgba(255,255,255,.94);background-image:none}
 :root[data-theme="dark"] .ch-row.mine .ch-voice-rate.on{background:#f2f0f0;background-image:none;border-color:transparent}
 :root[data-theme="dark"] .ch-row.mine .ch-poll-opt.mine .ch-poll-mark{background:rgba(255,255,255,.92);background-image:none}
-:root[data-theme="dark"] .rv-segs .rv-tab.on .ico,
-:root[data-theme="dark"] .cl-ctl.off .ico,
-:root[data-theme="dark"] .cl-pill-ic.off .ico,
-:root[data-theme="dark"] .ch-row.mine .ch-voice-play .ico{color:var(--ox-blue);stroke:var(--ox-blue)}
 
 /* =========================================================
    12 · STATUS CHIPS & BANNERS still on a light wash
@@ -870,7 +696,6 @@
 :root[data-theme="dark"] .rd-vp-fail .ico,
 :root[data-theme="dark"] .ch-row.mine .ch-quote-who,
 :root[data-theme="dark"] .ch-row.mine .ch-poll-act,
-:root[data-theme="dark"] .cn-hero-sep,
 :root[data-theme="dark"] .auth-name b,
 :root[data-theme="dark"] .auth-hero em,
 :root[data-theme="dark"] .set-item.on .ico,
@@ -894,10 +719,7 @@
 /* The topbar search goes white ON FOCUS (theme.css) — with --ink text
    that is white-on-white the moment you click it. */
 :root[data-theme="dark"] .tb-search input:focus{background:var(--card-2)}
-/* Channel category chip: a fixed sky-wash plate. Its hover is a full Sky
-   fill and keeps Oxford Blue ink (10.8:1) rather than the §6 accent. */
-:root[data-theme="dark"] .cp-cat{background:var(--wash);border-color:var(--brass-soft)}
-:root[data-theme="dark"] .cp-cat:hover{background:var(--ox-sky);color:var(--ox-blue)}
+
 /* Trends rail: the hover plate is a fixed Sky literal while the glyph
    follows --gold (Sky on dark) — Sky on Sky, 1.4:1. */
 :root[data-theme="dark"] .trends .trend-row:hover .trend-ico{color:var(--ox-blue)}
@@ -920,15 +742,6 @@
 /* --live (#c2483d) on --live-soft (a 14% tint of itself) was 4.6:1 on the
    light page and drops to 3.5:1 over a night surface. The indicator FILLS
    keep the brand red (bucket c); only these text/glyph uses are lifted. */
-:root[data-theme="dark"] .ch-netbar.off,
-:root[data-theme="dark"] .ch-schedrow-tag.bad,
-:root[data-theme="dark"] .lv-cast-warn.bad,
-:root[data-theme="dark"] .lv-queue-full,
-:root[data-theme="dark"] .lv-ingest-warn,
-:root[data-theme="dark"] .ci-stat.warn b,
-:root[data-theme="dark"] .ci-callrow.tone-warn .ico,
-:root[data-theme="dark"] .ch-callcard.tone-warn .ch-callcard-t,
-:root[data-theme="dark"] .ch-callcard.tone-warn .ch-callcard-ico{color:var(--danger)}
 
 /* --- 14.6 · The rich-text highlight palette -------------------------
    The BACKGROUNDS here are user content and are sacred (bucket c) — they
@@ -960,7 +773,6 @@
 :root[data-theme="dark"] .btn-primary.on-dark{background:var(--ox-cerulean);color:var(--ox-blue)}
 :root[data-theme="dark"] .btn.on-dark:hover,
 :root[data-theme="dark"] .btn-primary.on-dark:hover{background:var(--ox-cerulean-lift);color:var(--ox-blue)}
-
 
 /* ---------- §MODERATION — the one light-only pair in warm/moderation.css ----
    The held (amber) and review (blue) states already use theme-complete aliases

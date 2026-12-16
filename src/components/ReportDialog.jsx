@@ -29,13 +29,13 @@ import { parseServerDate } from './settings/shared.jsx'
 const TARGET_LABELS = {
   USER: 'this account', POST: 'this post', COMMENT: 'this comment',
   RESEARCH: 'this paper', QUESTION: 'this question', ANSWER: 'this answer',
-  MESSAGE: 'this message', CHANNEL: 'this channel', STORY: 'this story',
+  MESSAGE: 'this message', STORY: 'this story',
 }
-/* Icon for the subject plate — same nine keys. */
+/* Icon for the subject plate — same eight keys. */
 const TARGET_ICONS = {
   USER: 'user', POST: 'doc', COMMENT: 'comment',
   RESEARCH: 'book', QUESTION: 'help', ANSWER: 'comment',
-  MESSAGE: 'message', CHANNEL: 'megaphone', STORY: 'image',
+  MESSAGE: 'message', STORY: 'image',
 }
 const friendlyTarget = (t) =>
   (REPORT_TARGET_TYPES.includes(t) && TARGET_LABELS[t]) || 'this content'
@@ -66,12 +66,12 @@ let seq = 0
  * @param {object}  opts
  * @param {string}  opts.targetType   ReportTargetType: 'USER' | 'POST' | 'COMMENT' |
  *                                    'RESEARCH' | 'QUESTION' | 'ANSWER' | 'MESSAGE' |
- *                                    'CHANNEL' | 'STORY'. Anything else is refused.
+ *                                    'STORY'. Anything else is refused.
  * @param {string}  opts.targetId     UUID of the thing being reported (required).
  * @param {string} [opts.targetLabel] Grammatical phrase for the title — "this comment",
  *                                    "@amina". Defaults to a per-type stand-in.
  * @param {string} [opts.subject]     Optional excerpt/name of the actual item (comment
- *                                    text, message preview, channel title). Shown on a
+ *                                    text, message preview). Shown on a
  *                                    plate so the reporter can see WHAT they are filing
  *                                    about; trimmed to 160 chars, never sent to the API.
  * @returns {Promise<boolean>} true when a report is on file (including the case where

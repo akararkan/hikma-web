@@ -300,8 +300,8 @@ const VIS_MAP = { FOLLOWERS_ONLY: 'FOLLOWERS', PUBLIC: 'PUBLIC', ONLY_ME: 'ONLY_
    Two of them are per-row metadata that EVERY entity type carries, so they are
    mixed in from one place rather than copy-pasted into four adapters:
 
-     source     FOLLOWING | SELF | CHANNEL | EXPLORE | null
-                — drives UI chrome ("Suggested for you", channel card).
+     source     FOLLOWING | SELF | EXPLORE | null
+                — drives UI chrome ("Suggested for you").
      rankScore  the server's score. DEBUG/TELEMETRY ONLY: ordering is already
                 applied server-side, so nothing may ever re-sort on it (that
                 would fight the diversity re-ranker and break pagination).
@@ -382,9 +382,9 @@ export function postFromFeedItem(dto) {
 }
 
 /* ---- Mixed home feed (HOME_FEED_FRONTEND_GUIDE) ----------------------------
-   The home feed returns POST, RESEARCH, QUESTION and CHANNEL_POST rows in one
+   The home feed returns POST, RESEARCH and QUESTION rows in one
    RANKED stream, each carrying an `entityType` discriminator. Counters are
-   POST/CHANNEL_POST-only (zeroed on research/Q&A at feed-read time — the
+   POST-only (zeroed on research/Q&A at feed-read time — the
    detail page is the truth, and FeedCards hydrates them lazily on screen); the
    light cards carry just title (textPreview), cover (mediaUrl), author + time,
    and the raw createdAt.
@@ -429,75 +429,12 @@ export function questionFromFeedItem(dto) {
   }
 }
 
-/** FeedItemResponse.channel → the channel chip a CHANNEL_POST is signed with.
- *  Same fields as ChannelResponse's identity subset, adapted the same way
- *  (bare handle, absolute avatar) so a feed chip and a channel page agree. */
-export function feedChannelFrom(c) {
-  if (!c) return null
-  return {
-    id: c.id,
-    handle: String(c.handle || '').replace(/^@/, ''),
-    title: c.title || 'Channel',
-    avatarUrl: assetUrl(c.avatarUrl || null),
-    verified: !!c.verified,
-    subscriberCount: c.subscriberCount ?? 0,
-  }
-}
-
-/** FeedItemResponse (CHANNEL_POST) → view channel-broadcast card.
- *
- *  Three traps live in this one row (FEED_API §2, guide §2):
- *
- *  · `author` is NULL — the CHANNEL signs the post. Nothing here may fall back
- *    to an author plate, or every channel card would render as "Member".
- *  · `id` is a SYNTHETIC uuid, good for list keys and nothing else. The real
- *    message id is `channelPostId`, a snowflake that does not survive a JS
- *    double — it is kept as a STRING and never parsed as a number (http.js
- *    already quotes big integers on the wire; String() covers the rest).
- *  · the counters are re-pointed: viewCount = views, shareCount = FORWARDS,
- *    commentCount = discussion-group comments. There are no likes or saves —
- *    channels react inside the channel screen.
- */
-export function channelPostFromFeedItem(dto) {
-  /* `videoUrl` is REEL-only on the wire and is always null here, so the media
-     type has to be read off the URL. The server picks the cover as
-     "thumbnail if there is one, else the file itself" — which means a video
-     posted WITHOUT a generated thumbnail arrives in `mediaUrl`, and rendering
-     that blind as an <img> is a guaranteed broken plate. */
-  const raw = dto.mediaUrl || null
-  const isVideoUrl = !!raw && /\.(mp4|webm|mov|m4v|ogv|mkv|m3u8)(\?|#|$)/i.test(raw)
-  const video = dto.videoUrl ? assetUrl(dto.videoUrl) : (isVideoUrl ? assetUrl(raw) : null)
-  const cover = raw && !isVideoUrl ? assetUrl(raw) : null
-  const media = video
-    ? [{ type: 'VIDEO', url: video, poster: cover, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '16/10' }]
-    : cover ? mediaFromUrls([raw], ['IMAGE']) : []
-  return {
-    ...rankMeta(dto),
-    kind: 'CHANNEL_POST',
-    id: dto.id,                                                         // list key only
-    channelPostId: dto.channelPostId != null ? String(dto.channelPostId) : null,
-    channel: feedChannelFrom(dto.channel),
-    author: null,
-    _author: null,
-    body: dto.textPreview || '',
-    media,
-    videoUrl: video,
-    cover,
-    views: dto.viewCount || 0,
-    shares: dto.shareCount || 0,      // forwards
-    comments: dto.commentCount || 0,  // discussion-group comments
-    time: timeAgo(dto.createdAt),
-    createdAt: dto.createdAt || null,
-  }
-}
-
 /** Mixed home-feed dispatcher — branch on `entityType` FIRST (guide §2). A null/
  *  unknown type is treated as POST (pre-migration rows read entity_type=null). */
 export function feedItemFrom(dto) {
   switch (dto?.entityType) {
     case 'RESEARCH':     return researchFromFeedItem(dto)
     case 'QUESTION':     return questionFromFeedItem(dto)
-    case 'CHANNEL_POST': return channelPostFromFeedItem(dto)
     case 'POST':
     default:             return { ...postFromFeedItem(dto), kind: 'POST' }
   }
@@ -842,8 +779,8 @@ export function searchHit(dto) {
     score: dto?.score ?? 0,
     titlePreview: dto?.titlePreview || '',       // brief render data (no extra GET needed)
     /* Per type: content author's handle — except USER (the account's own
-       username) and CHANNEL (the channel @handle). authorName is the display
-       name, except SOUND where it is the ARTIST. */
+       username). authorName is the display name, except SOUND where it is the
+       ARTIST. */
     authorUsername: dto?.authorUsername || '',
     authorName: dto?.authorName || '',
     createdAt: dto?.createdAt || null,

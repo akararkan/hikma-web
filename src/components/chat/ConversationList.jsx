@@ -211,7 +211,7 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
             <span className="cv-medallion" aria-hidden="true">
               {convo.avatarUrl
                 ? <img className="cv-medallion-img" src={convo.avatarUrl} alt=""/>
-                : <Icon name={convo.isChannel ? 'broadcast' : 'users'}/>}
+                : <Icon name="users"/>}
             </span>
           ) : (
             <Avatar
@@ -232,17 +232,11 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
               <span className="sr-only">Online</span>
             </>
           )}
-          {/* Type seal: a channel and a group are different rooms with
-              different rules, and the rail should say so at a glance. It
-              rides the corner the presence dot uses on a DM row — a slot
-              that is always free here, since groups have no presence. */}
+          {/* Type seal: rides the corner the presence dot uses on a DM row —
+              a slot that is always free here, since groups have no presence. */}
           {convo.isGroup && (
-            <span
-              className={'cv-kind' + (convo.isChannel ? ' channel' : '')}
-              title={convo.isChannel ? 'Channel' : 'Group'}
-              aria-hidden="true"
-            >
-              <Icon name={convo.isChannel ? 'broadcast' : 'users'}/>
+            <span className="cv-kind" title="Group" aria-hidden="true">
+              <Icon name="users"/>
             </span>
           )}
         </div>
@@ -253,7 +247,7 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
             {/* The seal is decorative; this is where assistive tech learns
                 what kind of room the row opens. */}
             {convo.isGroup && (
-              <span className="sr-only">{convo.isChannel ? '(channel)' : '(group)'}</span>
+              <span className="sr-only">(group)</span>
             )}
             {!convo.isGroup && peer?.verified && <Verify scholar={peer.role === 'SCHOLAR'}/>}
             <span className="cv-time">{stampOf(convo.lastMessageAt)}</span>
