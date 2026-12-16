@@ -1,6 +1,6 @@
 /* =========================================================
    VoicePlate — the sound-post player, ported 1:1 from the
-   mobile app's VoiceTransport plate (hikma-mobile/src/
+   mobile app's VoiceTransport plate (nibras-mobile/src/
    components/media/VoiceTransport.tsx), so a voice post looks
    identical on web and on the phone: a dark navy squircle with
    a cerulean play coin, 32 sky waveform bars, a thin playhead

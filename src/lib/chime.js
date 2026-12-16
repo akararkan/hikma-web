@@ -2,7 +2,7 @@
    Notification chime — real sounds, autoplay-safe, one pref.
    ---------------------------------------------------------
    The chime now plays the SAME sound set as the mobile app
-   (hikma-mobile/assets/sounds, re-encoded to mp3 under
+   (nibras-mobile/assets/sounds, re-encoded to mp3 under
    /public/sounds), so a notification sounds identical on web
    and on the phone:
 
