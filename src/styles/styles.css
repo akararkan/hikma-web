@@ -290,9 +290,9 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 .brand .mark:has(.brand-img)::after{display:none}
 .brand .word{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.2px;color:var(--ink)}
 .brand .word b{color:var(--rubric)}
-/* The ℏ glyph is the wordmark's CAPITAL LETTER ("ℏikmah Web", mobile-style):
+/* The N glyph leads the wordmark ("[N] Nibras", mobile-style):
    sized to the type beside it, inked by currentColor, no badge around it. */
-.word .brand-glyph,.auth-name .brand-glyph{height:1.18em;width:auto;vertical-align:-0.2em;margin-inline-end:1px;display:inline-block}
+.word .brand-glyph,.auth-name .brand-glyph{height:1em;width:auto;vertical-align:-0.08em;margin-inline-end:.3em;display:inline-block}
 .brand small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;display:block;line-height:1;margin-top:2px}
 
 .tb-search{flex:1;max-width:460px;position:relative}

@@ -264,19 +264,14 @@ export function MediaImage({ src, alt = '', className = '', style, deadClassName
   return <img src={src} alt={alt} className={className} style={style} onError={() => setDead(true)} {...rest} />
 }
 
-/* ----- Brand mark: the IKA logo image (public/ika-logo.png), with the
-   geometric mark as a graceful fallback until the file is in place. ----- */
-/* The brand glyph — the calligraphic ℏ that LEADS the wordmark, exactly like
-   the mobile app's header: "ℏikmah Web". No disc, no badge — the glyph is
-   the capital letter of the word itself, rendered at text size inside .word
-   and colored by currentColor. (The circle-badge experiment was rejected;
-   do not bring back a boxed mark.) */
+/* ----- Brand mark: the Nibras "N" (the same drawing as the mobile app's
+   Wordmark). It leads the word — [N] Nibras — rendered at text size inside
+   .word and coloured by currentColor. No disc, no badge: do not bring back a
+   boxed mark. ----- */
 export function BrandMark() {
   return (
-    <svg className="brand-glyph" viewBox="21 8.5 22 47.5" aria-hidden="true">
-      <g transform="translate(12.129,6.948) scale(0.100611)">
-        <path fill="currentColor" stroke="none" d="M 177 34 C 186 24 200 20 212 21 C 232 26 252 34 268 47 C 280 57 293 66 297 76 C 301 85 297 93 289 93 C 283 93 279 90 278 86 C 271 76 258 64 245 57 C 236 52 229 58 224 72 C 220 84 218 96 216 110 C 214 124 214 136 213 148 C 210 170 207 190 206 210 C 206 220 207 226 209 230 C 220 227 232 224 244 226 C 258 228 269 232 276 244 C 282 254 285 272 286 297 C 285 330 284 396 278 424 C 276 440 274 452 269 462 C 264 474 252 478 245 471 C 240 464 238 454 239 442 C 241 420 242 398 242 378 C 243 350 244 322 243 305 C 242 292 240 280 234 275 C 226 269 214 272 208 281 C 200 294 191 310 184 326 C 172 352 158 390 146 424 C 142 436 137 448 131 456 C 125 465 116 474 108 474 C 99 473 94 465 99 456 C 102 450 106 444 109 436 C 113 425 118 407 124 385 C 133 352 146 316 158 292 C 165 277 172 262 176 250 C 178 240 178 232 178 222 C 177 190 175 130 176 70 C 176 55 176 42 177 34 Z"/>
-      </g>
+    <svg className="brand-glyph" viewBox="0 0 1036 1232" aria-hidden="true">
+      <path fill="currentColor" d="M0 0L223 168L783 868L783 503L1007 671L1007 1232L783 1232L223 531L223 1232L0 1232ZM895 0L1036 140L895 280L755 140Z"/>
     </svg>
   )
 }

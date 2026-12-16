@@ -70,7 +70,7 @@ export function PolicyPage() {
     <div className="main center">
       <div className="col-main">
         <Link to="/" className="brand" style={{ width: 'auto', marginBottom: 20, textDecoration: 'none' }}>
-          <div className="word"><BrandMark/>ikmah Web</div>
+          <div className="word"><BrandMark/>Nibras</div>
         </Link>
 
         <div className="phead">

@@ -377,7 +377,7 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
     <div className="auth-page">
       <div className="auth-left">
         <div className="auth-brand">
-          <div className="auth-name"><BrandMark/>ikmah Web<b>.</b></div>
+          <div className="auth-name"><BrandMark/>Nibras<b>.</b></div>
         </div>
         {/* mobile hides the <br> (styles-responsive §) — the explicit space keeps "community, built" intact there */}
         <h1 className="auth-hero">A scholarly community,<br/>{' '}built on <em>trust</em> and <em>isnad</em>.</h1>

@@ -223,8 +223,8 @@ export function Layout() {
           <Icon name="chevleft"/>
         </button>
         <div className="brand" onClick={() => navigate('/')} style={{ cursor:'pointer' }}>
-          {/* "ℏikmah Web" — the glyph IS the capital letter, mobile-style. */}
-          <div className="word"><BrandMark/>ikmah Web</div>
+          {/* The Nibras N leads the word, mobile-style. */}
+          <div className="word"><BrandMark/>Nibras</div>
         </div>
 
         {/* The field owns its own state and its own network life-cycle — the
@@ -261,7 +261,7 @@ export function Layout() {
       <aside id="app-sidebar" className={'sidebar' + (navOpen ? ' open' : '')}>
         <div className="sidebar-head">
           <div className="brand">
-            <div><div className="word"><BrandMark/>ikmah Web<b>.</b></div></div>
+            <div><div className="word"><BrandMark/>Nibras<b>.</b></div></div>
           </div>
           <button className="icon-btn" aria-label="Close menu" onClick={() => setNavOpen(false)}><Icon name="close"/></button>
         </div>
