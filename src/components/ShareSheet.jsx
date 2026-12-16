@@ -114,13 +114,13 @@ function ShareModal({ sheet, onClose }) {
   const copy = () => { navigator.clipboard?.writeText(url).then(() => showToast('Link copied')).catch(() => {}); record() }
   const nativeShare = () => {
     record()
-    if (typeof navigator !== 'undefined' && navigator.share) navigator.share({ title: title || 'Hikmah Web', url }).catch(() => {})
+    if (typeof navigator !== 'undefined' && navigator.share) navigator.share({ title: title || 'Nibras', url }).catch(() => {})
     else copy()
   }
   const social = (href) => { record(); window.open(href, '_blank', 'noopener,noreferrer') }
 
   const enc = encodeURIComponent(url)
-  const encT = encodeURIComponent(title || 'Shared from Hikmah Web')
+  const encT = encodeURIComponent(title || 'Shared from Nibras')
   const SOCIAL = [
     { key: 'wa', label: 'WhatsApp', color: '#1faf54', icon: 'message', href: `https://wa.me/?text=${encT}%20${enc}` },
     { key: 'tg', label: 'Telegram', color: '#229ED9', icon: 'send',    href: `https://t.me/share/url?url=${enc}&text=${encT}` },

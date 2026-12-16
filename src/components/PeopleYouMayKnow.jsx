@@ -138,7 +138,7 @@ export function usePeopleSuggestions({ limit = 12, enabled = true } = {}) {
 function ReasonLine({ person, className = 'pymk-why' }) {
   const text = person.reason
     || (person.mutual > 0 ? `${fmt(person.mutual)} mutual ${person.mutual === 1 ? 'connection' : 'connections'}` : '')
-    || (person._fallback ? 'Popular on Hikmah Web' : `@${person.handle}`)
+    || (person._fallback ? 'Popular on Nibras' : `@${person.handle}`)
   return <span className={className} title={text}>{text}</span>
 }
 

@@ -66,7 +66,7 @@ async function deliverInApp(n) {
 
   if (await shouldDeliver(type)) {
     notify({
-      title: n.title || 'Hikmah Web',
+      title: n.title || 'Nibras',
       body: n.body || undefined,
       tag: n.id ? String(n.id) : undefined,
       deepLink: n.deepLink || '/notifications',

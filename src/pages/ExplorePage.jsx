@@ -566,7 +566,7 @@ export function ExplorePage() {
         <div className="phead">
           <div>
             <h1>Explore</h1>
-            <p className="sub">Search posts, reels, answers, research, people, channels and sounds across the Hikmah Web community.</p>
+            <p className="sub">Search posts, reels, answers, research, people, channels and sounds across the Nibras community.</p>
           </div>
         </div>
 

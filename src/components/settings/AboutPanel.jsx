@@ -148,7 +148,7 @@ export function AboutPanel() {
 
   return (
     <div className="set-stack">
-      <SetCard id="about" icon="info" title="About Hikmah Web" sub="The build you are running, and what the server expects.">
+      <SetCard id="about" icon="info" title="About Nibras" sub="The build you are running, and what the server expects.">
         {config === null ? (
           <Skeleton rows={3}/>
         ) : (

@@ -528,7 +528,7 @@ export function ChatPage() {
   React.useEffect(() => {
     if (!convo) return
     const prev = document.title
-    document.title = `${convo.displayTitle || 'Chat'} · Hikmah Web`
+    document.title = `${convo.displayTitle || 'Chat'} · Nibras`
     return () => { document.title = prev }
   }, [convo])
 

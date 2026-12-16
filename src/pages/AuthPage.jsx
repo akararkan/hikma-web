@@ -388,7 +388,7 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
           <li><span><Icon name="users" className="sm"/></span> Follow, learn, and collaborate with colleagues</li>
           <li><span><Icon name="shield" className="sm"/></span> Moderation &amp; dispute resolution by elected scholars</li>
         </ul>
-        <div className="auth-foot"><small className="muted">© 2026 Hikmah Web · Erbil, Iraq</small></div>
+        <div className="auth-foot"><small className="muted">© 2026 Nibras · Erbil, Iraq</small></div>
       </div>
 
       <div className="auth-right">

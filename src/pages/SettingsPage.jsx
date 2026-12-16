@@ -356,7 +356,7 @@ function EmailPrefsPanel() {
   const unsub = () => api.users.unsubscribeAll().then(() => { showToast('Unsubscribed from all emails'); setPrefs(p => ({ ...p, master:false })) }).catch(() => showToast('Could not unsubscribe', 'err'))   // §16.4
   return (
     <SetCard id="emails" icon="mail" title="Email preferences"
-      sub="Which emails Hikmah Web may send you. These five categories are the mail switch; the per-event grid in Notifications covers in-app and push.">
+      sub="Which emails Nibras may send you. These five categories are the mail switch; the per-event grid in Notifications covers in-app and push.">
       {rows.map(([k, title, desc]) => (
         <ToggleRow key={k} title={title} desc={desc} on={!!prefs[k]} onToggle={() => toggle(k)}/>
       ))}
@@ -595,7 +595,7 @@ export function SettingsPage() {
   /* Changing tab is a navigation: name the page, move the reader to the new
      heading, and start at the top — unless a #card anchor owns the scroll. */
   React.useEffect(() => {
-    document.title = meta ? `${meta.label} · Settings · Hikmah Web` : 'Settings · Hikmah Web'
+    document.title = meta ? `${meta.label} · Settings · Nibras` : 'Settings · Nibras'
     if (hash) return
     window.scrollTo({ top: 0 })
     headRef.current?.focus({ preventScroll: true })

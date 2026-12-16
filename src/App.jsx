@@ -1,5 +1,5 @@
 /* =========================================================
-   Hikmah Web — Islamic Knowledge Archive
+   Nibras — Islamic Knowledge Archive
    Router + providers. The Layout renders the shell; protected
    routes require auth. All data is live from the backend.
 
