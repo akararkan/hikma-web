@@ -31,10 +31,10 @@
         read, and an individual head can be missing from a populated map. An
         absent score means "we don't know", NOT "zero", so it renders as an
         em dash and no bar — six confident 0.00 bars would be a lie.
-     5. Chat and live-chat bodies are withheld from staff BY POLICY. The case
+     5. Chat bodies are withheld from staff BY POLICY. The case
         still carries scores, labels and thresholds, so a decision is still
         possible without reading a private message — and `teachModel` is a
-        silent no-op for those two types, so the checkbox is disabled rather
+        silent no-op for those cases, so the checkbox is disabled rather
         than promising a training row that will never appear.
 
    Single decisions deliberately need NO step-up (per the controller's own design
@@ -543,7 +543,7 @@ function CaseDetail({ caseId, onDecided, onClose }) {
             <label className="flex-c gap-8 text-sm" style={{ cursor: (redacted || imageCase) ? 'default' : 'pointer' }}
               title={imageCase
                 ? 'The server ignores teachModel for image cases — there is no image retraining loop, and a URL must never enter the text training set.'
-                : redacted ? 'The server ignores teachModel for chat and live-chat cases.' : 'Promote this text into the labelled training set.'}>
+                : redacted ? 'The server ignores teachModel for chat cases.' : 'Promote this text into the labelled training set.'}>
               <input type="checkbox" className="stx-tick" checked={teach && !redacted && !imageCase} disabled={redacted || imageCase}
                 onChange={e => setTeach(e.target.checked)}/>
               <span className={(redacted || imageCase) ? 'muted' : undefined}>Teach the model</span>

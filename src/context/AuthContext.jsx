@@ -91,7 +91,7 @@ export function RequireAuth({ children }) {
 
 /* -------------------------------------------------------------
    PLATFORM roles. Not to be confused with a conversation role
-   (OWNER/ADMIN/MEMBER inside one channel) — that one is per-room
+   (OWNER/ADMIN/MEMBER inside one group) — that one is per-room
    and lives on the conversation object.
 
    One helper, because the two hand-rolled gates in the app had
@@ -112,7 +112,7 @@ export const isPlatformAdmin = (user) => hasRole(user, PLATFORM_ADMIN_ROLES)
 /** Role gate for a route. A rights refusal is FINAL — it renders the refusal
  *  in place rather than redirecting (a redirect reads as "wrong address" when
  *  the truth is "not your door"), and offers no Retry, matching how every
- *  admin-only channel panel already answers a 403. */
+ *  admin-only panel already answers a 403. */
 export function RequireRole({ roles, children }) {
   const { user, ready } = useAuth()
   if (!ready) return <BootScreen/>   /* usually covered by the index.html splash */

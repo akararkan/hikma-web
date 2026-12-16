@@ -25,22 +25,21 @@ import './styles/warm/user.css'
 import './styles/warm/settings.css'
 import './styles/warm/social.css'
 import './styles/warm/chat.css'
-/* chat-extras carries the surfaces chat.css predates — channels,
+/* chat-extras carries the surfaces chat.css predates —
    starred/scheduled/privacy slide-overs. It must sit immediately AFTER
    chat.css (several rules re-skin its classes at equal specificity and win on
    source order) and still before responsive.css. */
 import './styles/warm/chat-extras.css'
-/* Handoff #3 redesign layer for Messages · Channels. Must sit AFTER
+/* Handoff #3 redesign layer for Messages. Must sit AFTER
    chat.css + chat-extras.css (it refines their shared .cv-/.ch-/.cn-
    classes and wins on source order) and BEFORE responsive.css so the mobile
    one-pane collapse still has the final say. Style-only; no markup changes. */
 import './styles/warm/ika-messages-theme.css'
-/* The channel build-out: profile page, management console, statistics, and
-   the typed message payloads (poll / location / contact / video note). Sits
-   AFTER the theme layer because a handful of its rules extend shared
-   `.cn-`/`.ch-` classes and must win on source order — and still BEFORE
-   responsive.css, which keeps the last word on layout. */
-import './styles/warm/channels-pro.css'
+/* The typed message payloads (poll / location / contact / video note) and
+   their composer. Sits AFTER the theme layer because a handful of its rules
+   extend shared `.ch-` classes and must win on source order — and still
+   BEFORE responsive.css, which keeps the last word on layout. */
+import './styles/warm/chat-payloads.css'
 /* MODERATION — the author-facing held/blocked layer (.mod-) and the admin
    review console (.mdq-). Both sit here, after every content surface they
    decorate, because a "Checking…" badge has to win over the card styling it

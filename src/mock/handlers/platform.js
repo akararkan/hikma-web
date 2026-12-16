@@ -43,14 +43,13 @@ const COLLECTIONS = {
   Research: ['researches', 'research', 'publications'],
   User: ['users', 'people'],
   Conversation: ['conversations', 'chats'],
-  Channel: ['channels'],
   Story: ['stories'],
   Sound: ['sounds'],
 }
 
 const idOf = (row) =>
   row && (row.id || row.postId || row.questionId || row.researchId ||
-          row.channelId || row.conversationId || row.soundId || row.userId) || null
+          row.conversationId || row.soundId || row.userId) || null
 
 /** The n-th row of whichever collection holds `type`, or null. */
 function refRow(db, type, index = 0) {
@@ -116,7 +115,6 @@ const CATEGORY_OF = {
   ANSWER_REACTED: 'QNA', ANSWER_ACCEPTED: 'QNA',
   PUBLICATION_LIKED: 'RESEARCH', PUBLICATION_COMMENTED: 'RESEARCH', PUBLICATION_CITED: 'RESEARCH',
   NEW_MESSAGE: 'CHAT', MESSAGE_REQUEST: 'CHAT', ADDED_TO_GROUP: 'CHAT',
-  CHANNEL_NEW_POST: 'CHAT', CHANNEL_JOIN_REQUEST: 'CHAT', CHANNEL_JOIN_APPROVED: 'CHAT',
   NEW_FOLLOWER: 'SOCIAL', UNFOLLOWED: 'SOCIAL', BLOCKED: 'SOCIAL', UNBLOCKED: 'SOCIAL',
   RESTRICTED: 'SOCIAL', CONNECTION_REQUEST: 'SOCIAL', CONNECTION_ACCEPTED: 'SOCIAL',
   SYSTEM_MESSAGE: 'SYSTEM', SYSTEM_ANNOUNCEMENT: 'SYSTEM',
@@ -134,7 +132,6 @@ const DEEP_LINK = {
   Research: (id) => `/researches/${id}`,
   User: (id) => `/users/${id}`,
   Conversation: (id) => `/chat/${id}`,
-  Channel: (id) => `/channels/${id}`,
   Comment: (id) => `/comments/${id}`,
 }
 
@@ -199,7 +196,7 @@ const notifById = (db, id) => arr(db.notifications).find(n => n.id === id) || nu
    SEARCH — /api/v1/search  (+ the tag surface behind Explore)
    --------------------------------------------------------- */
 
-const SEARCH_TYPES = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'CHANNEL', 'SOUND']
+const SEARCH_TYPES = ['POST', 'REEL', 'QUESTION', 'ANSWER', 'RESEARCH', 'USER', 'SOUND']
 
 /* Content fragments spell their primary text differently (`textContent` on a
    post, `title` on a question/research, `caption` on a reel) and none of them
@@ -285,17 +282,6 @@ function corpusOf(db) {
     const id = idOf(u)
     const line = [displayNameOf(u), u.headline || u.profile?.profileBio || u.bio || u.profile?.academicTitle].filter(Boolean).join(' — ')
     add(hit(db, 'USER', id, line || String(u.username || ''), { ...u, authorId: id }, { score: scoreFor(id) }))
-  }
-  /* CHANNEL is the one type whose "author" is the channel itself: the DTO says
-     authorUsername carries the channel @handle and authorName its display
-     name, so it must NOT be resolved to the owner's account. */
-  for (const c of arr(db.channels)) {
-    const id = idOf(c)
-    const line = [c.name || c.title, c.description].filter(Boolean).join(' — ')
-    add(hit(db, 'CHANNEL', id, line, {
-      ...c, authorUsername: c.handle || c.username || '', authorName: c.title || c.name || '',
-      authorId: null, ownerId: null, userId: null,
-    }, { score: scoreFor(id) }))
   }
   /* SOUND: authorName is the ARTIST, not the uploader (GlobalSearchHit javadoc).
      The uploader still supplies the handle. */
@@ -973,7 +959,7 @@ export const routes = [
   },
   {
     m: 'GET', p: /^\/api\/v1\/settings\/notifications$/,
-    fn: (db) => clone(settingsOf(db).notificationMatrix),        // all 42 rows × 5 channels
+    fn: (db) => clone(settingsOf(db).notificationMatrix),        // every row × 5 channels
   },
   {
     m: 'PUT', p: /^\/api\/v1\/settings\/notifications\/([^/]+)\/([^/]+)$/,

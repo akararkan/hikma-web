@@ -84,7 +84,7 @@ export function isBlocked(err) {
  *  either; a verdict is still pending on this exact text.
  *
  *  Thrown by the four surfaces that refuse to show a half-checked name to other
- *  people: channel update, group update, and research publish.
+ *  people: group update and research publish.
  *  The previously approved value keeps serving. The right UI is "not yet — try
  *  again in a moment", with the draft intact, NOT a rejection. */
 export function isUnderReview(err) {
@@ -121,7 +121,7 @@ export function moderationText(err) {
    byte-identical to a clean one:
 
      post comments + replies, research papers' comments, Q&A questions and
-     answers, chat messages, channel / group metadata.
+     answers, chat messages, group metadata.
 
    For those the author simply keeps seeing their own content (the server's read
    filters carve the author out) and no badge is possible. That is a backend
@@ -228,7 +228,7 @@ export const ENTITY_LABEL = {
   QNA_QUESTION: 'question',
   QNA_ANSWER: 'answer',
   CHAT_MESSAGE: 'message',
-  CHANNEL: 'channel details',
+  CONVERSATION: 'group details',
   CONTENT_ANNOTATION: 'content',
   MEDIA_IMAGE: 'image',
 }
@@ -251,7 +251,7 @@ export const HOLD_CEILING_MS = {
   QNA_QUESTION: 30000,
   QNA_ANSWER: 30000,
   CHAT_MESSAGE: 10000,
-  CHANNEL: 30000,
+  CONVERSATION: 30000,
   CONTENT_ANNOTATION: 10000,
 }
 

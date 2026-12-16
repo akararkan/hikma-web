@@ -16,15 +16,8 @@ export {
 export { openStream, applyPostDelta, applyResearchDelta } from './realtime.js'
 export {
   convoFrom, msgFrom, memberFrom, requestFrom, participantFrom,
-  settingsFrom, scheduledFrom, channelFrom, callFrom, callSignalFrom,
-  liveStreamFrom, liveChatFrom, recordingInfoFrom, pollFrom, draftFrom,
-  channelSettingsFrom, channelSettingsTo,
+  settingsFrom, scheduledFrom, pollFrom, draftFrom,
 } from './chat.js'
-export {
-  adminFrom, inviteFrom, joinRequestFrom, statsFrom,
-  rightsFrom, rightsTo, can as canRight,
-  RIGHT_KEYS, RIGHT_LABELS, JOIN_SOURCE_LABELS,
-} from './channels.js'
 export {
   taxonomyRowFrom, taxonomyName, taxonomyDir, taxonomyFilter, specializationsTo,
 } from './taxonomy.js'
@@ -61,7 +54,6 @@ import { activity } from './activity.js'
 import { mentions } from './mentions.js'
 import { notifications } from './notifications.js'
 import { chat } from './chat.js'
-import { channels } from './channels.js'
 import { topics, madhhabs } from './taxonomy.js'
 import { admin } from './admin.js'
 import { moderation } from './moderation.js'
@@ -88,7 +80,4 @@ export const api = {
   security,
   // Media upload pipeline (upload-intent → PUT → complete → poll).
   media,
-  // Same object as `api.chat.channels` — both names are load-bearing: the chat
-  // surface reaches it through `chat`, the channel pages import it directly.
-  channels,
 }

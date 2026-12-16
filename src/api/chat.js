@@ -21,16 +21,11 @@
    SSE payloads — consumers apply +1/-1 deltas locally, exactly like
    the posts/research realtime model in realtime.js.
    ========================================================= */
-import { http, parseJson, saveBlob } from './http.js'
+import { http, parseJson } from './http.js'
 import { mockEnabled } from '../mock/flag.js'
 import { API_BASE, assetUrl, session } from './config.js'
 import { authorFrom, handleOf, timeAgo } from './adapters.js'
 import { mid } from './ids.js'
-/* Circular by design — ./channels.js imports the hoisted adapters below back
-   out of this module. Nothing on either side reads the other's `const` at
-   module scope, which is what keeps the cycle safe. */
-import { channels } from './channels.js'
-
 /* ---------- small shared helpers ---------- */
 
 /** Spring `Page` → the list shape the rest of the app uses (same as users.js). */
@@ -197,23 +192,6 @@ export function msgFrom(dto) {
     poll: pollFrom(dto.poll),
     location: locationFrom(dto.location),
     contact: contactFrom(dto.contact),
-
-    /* ---- channel-post extras ----
-       `tags` are re-extracted server-side on every edit, so they are read from
-       the row rather than parsed out of the body here — the two would drift the
-       moment the backend's extractor changed.
-
-       views / forwards / comments are `null` OUTSIDE a channel, and that null
-       is meaningful: it means "this counter does not exist here", not "zero".
-       `comments` is additionally null when no discussion group is linked. The
-       renderer must therefore test `!= null`, never truthiness, or every
-       zero-view post would silently lose its counter row. */
-    tags: dto.tags || [],
-    authorSignature: dto.authorSignature || null,
-    views: dto.views ?? null,
-    forwards: dto.forwards ?? null,
-    comments: dto.comments ?? null,
-    isPost: dto.views != null || dto.forwards != null,
   }
 }
 
@@ -221,11 +199,7 @@ export function msgFrom(dto) {
 export function convoFrom(dto) {
   if (!dto) return null
   const type = dto.type || 'DIRECT'
-  const isChannel = type === 'CHANNEL'
-  // A CHANNEL is a group-shaped conversation with an admins-only send mode —
-  // it reuses the entire message log / roster / realtime path, so everything
-  // that keys on `isGroup` (roster, permissions, medallion) must include it.
-  const isGroup = type === 'GROUP' || isChannel
+  const isGroup = type === 'GROUP'
   // DMs render as a person (avatar + verify); groups render as a title + group art.
   const peer = dto.peer
     ? authorFrom({ id: dto.peer.userId, username: dto.peer.username, fullName: dto.peer.fullName })
@@ -237,7 +211,6 @@ export function convoFrom(dto) {
     id: dto.id,
     type,
     isGroup,
-    isChannel,
     title: dto.title || '',
     description: dto.description || '',
     avatarUrl: assetUrl(dto.avatarUrl || null),
@@ -255,9 +228,6 @@ export function convoFrom(dto) {
        owner and admins are exempt, so this number alone never tells the
        composer whether to count down — pair it with `myRole`. 0 = off. */
     slowModeSeconds: dto.groupSettings?.slowModeSeconds ?? 0,
-    // Present on a CHANNEL that has a discussion group linked; comments are
-    // disabled (400 on POST …/comments) while it is null.
-    linkedGroupId: dto.linkedGroupId || null,
     myRole: dto.myRole || 'MEMBER',
     myStatus: dto.myStatus || 'ACTIVE',
     lastReadMessageId: mid(dto.lastReadMessageId),
@@ -280,7 +250,7 @@ export function convoFrom(dto) {
     peer,
     createdAt: dto.createdAt || null,
     time: timeAgo(at),
-    displayTitle: isGroup ? (dto.title || (isChannel ? 'Channel' : 'Group')) : (peer?.full || dto.title || 'Conversation'),
+    displayTitle: isGroup ? (dto.title || 'Group') : (peer?.full || dto.title || 'Conversation'),
     _author: isGroup ? null : peer,
   }
 }
@@ -330,7 +300,7 @@ const presenceFrom = (rows) => (rows || []).map(p => ({
   lastSeenEpochMs: p?.lastSeenEpochMs ?? null,
 }))
 
-/** ParticipantSummary → author card (seen-by lists, call rosters). */
+/** ParticipantSummary → author card (seen-by lists). */
 export function participantFrom(dto) {
   if (!dto) return null
   const _author = authorFrom({ id: dto.userId, username: dto.username, fullName: dto.fullName })
@@ -371,7 +341,7 @@ export function scheduledFrom(dto) {
   }
 }
 
-/** DraftResponse → view draft. Conversation-wide, not channel-only. */
+/** DraftResponse → view draft. */
 export function draftFrom(dto) {
   if (!dto) return null
   return {
@@ -381,78 +351,6 @@ export function draftFrom(dto) {
     replyToId: mid(dto.replyToId),
     updatedAt: dto.updatedAt || null,
     empty: !dto.body && !(dto.media || []).length,
-  }
-}
-
-/** ChannelSettings — one JSONB blob, replaced WHOLE by PATCH. `@JsonInclude
- *  (NON_NULL)` means unset string knobs are simply absent from the response, so
- *  every read is defaulted here and `settingsTo` sends the complete object back
- *  — a partial `settings` on a PATCH would silently reset the omitted knobs. */
-export function channelSettingsFrom(s) {
-  const st = s || {}
-  return {
-    language: st.language || '',
-    country: st.country || '',
-    region: st.region || '',
-    accentColor: st.accentColor || '',
-    emojiStatus: st.emojiStatus || '',
-    wallpaper: st.wallpaper || '',
-    reactionsEnabled: st.reactionsEnabled !== false,
-    allowedReactions: st.allowedReactions || null,     // null = every emoji allowed
-    protectedContent: !!st.protectedContent,
-    hiddenSubscribers: !!st.hiddenSubscribers,
-    signMessages: !!st.signMessages,
-    joinByRequest: !!st.joinByRequest,
-  }
-}
-
-/** View settings → the wire blob. Empty strings are dropped (NON_NULL). */
-export function channelSettingsTo(s = {}) {
-  const out = {
-    reactionsEnabled: s.reactionsEnabled !== false,
-    protectedContent: !!s.protectedContent,
-    hiddenSubscribers: !!s.hiddenSubscribers,
-    signMessages: !!s.signMessages,
-    joinByRequest: !!s.joinByRequest,
-  }
-  for (const k of ['language', 'country', 'region', 'accentColor', 'emojiStatus', 'wallpaper']) {
-    if (s[k]) out[k] = s[k]
-  }
-  if (s.allowedReactions?.length) out.allowedReactions = s.allowedReactions
-  return out
-}
-
-/** ChannelResponse → view channel (a CHANNEL-typed conversation + its counts). */
-export function channelFrom(dto) {
-  if (!dto) return null
-  const myRole = dto.myRole || null
-  return {
-    id: dto.id,                                 // ALSO the conversationId — post/read use it
-    handle: dto.handle ? String(dto.handle).replace(/^@/, '') : '',
-    title: dto.title || 'Channel',
-    description: dto.description || '',
-    category: dto.category || '',
-    publicChannel: dto.publicChannel !== false,
-    verified: !!dto.verified,                   // platform-granted, not owner-settable
-    subscriberCount: dto.subscriberCount ?? 0,
-    postCount: dto.postCount ?? 0,
-    ownerId: dto.ownerId || null,
-    subscribed: !!dto.subscribed,
-    /* A viewer who subscribed to a `joinByRequest` channel is NOT subscribed —
-       they are waiting. Three states, not two, and the card has to say which. */
-    pendingJoinRequest: !!dto.pendingJoinRequest,
-    myRole,                                     // OWNER | ADMIN | MEMBER | null (not a member)
-    isOwner: myRole === 'OWNER',
-    isAdmin: myRole === 'OWNER' || myRole === 'ADMIN',
-    avatarUrl: assetUrl(dto.avatarUrl || null),
-    coverUrl: assetUrl(dto.coverUrl || null),
-    settings: channelSettingsFrom(dto.settings),
-    linkedGroupId: dto.linkedGroupId || null,   // the discussion group; null = comments off
-    /* Ready-to-share {irc.base-url}/c/{handle} — null for PRIVATE channels
-       (nothing publicly resolvable; share those via an invite link). */
-    shareUrl: dto.shareUrl || null,
-    createdAt: dto.createdAt || null,
-    time: timeAgo(dto.createdAt),
   }
 }
 
@@ -476,13 +374,8 @@ const EVENT_HANDLER = {
   'conversation.updated': 'onConversation',
   'member.changed':       'onMember',
   'request.new':          'onRequest',
-  /* Channel-scoped frames ride this same per-user stream — there is no channel
-     socket. `poll.updated` is viewer-NEUTRAL (no myVotes), `message.comment`
-     carries the POST id (not the comment's), and `channel.join_request` only
-     reaches admins of the channel in question. */
+  /* `poll.updated` is viewer-NEUTRAL (no myVotes). */
   'poll.updated':         'onPoll',
-  'channel.join_request': 'onJoinRequest',
-  'message.comment':      'onComment',
 }
 
 /* An unnamed `message` frame (or a server that switched casing) carries its own
@@ -537,25 +430,12 @@ function adaptEvent(type, d = {}) {
     case 'request.new':
       return { type, conversationId: d.conversationId, request: requestFrom(d.request) }
 
-    /* ---- channels ---- */
+    /* ---- polls ---- */
     case 'poll.updated':
       /* The aggregate is viewer-neutral: `myVotes` is absent, so merging this
          wholesale over a local poll would wipe the viewer's own selection.
          Consumers must keep their `myVotes` and take only the counts. */
       return { type, messageId: mid(d.messageId), poll: pollFrom(d.poll), conversationId: d.conversationId || null }
-    case 'channel.join_request': {
-      const jr = d.joinRequest || d.request || null
-      return {
-        type,
-        conversationId: jr?.conversationId || d.conversationId || null,
-        joinRequest: jr,                        // raw — channels.js owns the view shape
-        userId: jr?.userId || d.userId || null,
-      }
-    }
-    case 'message.comment':
-      // `messageId` is the POST's id, not the comment's — apply ±1 to that
-      // post's `comments` counter (delta model, same as every other counter).
-      return { type, messageId: mid(d.messageId), added: !!d.added, conversationId: d.conversationId || null }
 
     default:
       return { type, ...d }
@@ -583,9 +463,8 @@ function stream(handlers = {}) {
      intercept it — opening one only retry-loops against a server that is not
      running. Report connected and stay silent. */
   if (mockEnabled()) {
-    let stopped = false
     const t = setTimeout(() => handlers.onConnected?.({ mock: true }), 0)
-    return () => { stopped = true; clearTimeout(t) }
+    return () => { clearTimeout(t) }
   }
   let es = null
   let closed = false
@@ -715,12 +594,11 @@ export const chat = {
      *  LOCATION with no `location`, is a 400. Each one is therefore attached
      *  only under its own type rather than "whatever the caller passed", so a
      *  composer that forgets to clear stale state cannot poison the send. */
-    async send(convId, { clientNonce, type = 'TEXT', body, replyToId, media, silent, poll, location, contact } = {}) {
+    async send(convId, { clientNonce, type = 'TEXT', body, replyToId, media, poll, location, contact } = {}) {
       return msgFrom(await http.post(`/api/v1/conversations/${convId}/messages`, {
         clientNonce, type, body,
         replyToId: replyToId ?? undefined,
         media: media || undefined,
-        silent: silent ? true : undefined,          // delivered normally, no push
         poll:     type === 'POLL'     ? poll     : undefined,
         location: type === 'LOCATION' ? location : undefined,
         contact:  type === 'CONTACT'  ? contact  : undefined,
@@ -791,20 +669,11 @@ export const chat = {
     /* ---- shared-media gallery ----
        Backed by the `media_by_conversation` index (one row per attachment,
        plus LINK rows for bodies containing a URL) — NOT a timeline scan, so it
-       stays cheap on a channel with fifty thousand posts. An album comes back
+       stays cheap on a conversation with fifty thousand messages. An album comes back
        once, as its single message. */
     async media(convId, { kind, before, limit = 40 } = {}) {
       const rows = await http.get(`/api/v1/conversations/${convId}/media`, {
         kind: kind || undefined, before: before || undefined, limit: clampLimit(limit),
-      })
-      return (rows || []).map(msgFrom).filter(Boolean)
-    },
-
-    /** EXACT tag match (ES `tags` keyword field) — `#ml` and `#machinelearning`
-     *  are different tags, so this is a lookup, not a search. */
-    async byTag(convId, tag) {
-      const rows = await http.get(`/api/v1/conversations/${convId}/messages/by-tag`, {
-        tag: String(tag || '').replace(/^#/, ''),
       })
       return (rows || []).map(msgFrom).filter(Boolean)
     },
@@ -877,15 +746,77 @@ export const chat = {
     async update(patch)  { return settingsFrom(await http.put('/api/v1/messaging/settings', patch || {})) },
   },
 
-  /* ---------- channels (Telegram-style broadcast) ----------
-     A channel IS a conversation (`id` is the conversationId) with an
-     admins-only send mode, so posting and reading go through the normal
-     conversation/message endpoints above. Everything a conversation has no
-     concept of — identity, admin rights, invite links, join requests, stats,
-     the linked discussion group, stories and highlights — lives in
-     ./channels.js and is hung here under the name every call site already
-     uses. `api.channels` is the same object. */
-  channels,
+  /* ---------- group membership ---------- */
+  members: {
+    /** Default size 30 — the documented server default for this list, kept in
+     *  sync so an argument-less call and a bare GET agree. Every real call
+     *  site passes an explicit size anyway (the info panel asks for 256, the
+     *  whole-roster cutoff). */
+    async list(convId, { page = 0, size = 30 } = {}) {
+      return pageOf(await http.get(`/api/v1/conversations/${convId}/members`, { page, size }), memberFrom)
+    },
+    add(convId, userIds)                { return http.post(`/api/v1/conversations/${convId}/members`, { userIds }) },
+    remove(convId, userId)              { return http.del(`/api/v1/conversations/${convId}/members/${userId}`) },
+    setRole(convId, userId, role)       { return http.post(`/api/v1/conversations/${convId}/members/${userId}/role`, { role }) },        // ADMIN | MEMBER
+    restrict(convId, userId, restricted){ return http.post(`/api/v1/conversations/${convId}/members/${userId}/restrict`, { restricted: !!restricted }) },
+    leave(convId)                       { return http.post(`/api/v1/conversations/${convId}/leave`, {}) },
+    transferOwner(convId, newOwnerId)   { return http.post(`/api/v1/conversations/${convId}/transfer-owner`, { newOwnerId }) },
+    /** → { conversationId, token, expiresAt, maxUses, useCount } — kept raw (no view shape needed). */
+    createInvite(convId, { expiresInHours, maxUses } = {}) {
+      return http.post(`/api/v1/conversations/${convId}/invite-link`, {
+        expiresInHours: expiresInHours ?? undefined, maxUses: maxUses ?? undefined,
+      })
+    },
+    revokeInvite(convId)                { return http.del(`/api/v1/conversations/${convId}/invite-link`) },
+    /** Redeem an invite token. The wire answer is a `JoinByTokenResponse`
+     *  envelope `{ status, conversation }`; older deployments answered with the
+     *  bare conversation, and the unwrap tolerates both. */
+    async join(token) {
+      const res = await http.post('/api/v1/conversations/join', { token })
+      const dto = res?.conversation ?? (res?.id ? res : null)
+      return { conversation: dto ? convoFrom(dto) : null }
+    },
+  },
+
+  /* ---------- message requests (strangers get 3 pre-acceptance messages) ---------- */
+  requests: {
+    async list({ status = 'PENDING', page = 0, size = 20 } = {}) {
+      return pageOf(await http.get('/api/v1/message-requests', { status, page, size }), requestFrom)
+    },
+    async count()   { const r = await http.get('/api/v1/message-requests/count'); return r?.count ?? 0 },
+    accept(id)      { return http.post(`/api/v1/message-requests/${id}/accept`, {}) },
+    decline(id)     { return http.post(`/api/v1/message-requests/${id}/decline`, {}) },
+    block(id)       { return http.post(`/api/v1/message-requests/${id}/block`, {}) },
+  },
+
+  /* ---------- realtime + misc ---------- */
+  /** Batch presence lookup. Empty input short-circuits (never send `userIds=`). */
+  async presence(userIds) {
+    const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean)
+    if (!ids.length) return []
+    return presenceFrom(await http.get('/api/v1/presence', { userIds: ids.join(',') }))
+  },
+  /** `activity` (TYPING | RECORDING_VOICE | SENDING_PHOTO | SENDING_VIDEO |
+   *  SENDING_VOICE | SENDING_FILE) is an optional extra the receiver renders
+   *  Telegram-style; servers that only know `isTyping` simply ignore it. */
+  typing(convId, isTyping, activity) {
+    return http.post(`/api/v1/conversations/${convId}/typing`, {
+      isTyping: !!isTyping, ...(isTyping && activity ? { activity } : {}),
+    })
+  },
+  async unreadCount()      { const r = await http.get('/api/v1/messaging/unread-count'); return r?.count ?? 0 },
+  async searchAll(q, limit = 30, opts) {
+    const rows = await http.get('/api/v1/messaging/search', { q, limit: clampLimit(limit, 30) }, opts)
+    return (rows || []).map(msgFrom)
+  },
+
+  /** Idempotency key for a send. randomUUID is unavailable on older Safari and
+   *  in non-secure contexts, so fall back to time + randomness. */
+  newNonce() {
+    const uuid = globalThis.crypto?.randomUUID?.()
+    if (uuid) return uuid
+    return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+  },
 
   stream,
 }

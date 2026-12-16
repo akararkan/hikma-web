@@ -71,7 +71,7 @@ export const MODERATION_VERDICTS = ['APPROVE', 'REVIEW', 'REJECT']
  *  src/lib/moderation.js — import the nouns from there, not from here. */
 export const MODERATED_ENTITY_TYPES = [
   'POST', 'POST_COMMENT', 'STORY', 'STORY_POLL', 'RESEARCH', 'RESEARCH_COMMENT',
-  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CHANNEL',
+  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CONVERSATION',
   'CONTENT_ANNOTATION', 'MEDIA_IMAGE',
 ]
 
@@ -679,7 +679,7 @@ const queue = {
    *   50 of one ordering".
    * - `targetType` filters the REPORTS feeder only. When it is absent, reports
    *   are additionally narrowed client-side by the server to POST/COMMENT/STORY,
-   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE / CHANNEL reports are
+   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE reports are
    *   INVISIBLE unless you ask for that type explicitly.
    * - An unrecognised `source` returns an empty array rather than a 400.
    * - `reportCount` is COUNT(*), not distinct reporters.

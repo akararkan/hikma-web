@@ -157,11 +157,10 @@
 }
 .cv-row.active .cv-dot{ border-color:var(--blue-wash); }
 .cv-dot.on{ background:var(--good); }
-/* type seal — a channel and a group announce themselves from the same
-   corner the presence dot uses on a DM row (always free here: groups have
-   no presence). Navy disc for a group, gold for a channel — gold is this
-   theme's broadcast signature — each ringed in the rail surface like the
-   dot so it reads as part of the avatar, not a sticker on it. */
+/* type seal — a group announces itself from the same corner the presence
+   dot uses on a DM row (always free here: groups have no presence). Navy
+   disc, ringed in the rail surface like the dot so it reads as part of the
+   avatar, not a sticker on it. */
 .cv-kind{
   position:absolute;inset-block-end:-2px;inset-inline-end:-2px;
   width:19px;height:19px;border-radius:50%;
@@ -170,7 +169,6 @@
   border:2px solid var(--card);
 }
 .cv-kind .ico{ width:11px;height:11px; }
-.cv-kind.channel{ background:var(--gold);color:#ffffff; }
 .cv-row.active .cv-kind{ border-color:var(--blue-wash); }
 
 .cv-body{ flex:1;min-width:0;display:flex;flex-direction:column;gap:2px; }

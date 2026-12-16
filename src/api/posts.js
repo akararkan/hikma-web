@@ -32,12 +32,12 @@ export const posts = {
      `pageSize` only, and that one is real.) */
   async feed({ cursor, limit, pageSize = 20, ranked } = {}) {
     const rows = await http.get('/api/v1/posts/feed', { cursor, limit: limit || pageSize, ranked })
-    // Mixed stream: POST | RESEARCH | QUESTION | CHANNEL_POST, by entityType.
+    // Mixed stream: POST | RESEARCH | QUESTION, by entityType.
     return (rows || []).map(feedItemFrom)
   },
 
   /** The whole home screen in one request. Viewer-bound: anonymous → empty.
-   *  The channel/explore injections are FIRST-PAGE ONLY, so a
+   *  The explore injections are FIRST-PAGE ONLY, so a
    *  cursor page legitimately comes back with items and nothing else. */
   async home({ cursor, pageSize = 20, ranked } = {}) {
     const res = await http.get('/api/v1/posts/feed/home', { cursor, pageSize, ranked })

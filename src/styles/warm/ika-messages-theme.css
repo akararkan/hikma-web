@@ -277,167 +277,12 @@
 /* info-panel hero medallion rounds to match the rail */
 .ci-medallion{ border-radius:26px; }
 
-/* The discovery search reuses .ch-list-search, which §1 turned
-   into a 40px pill — beside the 42px filter chips that reads as
-   a misprint. Same pill, toolbar gauge. */
-.ch-list-search.cn-search{ height:42px; }
-
-.cn-head{
-  display:flex; align-items:flex-end; justify-content:space-between;
-  gap:16px; flex-wrap:wrap;
-  margin:2px 0 22px;
-}
-.cn-head > div{ flex:1 1 320px; min-width:0; }
-.cn-head .cn-title{ font-size:clamp(26px,3vw,32px); margin:0; }
-.cn-head .cn-sub{ margin-top:6px; }
-.cn-head .btn{ flex:0 0 auto; }
-
-/* =========================================================
-   6 · Channels — the navy broadcast plate (handoff signature)
-   Replaces §20.1's warm plate: deep navy gradient, gold-lit
-   medallion with expanding broadcast rings, inverted CTA.
-   Every §20 property that would bleed through is restated.
-   ========================================================= */
-.cn-hero{
-  border:0; box-shadow:0 18px 44px -24px rgba(0,23,47,.55);
-  gap:22px; padding:26px 28px;
-  background:
-    radial-gradient(120% 160% at 88% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(150deg,#00172f 0%,#002147 60%,#163e66 100%);
-  color:#dce9f6;
-}
-[dir="rtl"] .cn-hero{
-  background:
-    radial-gradient(120% 160% at 12% -20%, rgba(31,78,126,.5) 0%, rgba(31,78,126,0) 55%),
-    linear-gradient(-150deg,#00172f 0%,#002147 60%,#163e66 100%);
-}
-.cn-hero-art{
-  width:68px; height:68px; border-radius:50%;
-  border:1px solid rgba(185,214,242,.4);
-  background:radial-gradient(circle at 50% 38%, rgba(255,255,255,.2), rgba(255,255,255,.07) 70%);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.25);
-  color:#b9d6f2;
-}
-.cn-hero-art .ico{ width:30px; height:30px; }
-/* the §20 pulse rings survive, re-inked for the navy plate */
-.cn-hero-art::before,
-.cn-hero-art::after{ border-color:rgba(185,214,242,.42); }
-.cn-hero .cn-eyebrow{ color:#a9b7cb; letter-spacing:.16em; }
-.cn-hero .cn-title{ color:#f2f0f0; font-size:clamp(27px,3.2vw,36px); }
-.cn-hero .cn-title em{ color:#b9d6f2; }
-.cn-hero .cn-sub{ color:#a9c4de; font-size:13.5px; }
-.cn-hero-stats{ color:#a9b7cb; }
-.cn-hero .cn-hero-stats b{ color:#dce9f6; }
-.cn-hero .cn-hero-sep{ color:rgba(185,214,242,.55); }
-/* the CTA inverts: paper button on navy */
-.cn-hero .btn-primary{
-  background:#ffffff; color:var(--navy);
-  box-shadow:0 10px 24px -12px rgba(0,0,0,.5);
-}
-.cn-hero .btn-primary:hover{ background:#e1ebf6; color:var(--navy-deep); }
-.cn-hero .btn-primary .ico{ color:var(--gold-deep); }
-
-/* =========================================================
-   7 · Channels — "Your channels" rail + crests
-   Crests go SOLID tint (the handoff's card identity): a white
-   serif letter on the discipline colour, everywhere the same.
-   ========================================================= */
-.cn-mine:hover{ border-color:var(--t,var(--gold)); }
-.cn-mine-crest{
-  background:var(--t,var(--navy));
-  border:0; color:#ffffff;
-  box-shadow:inset 0 -10px 18px -12px rgba(0,0,0,.45);
-}
-.cn-mine-dot{
-  background:linear-gradient(160deg,var(--gold) 0%,var(--gold-deep) 130%);
-  color:#ffffff;
-  box-shadow:0 0 0 2px var(--card);
-}
-.cn-section-n{ font-variant-numeric:tabular-nums; }
-
-/* =========================================================
-   8 · Channels — discovery cards
-   §20.4 keeps the geometry (cover · straddling crest · foot);
-   this deepens the cover into the handoff's plate gradient and
-   matches the crest to the rail's solid tint.
-   ========================================================= */
-.cn-card-cover{
-  background:
-    linear-gradient(150deg, rgba(0,0,0,.30) 0%, rgba(255,255,255,.10) 100%),
-    var(--t,var(--navy));
-}
-.cn-card-mark{ color:rgba(255,255,255,.22); }
-.cn-card-crest{
-  background:var(--t,var(--navy));
-  color:#ffffff;
-  border:3px solid var(--card);
-  box-shadow:inset 0 -12px 20px -14px rgba(0,0,0,.5), var(--shadow-sm);
-}
-/* the skeleton crest must stay a quiet grey — restate over the
-   solid tint above (same trick §20.5 used) */
-.cn-skel .cn-card-crest{ background:var(--line-soft); color:transparent; box-shadow:none; }
-.cn-skel .cn-card-cover{ background:var(--card-2); }
-
-.cn-card:hover{ border-color:var(--t,var(--gold)); }
-.cn-card-title{ color:var(--navy); }
-
-/* The foot now carries THREE actions (share · open · subscribe) —
-   at the grid's minimum card width they overflowed and the card's
-   overflow:hidden clipped the subscribe button. Compact the row and
-   let the actions wrap under the meta as the last resort. */
-.cn-card-foot{ flex-wrap:wrap; row-gap:8px; }
-.cn-card-acts{ gap:6px; }
-.cn-card-acts .cn-btn{ padding:0 12px; }
-/* the icon-only share stays a tight square */
-.cn-card-acts .cn-btn[title="Share"]{ width:34px; padding:0; display:inline-grid; place-items:center; }
-
-/* /c/{handle} — the share-link landing card: one channel card,
-   centred like an invitation, nothing else competing with it */
-.cn-linkcard{ max-width:380px; margin:7vh auto 0; }
-.cn-linkcard .cn-card{ box-shadow:var(--shadow); }
-.cn-linkcard-note{
-  margin:14px 6px 0; text-align:center;
-  color:var(--muted); font-size:12.5px; line-height:1.6;
-}  /* the ring IS the control's shape — outline the circle, not the column *//* ingest — the gold-sealed card it deserves *//* the ended plate */ /* the frame — flat navy-deep becomes the broadcast plate *//* head — serif identity, gold ringing status (both already there);
-   just seat the actions in the glass language *//* the ringing card — a warm halo behind the seal *//* controls — glass coins that lift; the off-inversion stays *//* Answer / End — weighted, and Answer breathes while it rings */
-@keyframes mxAnswer{
-  0%,100%{ box-shadow:0 10px 26px -10px rgba(47,122,85,.65); }
-  50%{ box-shadow:0 10px 34px -8px rgba(127,191,165,.75); }
-}/* tiles — soften the video corners into the plate *//* the collapsed pill — brand ring + gold seam so it reads as IKA,
-   not as a generic dark blob floating over the page */
-
-@media (max-width:720px){/* chat-extras §8's phone rules load BEFORE this layer — restate the
-     full-bleed frame or the 20px radius/border above leaks onto phones */
-}
-
-/* `backwards`, NOT `both`: a held final keyframe (transform:none)
-   outranks normal author rules and would permanently suppress the
-   :hover lifts below — the exact trap chat-extras §21.2 documents. */
-@keyframes mxRise{ from{ opacity:0; transform:translateY(9px) } to{ opacity:1; transform:none } }
-.cn-rail > .cn-mine{ animation:mxRise .3s var(--mx-ease) backwards; }
-.cn-rail > .cn-mine:nth-child(2){ animation-delay:.05s }
-.cn-rail > .cn-mine:nth-child(3){ animation-delay:.10s }
-.cn-rail > .cn-mine:nth-child(4){ animation-delay:.15s }
-
 /* =========================================================
    12 · Responsive seams this layer adds
-   (chat.css §10 and chat-extras §20.7 keep everything they
-   already own — only the new pieces are handled here.)
+   (chat.css §10 keeps everything it already owns — only the
+   new pieces are handled here.)
    ========================================================= */
-@media (max-width:900px){/* stacked room: the chat card scrolls with the page again */
-}
 @media (max-width:720px){
-  .cn-head{ align-items:stretch; flex-direction:column; }
-  
-  .cn-head > div{ flex:0 0 auto; }
-  .cn-head .btn{ width:100%; justify-content:center; }/* the two header actions stack rather than fighting over one row */
-  .cn-hero{
-    box-shadow:0 14px 34px -20px rgba(0,23,47,.5);
-    /* restate chat-extras §20.7's phone metrics — this file loads
-       after it, so the desktop gap/padding above would win */
-    gap:16px; padding:22px;
-  }
-
   /* CASCADE RULE OF THIS FILE: chat.css §10's phone compacts load
      BEFORE this sheet, so every unconditional rule above that §10
      also compacts must be restated here or desktop metrics leak
@@ -510,12 +355,6 @@
 }
 .ci-hero-av::after{ animation-delay:1.6s; }
 
-/* -- Channel posts · article column: the card spans the reading width -- */
-.ch-row.is-post{ margin-top:18px; animation-duration:.32s; }
-.ch-row.is-post .ch-stack{ max-width:min(100%,720px); flex:1 1 auto; }
-.ch-row.is-post .ch-bubble{ padding:14px 16px 12px; border-radius:18px; line-height:1.75; }
-.ch-row.is-post .ch-row-av .avatar{ border-radius:10px; }
-
 /* -- File attachment · borderless sunken document tile -- */
 .ch-file{
   border:0; border-radius:12px; padding:9px 11px;
@@ -527,11 +366,6 @@
 /* Phone restatements — chat.css §10 loads BEFORE this layer, so every
    unconditional rule above on a §10-compacted selector needs its own
    ≤720 value (cascade rule; see the file header). */
-@media (max-width:720px){
-  .ch-row.is-post{ margin-top:14px; }
-  .ch-row.is-post .ch-stack{ max-width:100%; }
-  .ch-row.is-post .ch-bubble{ padding:12px 13px 10px; }
-}
 @media (prefers-reduced-motion:reduce){
   .ci-hero-av::before,.ci-hero-av::after{ animation:none; opacity:0; }
   .ch-file{ transition:none; }
@@ -589,9 +423,8 @@
    (22px pill − 9px overlap), and the bottom-aligned avatar would sink to its
    level — the face hanging under the message instead of beside its last
    line. Lift it by exactly that extension, calibrated to the pill metrics
-   above. Broadcast posts top-align their avatar (channels-pro.css) and are
-   excluded. */
-.ch-row:not(.is-post):has(.ch-reacts) .ch-row-av{ margin-bottom:15px; }
+   above. */
+.ch-row:has(.ch-reacts) .ch-row-av{ margin-bottom:15px; }
 
 /* ---- new followers — an invitation to talk, answered in place ---- */
 .cv-flw{
@@ -652,8 +485,7 @@
 .cv-flw-row:hover .cv-flw-cta{ background:var(--navy-deep); }
 @media (prefers-reduced-motion:reduce){
   .cv-flw-row{ transition:none; }
-}  /* the tap rail becomes the player's circular glass buttons */ /* ---- meta block: serif masthead over a quiet byline row ---- */ /* ---- chat rail: the prototype chatrail card ---- */ /* composer: pill field + the send coin */ /* ---- host ingest: the gold broadcast panel ---- */ /* the host's chat lines carry the prototype's navy HOST tag */  /* the §14 light inverted OFF-state stays legible on the dark band; only
-   its hover needs restating against the glass hover above */  
+}
 
 /* =========================================================
    18 · Rail refinement (2026-09-07) — the token pass, screen 1.
@@ -768,7 +600,7 @@
    fold to the nearest step (≤30ms — imperceptible, now named). The spring
    pops (badge/receipt/quick-react) keep their own overshoot timings: they
    are calibrated, not drifting. */
-.ch-row:not(.is-post){ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
+.ch-row{ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
 .ch-tools{ transition:opacity var(--t-base) var(--ease), transform var(--t-base) var(--ease); }
 .ch-send{ transition:background var(--t-base) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-base) var(--ease); }
 .ch-ctx{ animation-duration:var(--t-slow); animation-timing-function:var(--ease); }
@@ -874,7 +706,6 @@
 /* §19 continued — utilities the JSX pass introduced */
 .ch-menu-rove{ display:contents; }                 /* keyboard-roving wrapper — zero box */
 .ch-srmeta{ user-select:none; }                    /* sr-only provenance; drag-copies skip it like .ch-meta */
-.ch-bubble.protected .ch-text{ user-select:none; } /* protected content: the no-copy promise now covers selection */
 .ch-load-error{
   display:flex; flex-direction:column; align-items:center; gap:var(--sp-2);
   color:var(--danger);

@@ -143,9 +143,7 @@ export function ConversationHeader({
     finally { if (aliveRef.current) setBusy(false) }
   }, [busy])
 
-  /* Groups AND channels: `POST …/leave` on a channel id delegates to
-     unsubscribe server-side, so one call serves both and only the wording
-     differs — which is why every word of it comes from `leaveIntentOf`. */
+  /* Every word of the confirm comes from `leaveIntentOf`. */
   const doLeave = React.useCallback(() => guard(async () => {
     const intent = leaveIntentOf(convo)
     const ok = await uiConfirm({
@@ -161,7 +159,7 @@ export function ConversationHeader({
       showToast(intent.toast)
       navigate('/chat')
     } catch (e) {
-      showToast(chatError(e, `Could not leave the ${convo.isChannel ? 'channel' : 'group'}`))
+      showToast(chatError(e, 'Could not leave the group'))
     }
   }), [guard, convo, removeConvo, navigate])
 
@@ -201,12 +199,11 @@ export function ConversationHeader({
 
   /* A group OWNER cannot leave while anyone else remains — the server answers
      `400 BAD_REQUEST` ("Transfer ownership before leaving, or delete the
-     group") — and a CHANNEL owner cannot leave at all, alone or not (`403`).
-     Offering either of them a bare "Leave" was a button that could only fail.
+     group"). Offering them a bare "Leave" was a button that could only fail.
      Their real options are transfer-then-leave, or retire the room, so the
      menu offers the second one — and takes every word of it from
      `deleteIntentOf`, because for an owner this DELETE destroys the room for
-     every member/subscriber. This is precisely the mislabel that helper exists
+     every member. This is precisely the mislabel that helper exists
      to prevent, which is why the header imports it. */
   const doGroupDelete = React.useCallback(() => guard(async () => {
     const intent = deleteIntentOf(convo)
@@ -280,14 +277,13 @@ export function ConversationHeader({
     }
     // Clear precedes the heavier verbs: it is the least destructive of the
     // danger rows (per-user, reversible by nothing worse than losing history
-    // you chose to lose) and `clearIntentOf.allowed` already excludes channels.
+    // you chose to lose) and `clearIntentOf.allowed` gates it.
     if (clearIntentOf(convo).allowed) {
       rows.push({ key: 'clear', label: clearIntentOf(convo).label, icon: 'eraser', danger: true, run: doClear })
     }
     /* Three outcomes, not two. A sole GROUP owner CAN leave (the server
        soft-deletes the group in the same transaction), but an owner with
-       company cannot — and a CHANNEL owner never can, alone or not — so they
-       get the delete path instead, labelled by the shared intent. The rule
+       company cannot — so they get the delete path instead, labelled by the shared intent. The rule
        itself lives in `leaveIntentOf.allowed`; this only picks a row. */
     if (!convo.isGroup) {
       rows.push({ key: 'delete', label: 'Delete chat', icon: 'trash', danger: true, run: doDelete })
@@ -363,7 +359,6 @@ export function ConversationHeader({
           <span className="ch-hd-title">
             <b className="ch-hd-name" dir="auto">{title}</b>
             {!convo.isGroup && peer?.verified && <Verify scholar={peer.role === 'SCHOLAR'}/>}
-            {convo.isChannel && <span className="pill ch-hd-kind">Channel</span>}
             {convo.muted && (
               <span className="ch-hd-muted" title="Notifications muted" aria-label="Notifications muted">
                 <Icon name="bell_off" className="sm"/>

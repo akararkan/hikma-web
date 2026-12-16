@@ -43,7 +43,7 @@
        name, while every settings / metrics / threshold key is the lowercase
        `key()` (`post_comment`, `chat_message`, …). One endpoint answers both
        spellings for the same enum; that is not a typo.
-     · the redaction — CHAT_MESSAGE and LIVE_CHAT never hand their body to
+     · the redaction — CHAT_MESSAGE never hands its body to
        staff, on either the list preview or the field view.
 
    Enum spellings, labels and hold ceilings are IMPORTED from
@@ -201,10 +201,10 @@ const typeOfKey = (k) => ENTITY_TYPES.find(t => key(t) === String(k || '').toLow
 /* AdminAutoModerationController.REDACTED — byte for byte, em dash included.
    Staff never see a private message body, so the fixture must not either. */
 const REDACTED = '[private message — body withheld from staff by policy]'
-const PRIVATE_TEXT = new Set(['CHAT_MESSAGE', 'LIVE_CHAT'])
+const PRIVATE_TEXT = new Set(['CHAT_MESSAGE'])
 
 /* Ephemeral content is dropped rather than held past its own lifetime. */
-const EPHEMERAL = new Set(['STORY', 'STORY_POLL', 'LIVE_CHAT'])
+const EPHEMERAL = new Set(['STORY', 'STORY_POLL'])
 
 const round3 = (n) => Math.round(Number(n) * 1000) / 1000
 
@@ -349,25 +349,13 @@ const SEED_CASES = [
     /* A blocklist hit: settled by the keyword list, so there is a
        `blocklistHit` and NO model label. reasonCode says which one decided. */
     caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a7007',
-    entityType: 'CHANNEL', entityRef: 'ch-ethics', authorId: 'u-hana',
+    entityType: 'CONVERSATION', entityRef: 'c-grp-usul', authorId: 'u-hana',
     status: 'IN_REVIEW', reasonCode: 'BLOCKLIST',
     blocklistHit: 'freeviagra', modelVersion: 'v2',
     submittedMinsAgo: 27, slaBreached: false, authorPriorRejections: 0,
     fields: [{
       fieldName: 'description', topLabel: null, topScore: 0, blocklistHit: 'freeviagra',
       text: 'Ethics reading group — weekly. freeviagra promo codes in the pinned post.',
-    }],
-  },
-  {
-    /* Private text again, and the severest score in the queue: this is the row
-       that proves the console can rank on scores it cannot read the source of. */
-    caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a7008',
-    entityType: 'LIVE_CHAT', entityRef: 'lc-2201', parentRef: 's-usul-live', authorId: 'u-halil',
-    status: 'IN_REVIEW', reasonCode: 'MODEL', modelVersion: 'v2',
-    submittedMinsAgo: 55, slaBreached: true, authorPriorRejections: 4,
-    fields: [{
-      fieldName: 'text', topLabel: 'severe_toxic', topScore: 0.91,
-      text: 'Get off this stream before someone makes you.',
     }],
   },
   {
@@ -394,16 +382,6 @@ const SEED_CASES = [
       fieldName: 'textContent', topLabel: 'insult', topScore: 0.88,
       text: 'You are a fraud and everyone in this field knows it.',
     }],
-  },
-  {
-    caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a700b',
-    entityType: 'STREAM_META', entityRef: 's-manuscript-lab', authorId: 'u-amina',
-    status: 'IN_REVIEW', reasonCode: 'MODEL', modelVersion: 'v2',
-    submittedMinsAgo: 12, slaBreached: false, authorPriorRejections: 0,
-    fields: [
-      { fieldName: 'title', topLabel: 'toxic', topScore: 0.39, text: 'Manuscript lab — bring your worst transcription' },
-      { fieldName: 'description', topLabel: 'toxic', topScore: 0.21, text: 'Open session, no booking, cameras optional.' },
-    ],
   },
   {
     /* A multi-field case with a repeated field: the index suffix on
@@ -508,8 +486,6 @@ const SEED_VERSIONS = [
    console that expects a number here breaks against the real API too. */
 const SEED_OVERRIDES = {
   'threshold.research.insult.low': '0.45',
-  'hold.live_chat.ms': '4000',
-  'fallback.live_chat': 'FAIL_OPEN_SHADOW',
 }
 
 /* ---- the mutable store ------------------------------------------------- */
@@ -635,8 +611,6 @@ function effectiveSettings(st) {
      the only way to say that in JS, and it is what the wire looks like. */
   return {
     enabled: st.overrides.enabled !== 'false',
-    'livechat.buffer.ms': num(st.overrides['livechat.buffer.ms'], 1500),
-    'livechat.borderline.hidden': st.overrides['livechat.borderline.hidden'] !== 'false',
     'retrain.max-f1-drop': num(st.overrides['retrain.max-f1-drop'], 0.02),
     'retrain.require-human-promote': st.overrides['retrain.require-human-promote'] !== 'false',
     entityTypes,
@@ -1004,7 +978,6 @@ export const routes = [
           { entityType: 'post_comment', total: 18902, breached: 74, withinSlaPercent: 99.6 },
           { entityType: 'chat_message', total: 6021, breached: 12, withinSlaPercent: 99.8 },
           { entityType: 'research', total: 214, breached: 9, withinSlaPercent: 95.8 },
-          { entityType: 'live_chat', total: 3230, breached: 118, withinSlaPercent: 96.3 },
         ],
         model: modelHealth(st),
         dataset: (({ total, untrained, goldenCases }) => ({ examples: total, untrained, goldenCases }))(datasetSummary(st)),

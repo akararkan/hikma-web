@@ -6,12 +6,11 @@
      GET /api/v1/posts/feed/home
        → { items, nextCursor, ranked }
 
-   Four candidate sources land in `items`, already scored,
+   Three candidate sources land in `items`, already scored,
    safety-filtered and diversity-re-ranked server-side, each
    labelled with its provenance in `source`:
 
      FOLLOWING / SELF  the social graph (posts, research, Q&A)
-     CHANNEL           fresh broadcasts from subscribed channels
      EXPLORE           trending reels from people you DON'T follow
 
    Three rules follow from that and are load-bearing here:
@@ -23,23 +22,21 @@
       and loop. (The legacy bare-array `/feed` is the one place
       that derivation is still valid, which is why the server
       tail-pins its oldest row there. This page doesn't use it.)
-   3. CURSOR PAGES CARRY ONLY ITEMS. The channel
-      digest and the explore slice are FIRST-PAGE injections, so a
-      later page having none of them is normal.
+   3. CURSOR PAGES CARRY ONLY ITEMS. The explore slice is a
+      FIRST-PAGE injection, so a later page having none of it is normal.
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon, Avatar, fmt, showToast } from '../components/ui.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { PostCard } from '../components/PostCard.jsx'
-import { FeedResearchCard, FeedQuestionCard, FeedChannelCard } from '../components/FeedCards.jsx'
+import { FeedResearchCard, FeedQuestionCard } from '../components/FeedCards.jsx'
 import { StoryViewer } from '../components/StoryViewer.jsx'
 import { StoriesRail } from '../components/StoriesRail.jsx'
 import { PymkCarousel, PymkRail } from '../components/PeopleYouMayKnow.jsx'
 import { EmptyState } from '../components/states.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useStoryTray, invalidateTray } from '../lib/storyTray.js'
-import { useFeedChannelViews } from '../lib/feedChannelViews.js'
 import { openCompose, openComposeEdit } from '../lib/openCompose.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
@@ -199,7 +196,7 @@ const tsOf = (x) => (x?.createdAt ? new Date(x.createdAt).getTime() : 0)
 /* The three tabs, and what each one actually ASKS FOR:
 
      FOR_YOU   the ranked pipeline (`ranked` defaults to true) — engagement ×
-               affinity × freshness, plus the channel/explore injections.
+               affinity × freshness, plus the explore injections.
      LATEST    `ranked=false`: the exact pre-ranking chronological read of the
                social graph. Same response shape, no injections, newest first.
                It is labelled by its ORDER rather than by its source because
@@ -242,7 +239,6 @@ export function FeedPage() {
   const [feedTab, setFeedTab] = React.useState('FOR_YOU')
   const [scholarExtra, setScholarExtra] = React.useState(null)   // research + scholar Q&A (null = not loaded yet)
   const [scholarBusy, setScholarBusy] = React.useState(false)
-  const observeChannelView = useFeedChannelViews()
   /* Followed accounts with a live story. Assembled client-side because the
      backend exposes no tray LIST endpoint — see lib/storyTray.js. */
   const tray = useStoryTray(me.id)
@@ -491,9 +487,7 @@ export function FeedPage() {
                 let card
                 if (p.kind === 'RESEARCH') card = <FeedResearchCard key={key} item={p} navigate={navigate}/>
                 else if (p.kind === 'QUESTION') card = <FeedQuestionCard key={key} item={p} navigate={navigate}/>
-                else if (p.kind === 'CHANNEL_POST') {
-                  card = <FeedChannelCard key={key} item={p} navigate={navigate} observeView={observeChannelView}/>
-                } else {
+                else {
                   card = (
                     <PostCard key={key} post={p} index={i} onLike={like} onSave={save} onShare={share}
                       onOpenComments={() => navigate(`/posts/${p.id}`)}

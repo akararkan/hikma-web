@@ -201,8 +201,6 @@ function feedItem(db, r) {
     // hydrateReels() builds through the legacy constructor → ranking is null
     source: null,
     rankScore: null,
-    channel: null,
-    channelPostId: null,
   }
 }
 

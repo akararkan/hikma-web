@@ -340,83 +340,15 @@
 /* =============================================================
    RANKED FEED — the surfaces the recommendation pipeline added
    -------------------------------------------------------------
-   Three new things can appear in the home timeline, and each one
+   Two new things can appear in the home timeline, and each one
    has to be legible as ITSELF or the ranking reads as a bug:
 
-     · a CHANNEL_POST card   — signed by a channel, not a person
      · a "Suggested for you" caption on an EXPLORE post
      · the "New posts" pill  — a ranked feed cannot prepend
 
    These classes are new to the app, so unlike the rest of this
    sheet they carry their own structure as well as their colour.
    ============================================================= */
-
-/* ---------- Channel broadcast card ---------- */
-/* Deliberately quieter than a post card: no lift, no rubric hairline. A
-   broadcast is an artefact of a channel you already chose to subscribe to,
-   and the ranker damps it (×0.90) precisely so it cannot shout over the
-   social graph — the card should not undo that in pixels. */
-.fch-card{
-  position:relative;
-  background:var(--card);border:1px solid var(--line);
-  border-radius:14px;padding:16px 18px;
-  box-shadow:var(--shadow-sm);cursor:pointer;
-  transition:border-color .2s ease;
-}
-.fch-card:hover{border-color:var(--blue)}
-.fch-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-
-.fch-head{display:flex;align-items:center;gap:11px}
-/* The crest wears the channel's own `tint-N` (--t ink, --tw wash) so the same
-   channel looks identical here, on the channels grid and in manage. */
-.fch-crest{
-  width:40px;height:40px;flex:none;border-radius:11px;
-  display:grid;place-items:center;overflow:hidden;
-  border:1px solid var(--line-soft);
-  background:var(--tw,var(--blue-wash));color:var(--t,var(--navy));
-  font-family:var(--serif);font-size:18px;font-weight:600;line-height:1;
-}
-.fch-crest img{width:100%;height:100%;object-fit:cover;display:block}
-.fch-who{flex:1;min-width:0}
-.fch-name{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--ink);flex-wrap:wrap}
-.fch-name b{font-weight:600;transition:color .14s}
-.fch-name.lk:hover b{color:var(--navy)}
-.fch-sub{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;
-  font-size:12px;font-weight:500;color:var(--muted);
-}
-.fch-dot{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.55;flex:none}
-
-.fch-body{
-  margin-top:12px;
-  font-family:var(--sans);font-size:15px;line-height:1.65;color:var(--ink-2);
-  overflow-wrap:anywhere;
-}
-.fch-body:dir(rtl){font-family:var(--arabic);font-size:18px;line-height:1.8}
-
-.fch-media{
-  margin-top:12px;overflow:hidden;
-  border:1px solid var(--line);border-radius:11px;background:var(--card-2);
-}
-.fch-media img{width:100%;height:100%;object-fit:cover;display:block}
-
-.fch-foot{
-  display:flex;align-items:center;gap:16px;
-  margin-top:14px;padding-top:11px;border-top:1px solid var(--line-soft);
-  font-size:12.5px;font-weight:500;color:var(--muted);
-  font-variant-numeric:tabular-nums;
-}
-.fch-foot span{display:inline-flex;align-items:center;gap:5px}
-.fch-foot .ico{stroke:var(--muted);opacity:.85}
-/* the base .fx-cta pins itself with margin-left — restate it logically */
-.fch-foot .fx-cta{margin-left:0;margin-inline-start:auto}
-
-/* the third kind badge, beside .research and .question */
-.fx-badge.channel{
-  color:var(--navy);background:var(--blue-wash);
-  border:1px solid rgba(0,33,71,.22);
-  margin-inline-start:auto;flex:none;
-}
 
 /* ---------- "Suggested for you" — the EXPLORE slice ---------- */
 /* Sits INSIDE the post card, above its header, so the label can never drift

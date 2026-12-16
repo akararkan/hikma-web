@@ -23,7 +23,6 @@
 const SYSTEM_EVENTS = {
   /* ---- lifecycle ---- */
   GROUP_CREATED:          { text: 'Group created',                         icon: 'users' },
-  CHANNEL_CREATED:        { text: 'Channel created',                       icon: 'broadcast' },
 
   /* ---- membership ---- */
   MEMBER_ADDED:           { text: 'A member was added',                    icon: 'follow' },

@@ -4,8 +4,8 @@
    `import.meta.env` is a Vite compile-time substitution. Metro
    does not perform it, so every `import.meta.env.X` in the
    copied source is either a syntax error or `undefined` at
-   runtime. Ten call sites depend on it (config.js, http.js,
-   mock/flag.js, lib/version.js, CallContext.jsx, two settings
+   runtime. Nine call sites depend on it (config.js, http.js,
+   mock/flag.js, lib/version.js, two settings
    panels) — they all get rewritten to read from HERE.
 
    Fill these from react-native-config / expo-constants /
@@ -26,10 +26,6 @@ export const MOCK_DELAY_MS = 220
 /* Sent with consent writes and read by the version gate. */
 export const APP_VERSION = '1.0.0'
 export const APP_BUILD = ''
-
-/* WebRTC ICE servers for calls/live (CallContext.jsx).
-   JSON array of RTCIceServer objects, or empty for STUN-only defaults. */
-export const ICE_SERVERS = ''
 
 /* Web Push VAPID key — WEB ONLY. On native, push is APNs/FCM via
    Notifee or expo-notifications; the notification-settings panel must

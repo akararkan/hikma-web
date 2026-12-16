@@ -32,7 +32,6 @@ const NAV = [
   { to:'/research',      icon:'research',  label:'Research' },
   { to:'/notifications', icon:'bell',      label:'Notifications' },
   { to:'/chat',          icon:'chat',      label:'Messages' },
-  { to:'/channels',      icon:'megaphone', label:'Channels' },
   { to:'/profile',       icon:'user',      label:'Profile' },
   { to:'/settings',      icon:'settings',  label:'Settings' },
 ]

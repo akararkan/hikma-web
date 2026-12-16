@@ -410,7 +410,7 @@ const SEED_CASES = [
     /* A blocklist hit: settled by the keyword list, so there is a
        `blocklistHit` and NO model label. reasonCode says which one decided. */
     caseId: 'a1c07f7e-9d2b-4f31-9b41-0c1d5e2a7007',
-    entityType: 'CHANNEL', entityRef: 'ch-ethics', authorId: 'u-hana',
+    entityType: 'CONVERSATION', entityRef: 'c-grp-usul', authorId: 'u-hana',
     status: 'IN_REVIEW', reasonCode: 'BLOCKLIST',
     blocklistHit: 'freeviagra', modelVersion: 'v2',
     submittedMinsAgo: 27, slaBreached: false, authorPriorRejections: 0,

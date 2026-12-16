@@ -39,7 +39,7 @@ import { api, REINDEX_CORPORA } from '../api/index.js'
    Falls back to `doc` — a corpus added to REINDEX_CORPORA must still render. */
 const CORPUS_ICON = {
   posts: 'feed', questions: 'qna', answers: 'comment', research: 'research',
-  users: 'users', channels: 'broadcast', sounds: 'music',
+  users: 'users', sounds: 'music',
 }
 
 /* Exact counts, never abbreviated. `fmt()` from ui.jsx would turn 12,431 into
@@ -297,7 +297,7 @@ export function AdminSearchPage() {
           </p>
         </div>
 
-        {/* ---------- the seven corpora ---------- */}
+        {/* ---------- the six corpora ---------- */}
         <div className="card card-pad" style={{ marginBottom: 16 }}>
           <h3 className="title"><Icon name="search" className="sm"/>Corpora</h3>
           <p className="muted text-sm" style={{ marginBottom: 14 }}>

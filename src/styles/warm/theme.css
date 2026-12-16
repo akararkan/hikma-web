@@ -155,9 +155,9 @@
   --fs-display:22px;     /* serif page/rail mastheads                  */
   --lh-tight:1; --lh-snug:1.3; --lh-ui:1.45; --lh-body:1.5; --lh-loose:1.6;
   --w-regular:400; --w-medium:500; --w-semibold:600; --w-demi:650; --w-bold:700; --w-heavy:800;
-  /* --w-demi names the de-facto 650 half-step the channel surfaces settled on
-     for counts/labels (cp-count, facts keys, reaction counts) — variable-font
-     land between semibold and bold, kept rather than flattened. */
+  /* --w-demi names the de-facto 650 half-step the app settled on for
+     counts/labels — variable-font land between semibold and bold, kept rather
+     than flattened. */
   --track-caps:.08em;    /* uppercase tracking (≈ the legacy .8–.9px at caps sizes) */
   --track-kicker:.14em;  /* the wider display-caps step (modal kickers, hero eyebrows) */
   --track-display:-.01em;/* serif display tightening (≈ the legacy -.2/-.3px)      */

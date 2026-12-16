@@ -17,7 +17,7 @@ import { moderationKindOf } from '../api/notifications.js'
 // 7-category inbox (NOTIFICATIONS_API §4) + All. "Unread only" is a composable
 // toggle (§7.1 — unread ANDs with category) rather than a separate tab. CHAT
 // gathers everything that lives in the messenger: messages, requests, group
-// adds, channel activity.
+// adds.
 const TABS = [
   ['ALL', 'All', null],
   ['POSTS', 'Posts', 'POSTS'],
@@ -33,7 +33,7 @@ const CAT_ICON = { POSTS:'heart', QNA:'qna', RESEARCH:'research', MENTIONS:'at',
 const CAT_TINT = { POSTS:'#b3453e', QNA:'#1f4e7e', RESEARCH:'#1f4e7e', MENTIONS:'#6b5b8a', SOCIAL:'#426a5a', CHAT:'#163e66', SYSTEM:'#8a93a3' }
 
 /* Every notification kind gets its own badge glyph — the category icon alone
-   cannot tell a message request from a channel post (both CHAT), and the
+   cannot tell a message request from a group add (both CHAT), and the
    uncategorized kinds (stories, sound approval, contributor adds — category
    null on the wire, §4) would otherwise all render as a generic bell. */
 const TYPE_ICON = {
@@ -50,8 +50,6 @@ const TYPE_ICON = {
   SOUND_APPROVED:'music', SYSTEM_MESSAGE:'info', SYSTEM_ANNOUNCEMENT:'megaphone',
   ACCOUNT_WARNING:'alert', TRENDING_DIGEST:'trending',
   NEW_MESSAGE:'chat', MESSAGE_MENTION:'at', MESSAGE_REQUEST:'mail', ADDED_TO_GROUP:'users',
-  CHANNEL_NEW_POST:'broadcast',
-  CHANNEL_JOIN_REQUEST:'hourglass', CHANNEL_JOIN_APPROVED:'check',
   // Legacy kinds — old rows only, no live trigger (§2 note).
   UNFOLLOWED:'userminus', BLOCKED:'block', RESTRICTED:'lock',
   CONNECTION_REQUEST:'follow', CONNECTION_ACCEPTED:'check',

@@ -86,7 +86,7 @@
   background:var(--paper-2);border:1px solid var(--line-soft);
   font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;
 }
-/* Chat and live-chat bodies are withheld from staff by policy — the panel says
+/* Chat bodies are withheld from staff by policy — the panel says
    so in place of the text rather than rendering an empty box. */
 .mdq-text.mdq-redacted{color:var(--muted);font-style:italic;background:var(--card-2)}
 

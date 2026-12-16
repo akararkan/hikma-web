@@ -282,7 +282,7 @@ export function ChatProvider({ children }) {
        cannot be muted: nobody mutes a stranger before their first message).
        NEW_MESSAGE notifications only fire for OFFLINE users, so this is the
        only sound an online user gets for chat; chime.js's global throttle
-       absorbs any overlap with the channel-post notification bell. */
+       absorbs any overlap with the notification bell. */
     if (bump) {
       // findConvo, NOT a bare inbox scan: a muted conversation living in the
       // ARCHIVED list read as unknown here and chimed anyway.
@@ -503,15 +503,9 @@ export function ChatProvider({ children }) {
         },
         onMember: (evt) => {
           const mine = String(evt.userId) === String(myIdRef.current)
-          /* I was removed / I left → drop the conversation from my inbox.
-             `UNSUBSCRIBED` is the channel's spelling of the same thing (a
-             channel leave removes the membership row rather than leaving a
-             `LEFT` tombstone) and the server sends it straight to the
-             leaver's own tabs, which is what keeps a leave performed in ONE
-             tab from leaving a live-looking channel row in the others. */
+          /* I was removed / I left → drop the conversation from my inbox. */
           if (mine && (evt.memberChange === 'REMOVED'
-                    || evt.memberChange === 'LEFT'
-                    || evt.memberChange === 'UNSUBSCRIBED')) {
+                    || evt.memberChange === 'LEFT')) {
             removeConvo(evt.conversationId)
             return
           }
@@ -525,8 +519,8 @@ export function ChatProvider({ children }) {
               patchConvo(evt.conversationId, { myStatus: 'RESTRICTED' })
             } else if (evt.memberChange === 'UNRESTRICTED') {
               patchConvo(evt.conversationId, { myStatus: 'ACTIVE' })
-            } else if (evt.memberChange === 'ADDED' || evt.memberChange === 'SUBSCRIBED') {
-              // I was (re-)added, or I subscribed to a channel in another tab.
+            } else if (evt.memberChange === 'ADDED') {
+              // I was (re-)added.
               // Nothing local can be patched into shape — role, status,
               // settings and the history floor are all new — so pull the
               // authoritative row. Previously this fell through the `mine`
@@ -542,8 +536,8 @@ export function ChatProvider({ children }) {
           // INSIDE the updater: reading convosRef first and writing an absolute
           // value made a burst of joins collapse to a single +1, because every
           // handler in the burst read the same pre-flush snapshot.
-          const delta = (evt.memberChange === 'ADDED' || evt.memberChange === 'SUBSCRIBED') ? 1
-            : (evt.memberChange === 'REMOVED' || evt.memberChange === 'LEFT' || evt.memberChange === 'UNSUBSCRIBED') ? -1 : 0
+          const delta = evt.memberChange === 'ADDED' ? 1
+            : (evt.memberChange === 'REMOVED' || evt.memberChange === 'LEFT') ? -1 : 0
           if (delta) {
             const bump = (list) => list.map(c => (
               c.id === evt.conversationId

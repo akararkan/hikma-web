@@ -128,11 +128,9 @@ export const ICON_PATHS = {
   camera:    '<path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
   sparkle:   '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
 
-  /* ---- channels · scheduling ---- */
+  /* ---- scheduling ---- */
   phone:     '<path d="M6.5 3h3l1.5 5-2.2 1.6a12.5 12.5 0 0 0 5.6 5.6L16 13l5 1.5v3a2.5 2.5 0 0 1-2.7 2.5A17.5 17.5 0 0 1 3 5.7 2.5 2.5 0 0 1 5.5 3z"/>',
   videooff:  '<path d="M17 9.5V8a2 2 0 0 0-2-2H9.5M5.2 6.2A2 2 0 0 0 3 8v8a2 2 0 0 0 2 2h10a2 2 0 0 0 1.8-1.2"/><path d="M17 10l4-2v8l-4-2"/><path d="M3 3l18 18"/>',
-  micoff:    '<path d="M9 9V6a3 3 0 0 1 5.9-.7M15 12V9M5 11a7 7 0 0 0 10.6 6M19 11a7 7 0 0 1-.6 2.8M12 18v3"/><path d="M3 3l18 18"/>',
-  broadcast: '<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4"/><path d="M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/>',
   megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h3l7 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 8a5 5 0 0 1 0 8"/>',
   hourglass: '<path d="M7 3h10M7 21h10"/><path d="M8 3v3.5a4 4 0 0 0 1.7 3.3L12 12l-2.3 2.2A4 4 0 0 0 8 17.5V21M16 3v3.5a4 4 0 0 1-1.7 3.3L12 12l2.3 2.2a4 4 0 0 1 1.7 3.3V21"/>',
   calendar:  '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',

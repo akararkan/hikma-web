@@ -174,8 +174,6 @@ function feedItemWire(db, p, meta = {}) {
     createdAt: iso(p),
     source: meta.source || null,
     rankScore: typeof meta.rankScore === 'number' ? meta.rankScore : null,
-    channel: null,
-    channelPostId: null,
   }
 }
 
@@ -296,7 +294,7 @@ function foreignIso(row, fallbackMinutes) {
  *  present, so the mixed home feed is really mixed — and so a card that is
  *  tapped opens a detail page that exists. Counters are zero on those rows by
  *  design (FeedItemResponse javadoc: not bulk-hydrated at feed-read time). */
-function foreignItems(db, { channels: withChannels = true } = {}) {
+function foreignItems(db) {
   const out = []
   const research = firstArray(db, 'research', 'researches', 'researchList', 'papers')
     .filter(r => r && r.id && typeof r.title === 'string')
@@ -317,7 +315,6 @@ function foreignItems(db, { channels: withChannels = true } = {}) {
       likedByMe: false, savedByMe: false,
       createdAt: foreignIso(r, 150 + i * 260),
       source: 'FOLLOWING', rankScore: 0.9 - i * 0.11,
-      channel: null, channelPostId: null,
     })
   })
   const questions = firstArray(db, 'questions', 'qna', 'qnaQuestions', 'qnaList')
@@ -339,60 +336,8 @@ function foreignItems(db, { channels: withChannels = true } = {}) {
       likedByMe: false, savedByMe: false,
       createdAt: foreignIso(q, 220 + i * 340),
       source: 'FOLLOWING', rankScore: 0.83 - i * 0.15,
-      channel: null, channelPostId: null,
     })
   })
-  /* CHANNEL_POST rows are signed by the CHANNEL: `author` is null and the
-     counters are re-pointed (views / forwards / discussion comments). The
-     synthetic `id` is a list key only — `channelPostId` is the real message
-     snowflake, and it stays a string.
-
-     They exist ONLY on the ranked path: HomeFeedService injects them at read
-     time, nothing fans them out into feed_by_user, so `?ranked=false` must not
-     show a single one. */
-  const channels = Array.isArray(db.channels) ? db.channels : []
-  const byChannel = (db.channelPosts && !Array.isArray(db.channelPosts)) ? db.channelPosts : null
-  if (withChannels && byChannel) {
-    const rows = []
-    for (const ch of channels) {
-      for (const m of byChannel[ch.id] || []) {
-        if (m && m.messageId != null && typeof m.body === 'string') rows.push({ ch, m })
-      }
-    }
-    rows.sort((a, b) => (Number(a.m._ago) || 0) - (Number(b.m._ago) || 0))
-    rows.slice(0, 2).forEach(({ ch, m }) => {
-      const cover = Array.isArray(m.media) && typeof m.media[0]?.url === 'string' ? m.media[0].url : null
-      out.push({
-        id: `cp-${ch.id}-${m.messageId}`,
-        authorId: null,
-        author: null,
-        entityType: 'CHANNEL_POST',
-        postType: 'CHANNEL_POST',
-        textPreview: preview(m.body),
-        mediaUrl: cover,
-        videoUrl: null,
-        reactionCount: 0,
-        commentCount: Number(m.comments) || 0,
-        viewCount: Number(m.views) || 0,
-        saveCount: 0,
-        shareCount: Number(m.forwards) || 0,
-        likedByMe: false, savedByMe: false,
-        createdAt: agoIso(Number(m._ago) || 0),
-        // rankScore stays null: toFeedItem() builds channel rows with the
-        // source set and the score field empty — they are placed, not scored.
-        source: 'CHANNEL', rankScore: null,
-        channel: {
-          id: ch.id,
-          handle: String(ch.handle || '').replace(/^@/, ''),
-          title: typeof ch.title === 'string' ? ch.title : '',
-          avatarUrl: ch.avatarUrl || null,
-          verified: !!ch.verified,
-          subscriberCount: Number(ch.subscriberCount) || 0,
-        },
-        channelPostId: String(m.messageId),
-      })
-    })
-  }
   return out
 }
 
@@ -425,11 +370,10 @@ function rankedStream(db) {
 /** `?ranked=false` — the raw fanout read. Still MIXED, because feed_by_user
  *  carries the research and question rows itself, but strictly chronological
  *  and with NO ranking metadata: source and rankScore are null here, which is
- *  what makes the "Suggested for you" chrome disappear on the Latest tab.
- *  No channel posts: those are injected by the ranker, not fanned out. */
+ *  what makes the "Suggested for you" chrome disappear on the Latest tab. */
 function chronoStream(db) {
   const rows = (db.posts || []).map(p => feedItemWire(db, p, {}))
-  for (const f of foreignItems(db, { channels: false })) rows.push({ ...f, source: null, rankScore: null })
+  for (const f of foreignItems(db)) rows.push({ ...f, source: null, rankScore: null })
   return rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
 }
 

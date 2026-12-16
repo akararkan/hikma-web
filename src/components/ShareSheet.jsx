@@ -40,8 +40,7 @@ let seq = 0
 
 /** Open the share sheet. Falls back to a clipboard copy if no host is mounted.
  *  Pass `url` for surfaces whose response already carries a ready-to-share
- *  link (channels' /c/{handle}) — no share-link API is
- *  fetched and no share is recorded for those. */
+ *  link — no share-link API is fetched and no share is recorded for those. */
 export function openShare(opts = {}) {
   if (openFn) openFn({ id: ++seq, ...opts })
   else {
@@ -59,7 +58,7 @@ export function ShareHost() {
 
 function ShareModal({ sheet, onClose }) {
   const { kind, id, title, onShared } = sheet
-  /* A DIRECT url (channels /c/{handle}) arrives ready-made
+  /* A DIRECT url arrives ready-made
      on the response — there is no share-link service to consult and no share
      counter to record for those surfaces. */
   const direct = sheet.url || null

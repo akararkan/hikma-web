@@ -5,8 +5,8 @@
 
    Why JS at all: covers are painted as `background-image` (a
    deliberate choice — the plate layers the photo OVER the
-   derived gradient so a failed load degrades to the channel's
-   own art rather than a bare box), and CSS cannot read the
+   derived gradient so a failed load degrades to the
+   derived art rather than a bare box), and CSS cannot read the
    intrinsic size of a background. So the image is decoded once,
    off-DOM, and its ratio handed back for `aspect-ratio`.
 

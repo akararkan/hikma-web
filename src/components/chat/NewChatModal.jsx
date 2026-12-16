@@ -64,7 +64,7 @@ export function NewChatModal({ onClose, onCreated, mode = 'new', conversation })
   const [desc, setDesc] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   /* Name and description are scored before the group exists — as
-     `ModeratedEntityType.CHANNEL`, since there is no GROUP type — and the
+     `ModeratedEntityType.CONVERSATION` — and the
      create is @Transactional, so a refusal rolls back the members, the
      GROUP_CREATED system message and the invites along with it. There is
      nothing half-made to clean up and nothing to badge; the form simply stays

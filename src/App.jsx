@@ -39,9 +39,6 @@ const SettingsPage       = named(() => import('./pages/SettingsPage.jsx'), 'Sett
 const TagPage            = named(() => import('./pages/TagPage.jsx'), 'TagPage')
 const ChatPage           = named(() => import('./pages/ChatPage.jsx'), 'ChatPage')
 const ChatJoinPage       = named(() => import('./pages/ChatJoinPage.jsx'), 'ChatJoinPage')
-const ChannelsPage       = named(() => import('./pages/ChannelsPage.jsx'), 'ChannelsPage')
-const ChannelPage        = named(() => import('./pages/ChannelPage.jsx'), 'ChannelPage')
-const ChannelLinkPage    = named(() => import('./pages/ChannelLinkPage.jsx'), 'ChannelLinkPage')
 
 const AdminSearchPage    = named(() => import('./pages/AdminSearchPage.jsx'), 'AdminSearchPage')
 const AdminModerationPage = named(() => import('./pages/AdminModerationPage.jsx'), 'AdminModerationPage')
@@ -98,18 +95,9 @@ export default function App() {
                   mistaken for a conversation id. */}
               <Route path="chat/join/:token" element={<ChatJoinPage/>}/>
               <Route path="chat/:id" element={<ChatPage/>}/>
-              {/* A channel IS a conversation, so its POSTS live at
-                  /chat/<channelId>. /channels discovers; /channels/:id is the
-                  channel's profile — cover, badges and the admin console,
-                  i.e. everything that describes the channel rather than
-                  carrying its posts. */}
-              <Route path="channels" element={<ChannelsPage/>}/>
-              <Route path="channels/:id" element={<ChannelPage/>}/>
-              {/* The routes behind the server-minted share links:
-                  /c/{handle} on every public ChannelResponse.shareUrl, and
-                  /join/{token} on InviteLinkResponse.shareUrl (same page as
-                  the older /chat/join/:token, kept for existing links). */}
-              <Route path="c/:handle" element={<ChannelLinkPage/>}/>
+              {/* /join/{token} is the server-minted share URL for a group
+                  invite (same page as the older /chat/join/:token, kept for
+                  existing links). */}
               <Route path="join/:token" element={<ChatJoinPage/>}/>
 
               <Route path="notifications" element={<NotificationsPage/>}/>

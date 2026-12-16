@@ -35,19 +35,17 @@ const KIND = {
   ANSWER:   { icon:'comment',   label:'Answer' },
   RESEARCH: { icon:'research',  label:'Research' },
   USER:     { icon:'user',      label:'Person' },
-  CHANNEL:  { icon:'broadcast', label:'Channel' },
   SOUND:    { icon:'music',     label:'Sound' },
 }
 const kindOf = (t) => KIND[t] || { icon:'feed', label: t || 'Result' }
 
-/* A hit's secondary line, which is NOT uniform across types: a channel's
-   `authorUsername` is its own @handle, a sound's `authorName` is the artist,
-   and a person's handle is their own — none of these is "posted by". */
+/* A hit's secondary line, which is NOT uniform across types: a sound's
+   `authorName` is the artist and a person's handle is their own — neither is
+   "posted by". */
 function subtitleOf(hit) {
   const handle = hit.authorUsername ? `@${hit.authorUsername}` : ''
   switch (hit.contentType) {
     case 'USER':    return handle || 'Member'
-    case 'CHANNEL': return handle || 'Public channel'
     case 'SOUND':   return hit.authorName || 'Sound'
     default:        return [hit.authorName || handle, hit.time].filter(Boolean).join(' · ')
   }
