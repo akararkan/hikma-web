@@ -39,6 +39,7 @@ import { useVideoLimit } from './useVideoLimit.js'
 import { media as mediaApi } from '../api/media.js'
 import { publishByImageIds } from '../lib/optimizedPublish.js'
 import FileChip from './FileChip.jsx'
+import { useDraftSaver } from '../lib/update/useBusy.js'
 
 /* New-pipeline photo publishing (lib/optimizedPublish.js): presigned upload → create by id when the server says
    the optimized image API is on for this user; otherwise the legacy multipart create below runs unchanged. */
@@ -77,6 +78,12 @@ const STILL_SECS = 30
 /* Draft autosave (see the effect pair in the component). */
 const DRAFT_KEY = 'ika:composeDraft'
 const DRAFT_TTL = 48 * 3600 * 1000     // stale drafts die after two days
+function writeComposeDraft({ tab, text, title, vis, qTags, qKeywords }) {
+  try {
+    if (!(text.trim() || title.trim() || qTags.length || qKeywords.trim())) { localStorage.removeItem(DRAFT_KEY); return }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, at: Date.now(), tab, text, title, vis, qTags, qKeywords }))
+  } catch { /* quota / private mode — drafts are best-effort */ }
+}
 
 
 // view visibility ('FOLLOWERS') → backend PostVisibility enum (for edit prefill)
@@ -261,16 +268,11 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
   }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (isEdit) return
-    const t = setTimeout(() => {
-      try {
-        if (!(text.trim() || title.trim() || qTags.length || qKeywords.trim())) {
-          localStorage.removeItem(DRAFT_KEY); return
-        }
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, at: Date.now(), tab, text, title, vis, qTags, qKeywords }))
-      } catch { /* quota / private mode — drafts are best-effort */ }
-    }, 400)
+    const t = setTimeout(() => writeComposeDraft({ tab, text, title, vis, qTags, qKeywords }), 400)
     return () => clearTimeout(t)
   }, [isEdit, tab, text, title, vis, qTags, qKeywords])
+  /* A Refresh (update prompt, docs/update/WEB.md) writes the draft at once, without waiting for the 400 ms debounce above. */
+  useDraftSaver(() => { if (!isEdit) writeComposeDraft({ tab, text, title, vis, qTags, qKeywords }) })
 
   const fileRef = React.useRef(null)
   const docRef = React.useRef(null)          // "Document/File" picker — any type

@@ -21,6 +21,8 @@ import { api } from './api/index.js'
 import { useGuestMode } from './lib/guest/guestMode.js'
 import { resolveLanding } from './lib/guest/guest.js'
 import { UUID_RE } from './lib/guest/paths.js'
+import { UpdateHost } from './components/update/UpdateHost.jsx'
+import { ChunkBoundary } from './components/update/ChunkBoundary.jsx'
 
 const named = (p, key) => lazy(() => p().then(m => ({ default: m[key] })))
 /* The component gallery exists in development builds only (brief §5.1): the import is dead code in production. */
@@ -97,6 +99,10 @@ export default function App() {
             router because it navigates. Signed out it issues that one public
             call and, if it fails, renders nothing (fail open). */}
         <VersionGate/>
+        {/* The web update prompt (docs/update/WEB.md): above every shell, the guest shell and the sign-in pages. A lazy file that
+            cannot load after a deploy reloads the page once, then asks; <ChunkBoundary/> keeps the page quiet meanwhile. */}
+        <UpdateHost/>
+        <ChunkBoundary>
         <Suspense fallback={fullScreenLoader}>
           <Routes>
             {/* public auth routes */}
@@ -212,6 +218,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace/>}/>
           </Routes>
         </Suspense>
+        </ChunkBoundary>
       </BrowserRouter>
     </AuthProvider>
   )

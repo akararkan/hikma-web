@@ -18,6 +18,7 @@ import {
 } from '../../lib/create/flow.js'
 
 import { FlowCtx } from './flowContext.js'
+import { useBusy, useDraftSaver } from '../../lib/update/useBusy.js'
 
 const AUTOSAVE_MS = 800
 const newNonce = () => globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -35,6 +36,16 @@ export function FlowProvider({ kind, step, children }) {
   const flowRef = React.useRef(flow)
   const sharing = React.useRef(false)
   React.useEffect(() => { flowRef.current = flow }, [flow])
+
+  /* The update prompt (docs/update/WEB.md): a flow with something in it is "composing" (no prompt over it), and a Refresh saves
+     the draft first, the same way the autosave below does. */
+  useBusy('composing', ready && hasWork(flow))
+  useDraftSaver(async () => {
+    const cur = flowRef.current
+    if (!pub || !hasWork(cur) || sharing.current) return
+    const saved = await pub.drafts.save(cur)
+    pub.drafts.setActiveFlow(kind, saved.draftId)
+  })
 
   /* ---- restore: an active draft of this kind comes back with its files ---- */
   React.useEffect(() => {

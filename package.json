@@ -18,6 +18,8 @@
     "signup:check": "node scripts/sync-signup-core.mjs --check",
     "guest:sync": "node scripts/sync-guest-core.mjs",
     "guest:check": "node scripts/sync-guest-core.mjs --check",
+    "update:sync": "node scripts/sync-update-core.mjs",
+    "update:check": "node scripts/sync-update-core.mjs --check",
     "guest:contract": "node scripts/guest-contract-check.mjs",
     "test:post-text": "node tests/visual/post-card-overflow.mjs --assert",
     "test:brand": "node tests/visual/button-colors.mjs --assert",

@@ -9,12 +9,14 @@ import { cn } from '@/lib/utils'
 import { AppSheet } from '../AppSheet.jsx'
 import { IconButton, PillButton } from './stepParts.jsx'
 import { useCreateText } from '../../lib/createStrings.js'
+import { useBusy } from '../../lib/update/useBusy.js'
 
 const MIMES = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
 const bestMime = () => (typeof MediaRecorder === 'undefined' ? '' : MIMES.find(m => MediaRecorder.isTypeSupported?.(m)) || '')
 
 export function CameraCapture({ mode = 'photo', maxSeconds = 90, onCapture, onClose }) {
   const { t } = useCreateText()
+  useBusy('camera')        // no update prompt over an open camera
   const videoRef = React.useRef(null)
   const streamRef = React.useRef(null)
   const recRef = React.useRef(null)

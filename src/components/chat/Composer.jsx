@@ -38,6 +38,7 @@ import { MicButton, VoiceRecorderBar } from './VoiceRecorderBar.jsx'
 import { AttachMenu } from './AttachMenu.jsx'
 import { mentionsEveryone, activeMentionQuery } from '../../lib/chatGroups.js'
 import { VIEW_ONCE_LABEL } from '../../lib/chatExtras.js'
+import { useBusy } from '../../lib/update/useBusy.js'
 
 const EMOJI = [
   '😀', '😁', '😂', '🤣', '😊', '😇', '🙂', '😉',
@@ -493,6 +494,9 @@ export function Composer({
         () => onSendFiles?.({ files: [file], body: '', durationMs, waveform, voice: true, viewOnce: once || undefined }))
     },
   })
+
+  /* A recording (or a voice message not sent yet) is busy: no update prompt over it (docs/update/WEB.md). */
+  useBusy('recording', ['asking', 'recording', 'paused', 'preview'].includes(rec.phase))
 
   /* ---------- locked (restricted / left / read-only) ---------- */
   if (disabled) {

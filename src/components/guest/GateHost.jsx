@@ -19,6 +19,7 @@ import { registerGateHost, gateClosed } from '../../lib/guest/requireAccount.js'
 import { guestStore } from '../../lib/guest/guestStore.js'
 import { reportLinkFor, isKind } from '../../lib/guest/reportForm.js'
 import { useGuestText } from '../../lib/guestStrings.js'
+import { useBusy } from '../../lib/update/useBusy.js'
 
 export function GateHost() {
   const navigate = useNavigate()
@@ -29,6 +30,7 @@ export function GateHost() {
   const [reportTo, setReportTo] = React.useState(null)   // the "Report without an account" address, only for the report gate
   const requestRef = React.useRef(null)
   const openerRef = React.useRef(null)
+  useBusy('gate', !!request)          // the guest sign-up sheet is open: no update prompt over it
 
   React.useEffect(() => registerGateHost({
     open: (r) => {

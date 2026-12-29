@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
+import { versionNumbers, versionJsonPlugin } from './scripts/vite-version-json.mjs'
 
 // Read rather than `import … with { type: 'json' }` so the config loads on any
 // Node the team happens to have (import attributes are 20.10+/22).
@@ -24,6 +25,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const appVersion = env.VITE_APP_VERSION || pkg.version || '0.0.0'
   const appBuild = env.VITE_APP_BUILD || new Date().toISOString().slice(0, 10)
+  /* The deploy counter behind /version.json (update prompts: docs/update/WEB.md). Read from the real environment (CI sets
+     BUILD_NUMBER / GITHUB_RUN_NUMBER / MIN_BUILD), once, so the file and the bundle always carry the same number. */
+  const updateNums = versionNumbers(process.env)
 
   /* TRAP: this Vite applies `define` at BUILD time only — its vite:define
      transform returns early for the client environment, so under `npm run dev`
@@ -96,7 +100,7 @@ export default defineConfig(({ mode }) => {
     : undefined
 
   return {
-    plugins: [react(), tailwindcss(), devVersionGlobals],
+    plugins: [react(), tailwindcss(), devVersionGlobals, versionJsonPlugin(updateNums)],
     /* `@/…` = src/… — the alias shadcn/ui components import through (components.json). */
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // Consumed by src/lib/version.js (CLIENT_VERSION / CLIENT_BUILD) — the
@@ -105,6 +109,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(appVersion),
       __APP_BUILD__: JSON.stringify(appBuild),
+      __APP_BUILD_NUMBER__: JSON.stringify(updateNums.build),
     },
     // host:true binds 0.0.0.0 so Vite prints the LAN URL on every `npm run dev`
     // (handy for opening the app on your phone over Wi-Fi). proxy is optional;

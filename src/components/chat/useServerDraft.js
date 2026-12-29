@@ -28,6 +28,7 @@
    ========================================================= */
 import React from 'react'
 import { api } from '../../api/index.js'
+import { useDraftSaver } from '../../lib/update/useBusy.js'
 
 const SAVE_MS = 700
 
@@ -74,6 +75,16 @@ export function useServerDraft(conversationId, { value, onRestore, enabled = tru
 
     return () => clearTimeout(timerRef.current)
   }, [conversationId, value, enabled])
+
+  /* Refresh (update prompt, docs/update/WEB.md): write what is typed NOW instead of waiting out the 700 ms debounce. */
+  useDraftSaver(() => {
+    if (!conversationId || !enabled || restoredForRef.current !== conversationId) return undefined
+    const body = valueRef.current || ''
+    if (body === lastSavedRef.current) return undefined
+    clearTimeout(timerRef.current)
+    lastSavedRef.current = body
+    return (body ? api.chat.drafts.save(conversationId, { body }) : api.chat.drafts.discard(conversationId)).catch(() => {})
+  })
 
   /** The message was sent — the server already dropped the row. */
   return React.useCallback(() => {
