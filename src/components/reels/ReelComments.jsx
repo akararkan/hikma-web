@@ -16,6 +16,7 @@ import { Icon, Avatar, Verify, linkify, fmt } from '../ui.jsx'
 import { MentionBox } from '../MentionBox.jsx'
 import { CommentSort } from '../nibras/CommentSort.jsx'
 import { ModerationAlert } from '../Moderation.jsx'
+import { ModeratedText } from '../textmod/ModeratedText.jsx'
 import { authorOf } from '../../lib/userView.js'
 import { formatCount, reelText, shortDateLabel } from '../../lib/reelFormat.js'
 import { useMinWidth } from './useMinWidth.js'
@@ -112,7 +113,7 @@ function Body({ c, onClose, titleSlot }) {
                 </div>
                 {c.editingId === row.id
                   ? <EditRow c={c} onSave={() => c.saveEdit(row.id)}/>
-                  : <p dir="auto" className="mt-0.5 text-callout leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(row.body)}</p>}
+                  : <ModeratedText item={row} own={mine}><p dir="auto" className="mt-0.5 text-callout leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(row.body)}</p></ModeratedText>}
                 {real && c.editingId !== row.id && (
                   <div className="mt-0.5 flex flex-wrap gap-x-3.5">
                     <button type="button" className={META_BTN} onClick={() => c.startReply(row.id, cu.handle)}>Reply</button>
@@ -140,7 +141,7 @@ function Body({ c, onClose, titleSlot }) {
                         <div className="flex flex-wrap items-center gap-x-1.5 text-sm"><Who u={ru}/>{ru.verified && <Verify/>}<span className="text-xs text-muted-foreground">{r.time}</span></div>
                         {c.editingId === r.id
                           ? <EditRow c={c} onSave={() => c.saveEdit(r.id, row.id)}/>
-                          : <p dir="auto" className="mt-0.5 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(r.body)}</p>}
+                          : <ModeratedText item={r} own={rMine}><p dir="auto" className="mt-0.5 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]">{linkify(r.body)}</p></ModeratedText>}
                         {rReal && c.editingId !== r.id && (
                           <div className="mt-0.5 flex flex-wrap gap-x-3.5">
                             <button type="button" className={META_BTN} onClick={() => c.startReply(row.id, ru.handle)}>Reply</button>

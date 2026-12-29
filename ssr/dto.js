@@ -9,6 +9,7 @@
 import { PUBLIC_PROFILE_KEYS } from '../src/lib/guest/guest.js'
 import { cleanText } from './escape.js'
 import { safeUrl } from './origin.js'
+import { isWithheld } from '../src/lib/textmod/withheld.js'
 
 const str = (v, max = 5000) => (typeof v === 'string' ? v.slice(0, max) : '')
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -42,6 +43,9 @@ export function tagDto(t) {
 
 export function postDto(p) {
   if (!p || typeof p !== 'object' || p.id === undefined || p.id === null || !/^[A-Za-z0-9_-]{1,64}$/.test(String(p.id))) return null
+  /* Text moderation v2: a limited or held post is never server-rendered for a guest: no caption, no title, no description, no JSON-LD, no seed.
+     The page becomes the one "not available" answer (the public API should already have said 404; this is the second lock). */
+  if (isWithheld(p)) return null
   return {
     id: String(p.id), kind: String(p.kind || '').toLowerCase() === 'reel' ? 'reel' : 'post',
     caption: str(p.caption), language: str(p.language, 12) || null, likeCount: num(p.likeCount), commentCount: num(p.commentCount), publishedAt: str(p.publishedAt, 40) || null,
@@ -53,6 +57,7 @@ export function postDto(p) {
 
 export function commentDto(c) {
   if (!c || typeof c !== 'object' || c.id === undefined || c.id === null) return null
+  if (isWithheld(c)) return null                      // a limited / held comment is left out of the page and of the seed
   return { id: String(c.id).slice(0, 64), body: str(c.body, 2000), createdAt: str(c.createdAt, 40) || null, author: authorDto(c.author) }
 }
 
@@ -60,6 +65,7 @@ export function profileDto(p) {
   if (!p || typeof p !== 'object' || typeof p.username !== 'string' || !p.username) return null
   const out = {}
   for (const k of PUBLIC_PROFILE_KEYS) out[k] = p[k] ?? null
+  if (isWithheld(p)) out.bio = null                    // a bio behind a warning is not printed (profile, description, JSON-LD); the profile stays
   return {
     id: str(String(out.id ?? ''), 64), username: str(out.username, 40), displayName: cleanText(out.displayName, 80), avatarUrl: safeUrl(out.avatarUrl),
     bio: str(out.bio, 600), verified: out.verified === true, followersCount: num(out.followersCount), followingCount: num(out.followingCount), postsCount: num(out.postsCount),

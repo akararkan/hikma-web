@@ -45,11 +45,17 @@ import { TwoFactorPanel, EmailVerifyPanel, PhonePanel, SecurityScorePanel } from
 import { SessionsPanel, LoginHistoryPanel } from '../components/settings/SessionsPanel.jsx'
 import { DataExportPanel, DangerZonePanel } from '../components/settings/DataPanel.jsx'
 import { SafetyReportsPanel, StrikesPanel } from '../components/settings/SafetyPanel.jsx'
+import { writeToast } from '../lib/textmod/outcome.js'
+import { MyDecisionsPanel } from '../components/textmod/MyDecisionsPanel.jsx'
 import { AboutPanel } from '../components/settings/AboutPanel.jsx'
 import { ConsentPanel } from '../components/settings/ConsentPanel.jsx'
 import { InterestsPanel } from '../components/settings/InterestsPanel.jsx'
 import { ContactsDiscoveryPanel } from '../components/settings/ContactsDiscoveryPanel.jsx'
 import { MediaLabPanel } from '../components/settings/MediaLabPanel.jsx'
+import { ModerationAlert } from '../components/Moderation.jsx'
+import { isModerationError } from '../lib/moderation.js'
+import { checkFields, nudgeFields, fieldOfBlock, savedNote } from '../lib/textmod/identity.js'
+import { textmodText } from '../lib/textmodStrings.js'
 
 /* Platform enums (USER_API §5.3-5.4) + a label helper shared by the link/contact editors. */
 const LINK_PLATFORMS = ['PERSONAL_WEBSITE','TWITTER','GITHUB','LINKEDIN','ORCID','GOOGLE_SCHOLAR','RESEARCHGATE','YOUTUBE','FACEBOOK','INSTAGRAM','TELEGRAM','OTHER']
@@ -66,6 +72,7 @@ function ProfilePanel({ me }) {
   const [forHire, setForHire] = React.useState(!!me.isForHire)
   const [priv, setPriv] = React.useState(!!me.profileLocked)
   const [busy, setBusy] = React.useState(false)
+  const [errs, setErrs] = React.useState({})            // text moderation v2: a refusal per field { full, handle, bio }
   const avatarRef = React.useRef(null); const coverRef = React.useRef(null)
   const { openable, viewer } = useImageViewer()   // the thumbnails here open full-size too
 
@@ -85,27 +92,52 @@ function ProfilePanel({ me }) {
   const pickCover  = (e) => { const f = takeImage(e, 'cover'); if (!f) return; api.users.uploadCover(f).then(() => { showToast('Cover updated'); refreshUser() }).catch(err => uploadToast(err, 'Could not upload cover')) }   // §10.6
 
   const save = async () => {
-    setBusy(true)
+    setBusy(true); setErrs({})
+    let identitySaved = false
+    const uname = handle.replace(/^@/, '').split('@')[0].trim()   // username is never an email (§8.1 charset)
+    const ctx = { handleChanged: !!uname && uname !== me.handle, nameChanged: full.trim() !== (me.full || '').trim(), bioChanged: bio !== (me.bio || '') }
     try {
+      /* Text moderation v2, step 1: ask about EVERY changed name, handle and bio BEFORE the first write, so a refusal can never leave a
+         half-saved profile. A block stops here with the sentence under the right field; a bio the server would nudge gets the nudge once. */
+      const fields = [
+        ...(ctx.nameChanged && full.trim() ? [{ key: 'full', surface: 'display_name', text: full.trim() }] : []),
+        ...(ctx.handleChanged ? [{ key: 'handle', surface: 'username', text: uname }] : []),
+        ...(ctx.bioChanged && bio.trim() ? [{ key: 'bio', surface: 'bio', text: bio }] : []),
+      ]
+      if (fields.length) {
+        const { blocked, nudge } = await checkFields(fields)
+        if (Object.keys(blocked).length) { setErrs(blocked); showToast(textmodText('ui.savedNothing'), 'err'); return }
+        if ((await nudgeFields(fields, nudge)) === 'edit') return
+      }
       const parts = full.trim().split(/\s+/)
       const fname = parts[0] || '', lname = parts.slice(1).join(' ') || parts[0] || ''
-      const uname = handle.replace(/^@/, '').split('@')[0].trim()   // username is never an email (§8.1 charset)
-      await api.users.updateIdentity({                                                               // §9.5 — User-side identity
+      const idRes = await api.users.updateIdentity({                                                  // §9.5 — User-side identity
         fname, lname,
         ...(uname && uname !== me.handle ? { username: uname } : {}),
         preferredLanguage: lang,
       })
+      identitySaved = true
       /* A profile is a name, a bio, and links and contacts (owner, 2026-12-26). Tagline, academic title,
          institution, madhhab, location, website, ORCID and specializations are no longer edited here, and are not
          sent, so nothing already stored is overwritten. */
-      await api.users.updateProfile({                                                                // §10.3 — UserProfile-side
+      const profRes = await api.users.updateProfile({                                                // §10.3 — UserProfile-side
         displayName: full.trim(), profileBio: bio, contentLanguage: lang,
         isForHire: forHire, isProfileLocked: priv,
       })
       await refreshUser()
-      showToast('Profile saved')
+      /* A HELD bio or name is a normal 2xx with `held: true`: saved, but visible to its author alone until it clears. Never "Profile saved". */
+      const done = writeToast(idRes?.held ? idRes : profRes, 'Profile saved')
+      showToast(done.text, done.kind)
     } catch (e) {
-      showToast(e?.code === 'USERNAME_ALREADY_EXISTS' ? 'That handle is taken' : (e?.message || 'Could not save'))
+      if (isModerationError(e)) {
+        /* The check failed open and the write refused: say which field, and what was (not) saved. The first call refusing saves nothing;
+           the second refusing leaves the first saved, and the screen says so instead of pretending. */
+        setErrs({ [fieldOfBlock(e, { ...ctx, identitySaved })]: e })
+        showToast(textmodText(savedNote(identitySaved)), 'err')
+        if (identitySaved) refreshUser?.()
+      } else {
+        showToast(e?.code === 'USERNAME_ALREADY_EXISTS' ? 'That handle is taken' : (e?.message || 'Could not save'))
+      }
     } finally { setBusy(false) }
   }
 
@@ -127,9 +159,9 @@ function ProfilePanel({ me }) {
         </div>
       </div>
       <div className={cn(FORM_GRID, 'border-t border-separator')}>
-        <Field label="Full name"><Input value={full} onChange={e => setFull(e.target.value)} autoComplete="name"/></Field>
-        <Field label="Handle"><Input dir="ltr" value={'@'+handle.replace(/^@/, '')} onChange={e => setHandle(e.target.value)} autoCapitalize="none" spellCheck={false}/></Field>
-        <Field label="Bio" className="sm:col-span-2"><Textarea className="min-h-24" value={bio} onChange={e => setBio(e.target.value)}/></Field>
+        <Field label="Full name" error={errs.full && <ModerationAlert error={errs.full} onDismiss={() => setErrs(x => ({ ...x, full: null }))}/>}><Input value={full} onChange={e => { setErrs(x => ({ ...x, full: null })); setFull(e.target.value) }} autoComplete="name"/></Field>
+        <Field label="Handle" error={errs.handle && <ModerationAlert error={errs.handle} onDismiss={() => setErrs(x => ({ ...x, handle: null }))}/>}><Input dir="ltr" value={'@'+handle.replace(/^@/, '')} onChange={e => { setErrs(x => ({ ...x, handle: null })); setHandle(e.target.value) }} autoCapitalize="none" spellCheck={false}/></Field>
+        <Field label="Bio" className="sm:col-span-2" error={errs.bio && <ModerationAlert error={errs.bio} onDismiss={() => setErrs(x => ({ ...x, bio: null }))}/>}><Textarea className="min-h-24" value={bio} onChange={e => { setErrs(x => ({ ...x, bio: null })); setBio(e.target.value) }}/></Field>
         <Field label="Content language"><Pick className="w-full" value={lang} onChange={setLang} options={LANGUAGES}/></Field>
       </div>
       <ToggleRow title="Available for hire" desc="Show an “Available for hire” badge on your profile."
@@ -558,7 +590,7 @@ export function SettingsPage() {
     security: <Stack><SecurityScorePanel/><TwoFactorPanel/><EmailVerifyPanel/><SecurityPanel/><PhonePanel/></Stack>,
     sessions: <Stack><SessionsPanel/><LoginHistoryPanel/></Stack>,
     data: <Stack><DataExportPanel/><DangerZonePanel/></Stack>,
-    safety: <Stack><SafetyReportsPanel/><StrikesPanel/></Stack>,
+    safety: <Stack><SafetyReportsPanel/><MyDecisionsPanel/><StrikesPanel/></Stack>,
     about: <AboutPanel/>,
   }[tab]
 

@@ -29,6 +29,7 @@
 @import "./nibras/stories.css" layer(components);
 @import "./nibras/create.css" layer(components);
 @import "./nibras/dialogs.css" layer(components);
+@import "./nibras/textmod.css" layer(components);
 
 @layer base {
   :where([data-slot], [data-slot] *, .nb, .nb *),

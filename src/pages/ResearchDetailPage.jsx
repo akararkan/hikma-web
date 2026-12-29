@@ -44,6 +44,8 @@ import { readCommentOrder, rememberCommentOrder, sortRequest, keepOwnComments, a
 import { isNotFound, errorText, traceRef } from '../api/errors.js'
 import { ModerationAlert, ModerationNotice, useHeldWatch } from '../components/Moderation.jsx'
 import { isModerationError, isUnderReview, heldPublish, moderationText } from '../lib/moderation.js'
+import { moderatedSubmit } from '../lib/textmod/check.js'
+import { ModeratedText } from '../components/textmod/ModeratedText.jsx'
 import { authorOf } from '../lib/userView.js'
 import { makeZip, makeTarGz, saveBlob, safeEntryName, uniqueNames } from '../lib/archive.js'
 import { useRealtime } from '../hooks/useRealtime.js'
@@ -595,18 +597,23 @@ export function ResearchDetailPage() {
     if ((!v && !file) || cBusy) return
     setCErr(null); setCBusy(true)
     try {
-      let raw
-      if (file) {   // §17.3 multipart: data JSON + media (image/video) or voice (audio)
-        const fd = new FormData()
-        fd.append('data', new Blob([JSON.stringify({ content: v, parentId: null })], { type: 'application/json' }))
-        fd.append(file.type.startsWith('audio') ? 'voice' : 'media', file)
-        raw = await api.research.addCommentUpload(id, fd)
-      } else {
-        raw = await api.research.addComment(id, v)
-      }
-      const mine = adapters.researchCommentFrom(raw)
+      /* Text moderation v2: the advisory nudge first (a media-only comment has no text to check), then the write. */
+      const out = await moderatedSubmit({
+        surface: 'comment', text: v, nudge: !!v,
+        write: async () => {
+          if (file) {   // §17.3 multipart: data JSON + media (image/video) or voice (audio)
+            const fd = new FormData()
+            fd.append('data', new Blob([JSON.stringify({ content: v, parentId: null })], { type: 'application/json' }))
+            fd.append(file.type.startsWith('audio') ? 'voice' : 'media', file)
+            return api.research.addCommentUpload(id, fd)
+          }
+          return api.research.addComment(id, v)
+        },
+      })
+      if (out.status === 'edit') return                       // "Edit": the draft stays in the box
+      const mine = adapters.researchCommentFrom(out.value)
       ownC.current.add(mine.id)                               // stays first whatever order is picked next
-      setComments(cs => [mine, ...cs]); bumpC(1)
+      setComments(cs => [mine, ...cs]); if (!out.held) bumpC(1)   // a HELD comment is the author's alone ("Under review") and is not counted
       /* Cleared HERE, not before the await. The old order threw the author's
          comment away the instant anything failed — which is survivable for a
          network blip and inexcusable for a moderation refusal, where the whole
@@ -628,8 +635,10 @@ export function ResearchDetailPage() {
       ? `@${replyHandle} ${raw}` : raw
     setReplyErr(null); setReplyBusy(true)
     try {
-      const rep = adapters.researchCommentFrom(await api.research.addComment(id, v, c.id))
-      setComments(cs => cs.map(x => x.id===c.id ? { ...x, replyCount:(x.replyCount||0)+1, replies:[...(x.replies||[]), rep] } : x)); bumpC(1)
+      const out = await moderatedSubmit({ surface: 'reply', text: v, parentId: String(c.id), write: () => api.research.addComment(id, v, c.id) })
+      if (out.status === 'edit') return                            // "Edit": the reply box stays open with the text
+      const rep = adapters.researchCommentFrom(out.value)
+      setComments(cs => cs.map(x => x.id===c.id ? { ...x, replyCount:(x.replyCount||0)+(out.held ? 0 : 1), replies:[...(x.replies||[]), rep] } : x)); if (!out.held) bumpC(1)
       setReplyText(''); setReplyTo(null); setReplyHandle(null)   // same rule as above: only a saved reply clears the box
     } catch (e) {
       if (isModerationError(e)) { setReplyErr(e); return }   // box stays open with the text in it
@@ -656,7 +665,8 @@ export function ResearchDetailPage() {
       const nv = v.trim(); if (!nv) return
       setCmtErr(null)
       try {
-        await api.research.editComment(id, c.id, nv)
+        const out = await moderatedSubmit({ surface: parentId ? 'reply' : 'comment', text: nv, parentId: parentId ? String(parentId) : undefined, write: () => api.research.editComment(id, c.id, nv) })
+        if (out.status === 'edit') { draft = nv; continue }     // "Edit": the prompt opens again with what was typed
         /* Patched only after the server accepts it. The old code patched first and
            never reverted, so a refused edit sat on screen looking saved — the one
            failure mode that actively lies to the author, since the backend rolled
@@ -746,7 +756,7 @@ export function ResearchDetailPage() {
           <div className="inline-block max-w-full rounded-2xl bg-muted px-3.5 py-2.5">
             <div role="button" tabIndex={0} onKeyDown={pressKey} onClick={goCu}
               className={cn('flex w-fit cursor-pointer items-center gap-1 rounded-sm text-sm font-semibold text-foreground hover:underline', FOCUS)}>{cu.full}{cu.verified && <Verify/>}</div>
-            <p dir="auto" className="whitespace-pre-wrap break-words text-callout leading-relaxed text-foreground">{linkify(c.body)}</p>
+            <ModeratedText item={c} own={own}><p dir="auto" className="whitespace-pre-wrap break-words text-callout leading-relaxed text-foreground">{linkify(c.body)}</p></ModeratedText>
             {commentMedia(c)}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-1 ps-1 text-footnote text-muted-foreground">

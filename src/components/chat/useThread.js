@@ -871,6 +871,12 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
           })
           break
         }
+        case 'message.updated':
+          /* Text moderation v2: a late check limited this message. Blur it for its reader from now on (nothing is "unseen");
+             Report stays available. The frame carries no text. */
+          if (evt.conversationId !== conversationId) return
+          patchMsg(evt.messageId, { limited: evt.limited === true })
+          break
         case 'message.deleted':
           if (evt.conversationId !== conversationId) return
           /* `deletedBy` is only ever knowable from this frame — the message

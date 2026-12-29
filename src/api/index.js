@@ -65,6 +65,7 @@ import { share } from './share.js'
 import { chat } from './chat.js'
 import { admin } from './admin.js'
 import { moderation } from './moderation.js'
+import { textmod } from './textmod.js'
 import { settings } from './settings.js'
 import { security } from './security.js'
 import { media } from './media.js'
@@ -91,6 +92,8 @@ export const api = {
   // the pre-existing reactive queue + keyword blocklist. Seven writes need a
   // step-up marker — wrap those in security.withStepUp (see REQUIRES_STEP_UP).
   moderation,
+  // Text moderation v2, the AUTHOR'S half (docs/moderation/DESIGN.md): advisory check, my decisions, appeals.
+  textmod,
   // Settings module (SETTINGS docs): cosmetics + privacy resolver + presence +
   // discovery/QR + consent + notification matrix + storage + data + safety + app.
   settings,

@@ -25,6 +25,7 @@ import { shortDateLabel, fullDateLabel, reelText, publishedAtOf } from '../../li
 import { cleanHandle } from '../../lib/reelNames.js'
 import { followPill, creatorLabel, creatorA11y, splitTemplate } from '../../lib/reelView.js'
 import { captionBlocks, captionDir } from '../../lib/reelCaption.js'
+import { LimitedText } from '../textmod/LimitedText.jsx'
 
 const QUIET = 'nbr-shadow text-footnote text-overlay-foreground/85'
 const INLINE_BTN = 'nbr-shadow flex-none rounded-sm font-bold text-overlay-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-overlay-foreground'
@@ -184,7 +185,12 @@ export function ReelInfo({
           <bdi dir="auto" className="truncate">{featured.text}</bdi>
         </button>
       )}
-      {caption && <Caption text={caption} lang={lang} translated={!!translated} onShowOriginal={onShowOriginal} reelId={reel?.id}/>}
+      {/* Text moderation v2: a caption behind a warning is one inline line with Show, in the same slot as "… more" (never a bottom sheet). */}
+      {caption && (reel?.limited
+        ? <LimitedText limited own={!!isSelf || reel?.limitedNote === true} decisionId={reel?.decisionId || null} className="text-overlay-foreground [&_*]:text-overlay-foreground">
+            <Caption text={caption} lang={lang} translated={!!translated} onShowOriginal={onShowOriginal} reelId={reel?.id}/>
+          </LimitedText>
+        : <Caption text={caption} lang={lang} translated={!!translated} onShowOriginal={onShowOriginal} reelId={reel?.id}/>)}
       {overlaySpoken && <p className="sr-only">{overlaySpoken}</p>}
       {soundLabel && (
         <button type="button" onClick={onSound} disabled={!onSound}

@@ -204,6 +204,7 @@ export function msgFrom(dto) {
           type: dto.replyTo.type || 'TEXT',
           snippet: dto.replyTo.snippet || '',
           deleted: !!dto.replyTo.deleted,
+          limited: dto.replyTo.limited === true,   // the QUOTED message sits behind a warning: its words must not leak through the quote
         }
       : null,
     forwardedFrom: dto.forwardedFrom || null,
@@ -214,6 +215,10 @@ export function msgFrom(dto) {
       reactedByMe: !!r?.reactedByMe,
     })),
     editedAt: dto.editedAt || null,
+    /* Text moderation v2. `limited`: the recipient sees a placeholder with Show (and the sender a quiet note). `hint`: the send answer's
+       one-line nudge for the SENDER ("mod.nudgeSent"); never stored, never shown to anyone else. Held text is not a thing in chat. */
+    ...(dto.limited === true ? { limited: true } : null),
+    ...(typeof dto.hint === 'string' && dto.hint.startsWith('mod.') ? { hint: dto.hint } : null),
     deleted: !!dto.deleted,
     /* Who tombstoned it, when the server says so. The REST page does not
        carry it today (the field is read opportunistically under three
@@ -423,6 +428,9 @@ const EVENT_HANDLER = {
   'connected':            'onConnected',
   'message.new':          'onMessage',
   'message.edited':       'onEdited',
+  /* Text moderation v2 (docs/moderation/DESIGN.md §4): a late check limited a delivered message. `{conversationId, messageId, limited:true}`, never text.
+     An older client ignores the unknown event; this one blurs the bubble for its reader. */
+  'message.updated':      'onUpdated',
   'message.deleted':      'onDeleted',
   'message.reaction':     'onReaction',
   'receipt.read':         'onRead',
@@ -466,6 +474,8 @@ function adaptEvent(type, d = {}) {
       return { type, conversationId: d.conversationId, message: msgFrom(d.message) }
     case 'message.edited':
       return { type, conversationId: d.conversationId, messageId: mid(d.messageId), body: d.body || '', editedAt: d.editedAt || null }
+    case 'message.updated':
+      return { type, conversationId: d.conversationId, messageId: mid(d.messageId), limited: d.limited === true }
     case 'message.deleted':
       /* The actor rides under whichever name the server uses; all three are
          read because this is the ONLY place the deleter is ever knowable —

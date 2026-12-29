@@ -26,6 +26,7 @@ import { isModerationError, moderationText } from '../lib/moderation.js'
 import { describeUploadError } from '../api/uploadErrors.js'
 import { api, assetUrl } from '../api/index.js'
 import { validateFiles } from '../lib/fileMeta.js'
+import { LimitedText } from '../components/textmod/LimitedText.jsx'
 
 const TABS = [
   { key:'POSTS',     label:'Posts',     icon:'feed' },
@@ -225,7 +226,7 @@ export function ProfilePage() {
             <bdi dir="ltr">@{me.handle}</bdi>
             {me.profileLocked && <span className="inline-flex items-center gap-1 rounded-pill bg-muted px-2.5 py-0.5 text-footnote font-medium text-foreground [&_.ico]:size-3"><Icon name="lock"/>Private</span>}
           </p>
-          {me.bio && <p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(me.bio)}</p>}
+          {me.bio && <LimitedText limited={!!me.bioLimited} own={true} className="mt-3"><p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(me.bio)}</p></LimitedText>}
 
           <ProfileStats className="mt-4" items={[
             tabStat('POSTS', 'Posts', stats?.posts ?? onlyPosts.length),

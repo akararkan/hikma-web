@@ -17,7 +17,7 @@
    ========================================================= */
 import { http } from './http.js'
 import { assetUrl } from './config.js'
-import { feedItemFrom, postFromFeedItem, timeAgo } from './adapters.js'
+import { feedItemFrom, postFromFeedItem, timeAgo, modFlags } from './adapters.js'
 import { enrichReel } from './reelsViewer.js'
 
 /* ---- adapters ------------------------------------------------------------ */
@@ -84,6 +84,7 @@ export function reelCardFrom(r) {
     kind: 'POST',
     durationMs: r.video?.durationMs || null,
     viewerFollows: !!r.creator?.viewerFollows,
+    ...modFlags(r),                // text moderation v2: `limited` caption, the author's `limitedNote` / `decisionId`
     _reel: {
       social: socialFrom(r.socialContext, { reel: true }),
       reasons: r.reasonCodes || [],

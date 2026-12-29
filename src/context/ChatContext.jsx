@@ -19,6 +19,7 @@ import { useAuth } from './AuthContext.jsx'
 import { chatError } from '../components/chat/chatErrors.js'
 
 import { playChime } from '../lib/chime.js'
+import { textmodText } from '../lib/textmodStrings.js'
 
 const ChatCtx = React.createContext(null)
 
@@ -49,9 +50,11 @@ const DISAPPEARING_PREVIEW = '👻 Disappearing message'
 
 /** Preview text for a bumped conversation when the event lacks one.
  *  `ephemeral` = the conversation has a disappearing timer set. */
-function previewOf(m, ephemeral) {
+function previewOf(m, ephemeral, myId) {
   if (!m) return ''
   if (ephemeral) return DISAPPEARING_PREVIEW
+  /* A limited message is never quoted in the inbox for its reader: a generic word instead (text moderation v2, DESIGN §3). */
+  if (m.limited && String(m.senderId) !== String(myId)) return textmodText('ui.limitedPreview')
   if (m.body) return m.body
   const kind = m.media?.[0]?.kind || m.type
   return { IMAGE: 'Photo', VIDEO: 'Video', VOICE: 'Voice message', FILE: 'File' }[kind] || ''
@@ -341,7 +344,7 @@ export function ChatProvider({ children }) {
             // `c` is the row being rewritten, so its own timer is the right
             // one to read — and reading it INSIDE the updater keeps it
             // correct even if the timer changed in the same tick.
-            lastMessagePreview: previewOf(message, (c.disappearingSeconds || 0) > 0),
+            lastMessagePreview: previewOf(message, (c.disappearingSeconds || 0) > 0, myIdRef.current),
             unreadCount: bump ? (c.unreadCount || 0) + 1 : c.unreadCount,
             hasUnread: bump ? true : c.hasUnread,
           }
@@ -408,6 +411,11 @@ export function ChatProvider({ children }) {
                 : (evt.body || ''),
             })
           }
+        },
+        /* A late check limited a delivered message (docs/moderation/DESIGN.md §4): if it is the newest, the inbox stops quoting it. */
+        onUpdated: (evt) => {
+          const c = findConvo(evt.conversationId)
+          if (evt.limited && c && c.lastMessageId === evt.messageId) patchConvo(evt.conversationId, { lastMessagePreview: textmodText('ui.limitedPreview') })
         },
         onDeleted: (evt) => {
           const c = findConvo(evt.conversationId)

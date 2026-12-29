@@ -18,8 +18,10 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './ui.jsx'
 import {
-  MODERATION_COPY, isUnderReview, moderationText, recheckDelays,
+  MODERATION_COPY, isUnderReview, moderationText, recheckDelays, blockInfo, canAppeal, legacyAppealLink,
 } from '../lib/moderation.js'
+import { askAppeal } from '../lib/textmod/hosts.js'
+import { textmodText } from '../lib/textmodStrings.js'
 
 const STATE_ICON = { checking: 'hourglass', review: 'eyeoff', removed: 'shield' }
 
@@ -98,7 +100,13 @@ export function ModerationAlert({ error, onRetry, onDismiss, className = '' }) {
           {pending && onRetry && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>Try again</button>
           )}
-          {!pending && (
+          {/* Text moderation v2: the server decides whether there is anything to appeal (`appealable`, `decisionId`). A child-safety
+              refusal says `appealable:false` and shows no link; a name refusal has nothing to appeal ("just pick another").
+              A server that predates v2 sends neither field, and keeps the old link to Settings → Safety. */}
+          {!pending && canAppeal(error) && (
+            <button type="button" className="mod-alert-link" data-appeal="" onClick={() => askAppeal({ decisionId: blockInfo(error).decisionId })}>{textmodText('mod.appeal')}</button>
+          )}
+          {!pending && !canAppeal(error) && legacyAppealLink(error) && (
             <Link className="mod-alert-link" to="/settings/safety">Appeal</Link>
           )}
           {onDismiss && (

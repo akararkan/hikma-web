@@ -116,6 +116,19 @@ function profileMediaOf(m) {
 }
 const dprNow = () => (typeof window !== 'undefined' && window.devicePixelRatio) || 1
 
+/* Text moderation v2 (docs/moderation/DESIGN.md §3): the flags a text-bearing item can carry. `limited` — other readers see the text behind a
+   warning; `limitedNote` — set for the AUTHOR, who sees the text plus a note; `held` — visible to its author alone, "Under review";
+   `decisionId` — the id an appeal needs (author only). Absent flags stay absent, so an older server changes nothing. */
+export function modFlags(dto) {
+  if (!dto || typeof dto !== 'object') return {}
+  const out = {}
+  if (dto.limited === true) out.limited = true
+  if (dto.limitedNote === true) out.limitedNote = true
+  if (dto.held === true) out.held = true
+  if (dto.decisionId != null && dto.decisionId !== '') out.decisionId = String(dto.decisionId)
+  return out
+}
+
 export function meFrom(u) {
   if (!u) return null
   const p = u.profile || {}
@@ -145,6 +158,9 @@ export function meFrom(u) {
        verify-email card shows which inbox the code went to. */
     email: u.email || '',
     bio: p.profileBio || u.bio || '',
+    ...(p.bioLimited === true || u.bioLimited === true ? { bioLimited: true } : null),      // the bio is collapsed behind a warning for other readers
+    ...(p.bioLimitedNote === true || u.bioLimitedNote === true || u.limitedNote === true ? { bioLimitedNote: true } : null),   // …and its owner sees a note
+    ...(u.held === true || p.held === true ? { held: true } : null),                           // a write that was HELD (answers 2xx): the saving site must not say "saved" 
     // — rich profile detail (USER_MODEL_API ProfileResponse) — kept as DISTINCT
     //   fields (the old single `field` collapsed academic/institution/tagline). —
     field: p.academicTitle || p.institutionName || p.selfDescriber || '',   // back-compat
@@ -464,6 +480,7 @@ export function postFromFeedItem(dto) {
     saved: !!dto.savedByMe,
     createdAt: dto.createdAt || null,   // raw ISO Instant — drives cursor pagination (FEED_API §8)
     commentPreview: [],
+    ...modFlags(dto),
   }
 }
 
@@ -602,6 +619,7 @@ export function postFromResponse(dto) {
     savedAt: dto.savedAt || null,                 // saved-list only → cursor for the Saved screen
     savedCollectionName: dto.savedCollectionName || null,
     commentPreview: [],
+    ...modFlags(dto),
   }
 }
 
@@ -622,6 +640,7 @@ export function commentFrom(dto) {
     replyToCommentId: dto.replyToCommentId || null,
     replyToUserId: dto.replyToUserId || null,
     _replyToHandle: dto.replyToUsername || dto.replyToUserUsername || null,
+    ...modFlags(dto),
   }
 }
 
@@ -660,6 +679,7 @@ export function questionFrom(dto) {
     tags: dto.tags || [],
     keywords: dto.keywords || '',
     answerList: [],
+    ...modFlags(dto),
   }
 }
 
@@ -779,6 +799,7 @@ export function answerFrom(dto) {
     links: dto.links || null,
     attachments: (dto.attachments || []).map(attachmentFrom),   // §16
     sources: (dto.sources || []).map(sourceFrom),               // §17
+    ...modFlags(dto),
   }
 }
 
@@ -804,6 +825,7 @@ export function researchCommentFrom(dto) {
     voiceUrl: assetUrl(dto.voiceUrl || null),
     voiceDurationSeconds: dto.voiceDurationSeconds ?? null,
     replies: (dto.replies || []).map(researchCommentFrom),
+    ...modFlags(dto),
   }
 }
 

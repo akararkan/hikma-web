@@ -385,8 +385,10 @@ async function requestOnce(method, path, opts = {}) {
   // to disable the submit button during the cooldown. Never auto-retry a 429.
   if (res.status === 429) {
     const secs = err.retryAfterSeconds ?? 5
-    flashToast(err.message || `Slow down — try again in ${secs}s`, 'warn')
-    logApiError(err, method, path)
+    /* `quiet429`: an ADVISORY call (the text check, lib/textmod) that the person never asked for. Its 429 must not scold them
+       — the caller posts without the nudge and the write decides. The error is still thrown, so the caller sees it. */
+    if (!opts.quiet429) flashToast(err.message || `Slow down — try again in ${secs}s`, 'warn')
+    if (!opts.noLog) logApiError(err, method, path)
     throw err
   }
 
@@ -412,7 +414,7 @@ async function requestOnce(method, path, opts = {}) {
     throw err
   }
 
-  logApiError(err, method, path)
+  if (!opts.noLog) logApiError(err, method, path)
   throw err
 }
 

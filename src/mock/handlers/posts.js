@@ -24,7 +24,7 @@
    until the page is reloaded.
    ========================================================= */
 import { mockError, seeded } from '../util.js'
-import { fakeVerdict, blockedError, multipartBlockedError, holdRow, settleHold, screenMockUpload } from './moderation.js'
+import { fakeVerdict, fakeLimit, modWire, blockedError, multipartBlockedError, holdRow, settleHold, screenMockUpload } from './moderation.js'
 
 /* One clock for the whole session. The fixture stores ages in minutes rather
    than dates, so "2h ago" stays true however long this file lives — but the
@@ -192,6 +192,7 @@ function commentWire(db, postId, cm) {
     deleted: !!cm.deleted,
     edited: !!cm.edited,
     createdAt: iso(cm),
+    ...(cm.__mod || null),                    // text moderation v2: held / limited flags kept from the write (mock only)
   }
 }
 
@@ -727,8 +728,9 @@ export const routes = [
       parent.replies = parent.replies || []
       parent.replies.push(rp)
       const post = findPost(db, hit.postId)
-      if (post) post.commentCount = (post.commentCount || 0) + 1
-      return replyWire(db, hit.postId, parent.id, rp)
+      const mod = modWire(fakeVerdict(ctx.body?.text), fakeLimit(ctx.body?.text))
+      if (post && !mod.held) post.commentCount = (post.commentCount || 0) + 1
+      return { ...replyWire(db, hit.postId, parent.id, rp), ...mod }
     },
   },
   {
@@ -799,8 +801,13 @@ export const routes = [
       db.postComments = db.postComments || {}
       db.postComments[post.id] = db.postComments[post.id] || []
       db.postComments[post.id].push(cm)
-      post.commentCount = (post.commentCount || 0) + 1
-      return commentWire(db, post.id, cm)
+      /* Text moderation v2: `holdme` answers 2xx with `held: true` (author-only, not counted); `limitme` with `limited: true` + `limitedNote`. */
+      const verdict = fakeVerdict(ctx.body?.text), limit = fakeLimit(ctx.body?.text)
+      cm.__mod = modWire(verdict, limit)
+      /* `limitreader` rehearses what ANOTHER person's limited comment looks like to a reader (no `limitedNote`, no decisionId). */
+      if (/\blimitreader\b/i.test(ctx.body?.text || '')) cm.__mod = { limited: true }
+      if (!cm.__mod.held) post.commentCount = (post.commentCount || 0) + 1
+      return { ...commentWire(db, post.id, cm), ...cm.__mod }
     },
   },
 

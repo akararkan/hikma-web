@@ -20,6 +20,8 @@
     "guest:check": "node scripts/sync-guest-core.mjs --check",
     "update:sync": "node scripts/sync-update-core.mjs",
     "update:check": "node scripts/sync-update-core.mjs --check",
+    "textmod:sync": "node --disable-warning=ExperimentalWarning scripts/sync-textmod-core.mjs",
+    "textmod:check": "node --disable-warning=ExperimentalWarning scripts/sync-textmod-core.mjs --check",
     "guest:contract": "node scripts/guest-contract-check.mjs",
     "test:post-text": "node tests/visual/post-card-overflow.mjs --assert",
     "test:brand": "node tests/visual/button-colors.mjs --assert",

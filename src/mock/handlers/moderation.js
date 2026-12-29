@@ -71,6 +71,13 @@ import {
    keeps `lastIndex` between calls and would then match every OTHER time. */
 export const MOCK_BLOCK_MARKER = /\bblockme\b/i
 export const MOCK_HOLD_MARKER = /\bholdme\b/i
+/* Text moderation v2 (docs/moderation/DESIGN.md): three more marker words, same doctrine (silly, greppable, word-bounded).
+     nudgeme  → the CHECK route answers `nudge`   (the "This may hurt someone" sheet)
+     limitme  → the write succeeds with `limited: true` (+ `limitedNote` for the author)
+     careme   → the CHECK route answers `supportCard: true` (the care card; still OFF unless the config flag is on) */
+export const MOCK_NUDGE_MARKER = /\bnudgeme\b/i
+export const MOCK_LIMIT_MARKER = /\blimitme\b/i
+export const MOCK_CARE_MARKER = /\bcareme\b/i
 
 /**
  * 'BLOCK' | 'HOLD' | null for any number of text parts (body, title, tags…).
@@ -81,6 +88,19 @@ export function fakeVerdict(...texts) {
   if (MOCK_BLOCK_MARKER.test(joined)) return 'BLOCK'
   if (MOCK_HOLD_MARKER.test(joined)) return 'HOLD'
   return null
+}
+
+/** `'LIMIT'` | null — a write that succeeds with `limited: true` (text moderation v2). Kept apart from fakeVerdict so the older call sites,
+ *  which treat ANY verdict as a refusal, are untouched. */
+export function fakeLimit(...texts) {
+  return MOCK_LIMIT_MARKER.test(texts.filter(t => typeof t === 'string').join('\n')) ? 'LIMIT' : null
+}
+
+/** The v2 fields a wire row gets for a held / limited text (author's view): `held` + `decisionId`, or `limited` + `limitedNote` + `decisionId`. */
+export function modWire(verdict, limit) {
+  if (verdict === 'HOLD') return { held: true, decisionId: 'dec-mock-hold', messageKey: 'mod.hold' }
+  if (limit) return { limited: true, limitedNote: true, decisionId: 'dec-mock-limit' }
+  return {}
 }
 
 /**
@@ -94,7 +114,17 @@ export function fakeVerdict(...texts) {
  * visible at the call site.
  */
 export function blockedError() {
-  return mockError(400, CONTENT_REJECTED, BLOCKED_FALLBACK)
+  /* Text moderation v2 adds `messageKey`, `decisionId` and `appealable` to the same envelope (DESIGN §3); old clients ignore them. */
+  const err = mockError(400, CONTENT_REJECTED, BLOCKED_FALLBACK)
+  Object.assign(err.__mockBody, { messageKey: 'mod.block', decisionId: 'dec-mock-block', appealable: true })
+  return err
+}
+
+/** A refused NAME (username, display name, first / last name, tag): "This name can't be used." No strike, nothing to appeal. */
+export function blockedNameError(field) {
+  const err = mockError(400, CONTENT_REJECTED, "This name can't be used. Please choose another.")
+  Object.assign(err.__mockBody, { messageKey: 'mod.blockName', decisionId: null, appealable: false, ...(field ? { details: { field } } : null) })
+  return err
 }
 
 /**

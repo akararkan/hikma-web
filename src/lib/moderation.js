@@ -27,6 +27,8 @@
       backend bug, and it is labelled as such (see MULTIPART_BLOCK below).
    ========================================================= */
 
+import { textForKey } from './textmodStrings.js'
+
 /* ---- error codes ------------------------------------------------------
    CONTENT_REJECTED is the automated classifier. CONTENT_BLOCKED_BY_POLICY is
    the older keyword blocklist — as of the 2026-08 build no user-facing create
@@ -44,7 +46,12 @@ export const CONTENT_BLOCKED_BY_POLICY = 'CONTENT_BLOCKED_BY_POLICY'
    — it is transient, and api/uploadErrors.js is its home. */
 export const MEDIA_NSFW_BLOCKED = 'MEDIA_NSFW_BLOCKED'
 
-const BLOCK_CODES = new Set([CONTENT_REJECTED, CONTENT_BLOCKED_BY_POLICY, MEDIA_NSFW_BLOCKED])
+/* Text moderation v2 (docs/moderation/DESIGN.md §3) keeps the SAME envelope: a block is still `400 CONTENT_REJECTED`, plus the
+   additive fields `messageKey`, `decisionId`, `appealable` and an English `message` (see blockInfo below). The brief's own spelling,
+   `text_not_allowed`, is accepted too, so an answer in either dialect reaches every composer that already calls isBlocked(). */
+export const TEXT_NOT_ALLOWED = 'text_not_allowed'
+
+const BLOCK_CODES = new Set([CONTENT_REJECTED, CONTENT_BLOCKED_BY_POLICY, MEDIA_NSFW_BLOCKED, TEXT_NOT_ALLOWED])
 
 /* Fallbacks only. The backend always sends `message`; these exist so a bare or
    proxy-mangled body still says something true rather than "Request failed". */
@@ -96,14 +103,61 @@ export function isModerationError(err) {
   return isBlocked(err) || isUnderReview(err)
 }
 
-/** The message to show, VERBATIM from the server when it sent one. Never
- *  concatenate anything onto the result (see rule 1 above). */
+/** The additive fields of a text-moderation v2 refusal, wherever the envelope put them (top level, or under `details`):
+ *  `{messageKey, decisionId, appealable}`. Absent fields are null, and `appealable` is null (not false) when the server never said,
+ *  which is how an older server looks. Never carries a word, a score or a reason: the server does not send one. */
+export function blockInfo(err) {
+  const p = err?.payload && typeof err.payload === 'object' ? err.payload : {}
+  const d = p.details && typeof p.details === 'object' ? p.details : {}
+  const pick = (k) => (p[k] !== undefined ? p[k] : d[k])
+  const key = pick('messageKey')
+  const id = pick('decisionId')
+  const ap = pick('appealable')
+  return {
+    messageKey: typeof key === 'string' && key ? key : null,
+    decisionId: id != null && id !== '' ? String(id) : null,
+    appealable: typeof ap === 'boolean' ? ap : null,
+  }
+}
+
+/** True when the refusal is about a NAME (username, display name, tag): "This name can't be used." and no strike. */
+export const isNameBlock = (err) => blockInfo(err).messageKey === 'mod.blockName'
+
+/** Can the author ask for a review of this refusal? Needs the server's own say-so AND a decision id to appeal.
+ *  `false` for a child-safety escalation (the server says `appealable:false`; nothing tells the author why). */
+export function canAppeal(err) {
+  if (!isBlocked(err) && !isUnderReview(err)) return false
+  const i = blockInfo(err)
+  return i.appealable === true && !!i.decisionId
+}
+
+/** What the old "Appeal" link should do for a refusal from a server that predates v2 (no `appealable` field): link to Settings → Safety,
+ *  except for names, which have nothing to appeal ("just pick another"). */
+export function legacyAppealLink(err) {
+  if (!isBlocked(err)) return false
+  const i = blockInfo(err)
+  return i.appealable === null && i.messageKey !== 'mod.blockName'
+}
+
+/** The message to show. The server's `messageKey` selects OUR sentence (the 24-key table, lib/textmodStrings.js), so a name refusal reads
+ *  "This name can't be used" at all 40+ call sites with no per-site edit; otherwise the server's own message, VERBATIM when it sent
+ *  one. Never concatenate anything onto the result (see rule 1 above). */
 export function moderationText(err) {
-  if (isUnderReview(err)) return err?.message || UNDER_REVIEW_FALLBACK
+  const said = saidMessage(err)
+  if (isUnderReview(err)) return said || UNDER_REVIEW_FALLBACK
+  const own = textForKey(blockInfo(err).messageKey)
+  if (own && isBlocked(err)) return own
   /* The multipart 500 carries the moderation sentence in `message` too, so this
      is still the server's own copy — just arriving through the wrong door. */
-  if (err?.message && isBlocked(err)) return err.message
-  return err?.message || BLOCKED_FALLBACK
+  return said || BLOCKED_FALLBACK
+}
+
+/** The sentence the server actually sent. ApiError falls back to the machine code (or "HTTP 400") when the body had no `message`; that is not
+ *  a sentence a person should ever read (review L1), so it counts as "nothing was said". */
+function saidMessage(err) {
+  const m = typeof err?.message === 'string' ? err.message.trim() : ''
+  if (!m || m === err?.code || /^[A-Z][A-Z0-9_]*$/.test(m) || /^HTTP \d{3}$/.test(m) || /^[a-z]+(_[a-z]+)+$/.test(m)) return ''
+  return m
 }
 
 /* ---- held state -------------------------------------------------------
@@ -139,6 +193,7 @@ const MARKER_FIELDS = ['moderationStatus', 'moderationState', 'status']
 
 function markerOf(item) {
   if (!item || typeof item !== 'object') return null
+  if (item.held === true) return 'PENDING_REVIEW'      // text moderation v2: a held write answers 2xx with `held: true`
   for (const field of MARKER_FIELDS) {
     const raw = item[field]
     if (typeof raw !== 'string' || !raw) continue
@@ -171,6 +226,19 @@ export function isHeld(item) {
   return state === 'checking' || state === 'review'
 }
 
+/** A write that answered 2xx but HELD the text (text moderation v2: `held: true`, `messageKey: "mod.hold"`; older servers: a PENDING marker).
+ *  A held answer is NOT a created item for everybody: it is visible to its author alone, so a comment box must mark it "Under review"
+ *  and must not count it or announce it. Every write site that treats 2xx as "created" calls this first. */
+export function isHeldResult(res) {
+  if (!res || typeof res !== 'object') return false
+  return res.held === true || isHeld(res)
+}
+
+/** The text of this item sits behind a warning for other readers (`limited: true`). Never true for a held item. */
+export function isLimitedItem(item) {
+  return !!item && typeof item === 'object' && item.limited === true && !isHeldResult(item)
+}
+
 /** Blocked and kept only as the author's own tombstone. */
 export function isRemoved(item) {
   return moderationState(item) === 'removed'
@@ -185,7 +253,7 @@ export function isRemoved(item) {
  * checked, and becomes public the moment it clears").
  */
 export function heldPublish(research) {
-  return !!research && String(research.status || '').toUpperCase() === 'DRAFT'
+  return !!research && (research.held === true || String(research.status || '').toUpperCase() === 'DRAFT')
 }
 
 /* ---- copy -------------------------------------------------------------

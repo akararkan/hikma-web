@@ -31,7 +31,8 @@ import { openShare } from './ShareSheet.jsx'
 import { openReport } from './ReportDialog.jsx'
 import { uiPrompt, uiConfirm } from './Dialog.jsx'
 import { ModerationBadge, useHeldWatch } from './Moderation.jsx'
-import { moderationState, isHeld, isModerationError, moderationText } from '../lib/moderation.js'
+import { moderationState, isHeld, isModerationError, moderationText, isHeldResult } from '../lib/moderation.js'
+import { preflight } from '../lib/textmod/check.js'
 import { authorOf } from '../lib/userView.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api, applyPostDelta } from '../api/index.js'
@@ -1498,6 +1499,12 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
     if (guest) { gate(replyTo ? 'reply' : 'comment', replyTo ? { kind: 'comment', id: String(replyTo.commentId) } : { kind: 'reel', id: String(reel.id) }); return }
     const v = cText.trim(); if (!v || cBusy || v.length > COMMENT_MAX) return
     setCBusy(true); setCErr(null)
+    /* Text moderation v2: the advisory nudge BEFORE the optimistic row goes in (only when the server says so, never slower than 700 ms).
+       "Edit" keeps the draft in the box and does nothing else. */
+    preflight({ surface: replyTo ? 'reply' : 'comment', text: v, parentId: replyTo ? String(replyTo.commentId) : undefined })
+      .then(pf => { if (pf.status === 'edit') setCBusy(false); else postCmtNow(v) })
+  }
+  const postCmtNow = (v) => {
     const tmp = { id: tmpId(), _author: user, author: user?.id, body: v, time: 'now' }
     const target = replyTo
     if (target) {
@@ -1511,7 +1518,8 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
         .then(saved => {
           setCText(''); setReplyTo(null)
           if (saved?.id) setRepliesMap(m => ({ ...m, [target.commentId]: (m[target.commentId] || []).map(x => x.id === tmp.id ? saved : x) }))
-          setCmts(cs => cs ? cs.map(x => x.id === target.commentId ? { ...x, replyCount: (x.replyCount || 0) + 1 } : x) : cs)
+          /* A HELD reply (`held: true`) stays on screen for its author as "Under review" and is not counted. */
+          if (!isHeldResult(saved)) setCmts(cs => cs ? cs.map(x => x.id === target.commentId ? { ...x, replyCount: (x.replyCount || 0) + 1 } : x) : cs)
         })
         .catch(e => {
           setRepliesMap(m => ({ ...m, [target.commentId]: (m[target.commentId] || []).filter(x => x.id !== tmp.id) }))
@@ -1535,6 +1543,8 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
       .then(saved => {
         reelTelemetry.interaction(rid, 'comment')            // the engine's comment signal (= comment_post, §3)
         if (saved?.id) { ownCR.current.add(saved.id); setCmts(cs => (cs || []).map(c => c.id === tmp.id ? saved : c)) }
+        /* Text moderation v2: a HELD comment is visible to its author alone ("Under review") and must not be counted — undo the optimistic +1. */
+        if (isHeldResult(saved)) patchById(rid, r => ({ ...r, comments: Math.max(0, (r.comments || 0) - 1) }))
       })
       .catch(e => {
         if (isModerationError(e) || ['COMMENTS_OFF', 'COMMENT_RESTRICTED', 'COMMENT_TOO_LONG', 'COMMENT_EMPTY'].includes(e?.code)) {
@@ -1592,8 +1602,10 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
   const saveEdit = (cid, parentId = null) => {
     const v = editValue.trim(); if (!v || editBusy) return
     setEditBusy(true); setEditErr(null)
-    api.reelsViewer.editComment(reel.id, cid, v)
-      .then(() => {
+    preflight({ surface: parentId ? 'reply' : 'comment', text: v, parentId: parentId ? String(parentId) : undefined })
+      .then(pf => (pf.status === 'edit' ? { __edit: true } : api.reelsViewer.editComment(reel.id, cid, v)))
+      .then((res) => {
+        if (res && res.__edit) return                         // "Edit": the box stays open with the draft
         const put = (rows) => rows.map(x => (x.id === cid ? { ...x, body: v } : x))
         if (parentId) setRepliesMap(m => ({ ...m, [parentId]: put(m[parentId] || []) }))
         else setCmts(cs => (cs ? put(cs) : cs))
@@ -1869,8 +1881,16 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
     insights: openInsights,
     editCaption: async () => {
       setSheet(null)
-      const next = await uiPrompt({ title: reelText('editCaption', lang), label: reelText('editCaption', lang), initial: reel?.body || '', multiline: true, icon: 'edit', confirmLabel: 'Save' })
-      if (next == null) return
+      let next = null
+      let draft = reel?.body || ''
+      for (;;) {
+        next = await uiPrompt({ title: reelText('editCaption', lang), label: reelText('editCaption', lang), initial: draft, multiline: true, icon: 'edit', confirmLabel: 'Save' })
+        if (next == null) return
+        /* Text moderation v2: the advisory nudge. "Edit" opens the prompt again with what was typed. */
+        const pf = await preflight({ surface: 'caption', text: next })
+        if (pf.status === 'edit') { draft = next; continue }
+        break
+      }
       const res = await creatorPatch({ caption: next }, 'Caption updated')
       if (res && reel) patchById(reel.id, r => ({ ...r, body: next }))
     },

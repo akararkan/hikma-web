@@ -14,6 +14,7 @@ import { usePublicList } from '../../lib/guest/usePublicList.js'
 import { requireAccount } from '../../lib/guest/requireAccount.js'
 import { useGuestText } from '../../lib/guestStrings.js'
 import { UUID_RE } from '../../lib/guest/paths.js'
+import { LimitedText } from '../../components/textmod/LimitedText.jsx'
 
 export function GuestProfilePage() {
   const { t } = useGuestText()
@@ -53,7 +54,7 @@ export function GuestProfilePage() {
           </div>
           <h1 className="mt-3 flex flex-wrap items-center gap-x-2 text-2xl font-bold leading-tight text-foreground"><span dir="auto">{u.full}</span>{u.verified && <Verify/>}</h1>
           <p className="mt-0.5 text-callout text-muted-foreground"><bdi dir="ltr">@{u.handle}</bdi></p>
-          {u.bio && <p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(u.bio)}</p>}
+          {u.bio && <LimitedText limited={!!u.bioLimited} own={false} className="mt-3"><p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(u.bio)}</p></LimitedText>}
           {/* numbers only: the lists are for members */}
           <ProfileStats className="mt-4" items={[
             { key: 'posts', label: t('profile.posts'), value: u.postsCount, disabled: true },

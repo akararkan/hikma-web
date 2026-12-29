@@ -21,7 +21,7 @@
    reload puts it back. Anything else makes the demo lie.
    ========================================================= */
 import { page, paging, NO_CONTENT, mockError, agoIso } from '../util.js'
-import { screenMockUpload } from './moderation.js'
+import { screenMockUpload, fakeVerdict, blockedNameError, blockedError } from './moderation.js'
 
 /* ---------- fixture access ---------- */
 
@@ -405,13 +405,16 @@ export const routes = [
       const me = meUser(db)
       const p = me.profile
       const b = body || {}
+      if (b.displayName && fakeVerdict(b.displayName) === 'BLOCK') throw blockedNameError('displayName')
+      if (b.profileBio && fakeVerdict(b.profileBio) === 'BLOCK') throw Object.assign(blockedError(), { __mockBody: { ...blockedError().__mockBody, details: { field: 'bio' } } })
       for (const k of ['displayName', 'profileBio', 'selfDescriber', 'location', 'academicTitle', 'institutionName', 'websiteUrl', 'contentLanguage']) {
         if (b[k] !== undefined && b[k] !== null) p[k] = b[k]
       }
       for (const k of ['isForHire', 'isProfileLocked']) {
         if (b[k] !== undefined && b[k] !== null) p[k] = !!b[k]
       }
-      return userResponse(db, me, me.id)
+      /* Text moderation v2: a bio with `holdme` is saved but HELD: 2xx with `held: true`, visible to its author alone. */
+      return { ...userResponse(db, me, me.id), ...(fakeVerdict(b.profileBio) === 'HOLD' ? { held: true, decisionId: 'dec-mock-hold', messageKey: 'mod.hold' } : null) }
     },
   },
 
@@ -539,6 +542,10 @@ export const routes = [
       }
       if (body?.username && list(db, 'users').some(u => u.id !== me.id && norm(u.username) === norm(body.username))) {
         throw mockError(409, 'USERNAME_TAKEN', 'That username is already in use')
+      }
+      /* Text moderation v2: the strict identity profile. `blockme` in a name or a handle refuses it, nothing saved ("This name can't be used"). */
+      for (const k of ['fname', 'lname', 'username']) {
+        if (body?.[k] && fakeVerdict(body[k]) === 'BLOCK') throw blockedNameError(k === 'username' ? 'username' : 'displayName')
       }
       for (const k of ['fname', 'lname', 'username']) {
         if (body?.[k] !== undefined && body[k] !== null) me[k] = body[k]

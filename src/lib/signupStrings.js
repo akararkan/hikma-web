@@ -208,6 +208,7 @@ export function clockText(ms) {
 /** The sentence for an error described by errorInfo() (src/lib/signupFlow.js). Always a friendly sentence, never a code. */
 export function signupErrorText(info, t = signupText) {
   if (!info) return t('api.UNKNOWN')
+  if (info.text) return info.text                       // a sentence that is already final (text moderation v2: the name refusal)
   let s = t(info.key) || t('api.UNKNOWN')
   if (info.key === 'api.SIGNUP_CODE_INVALID' && Number.isFinite(info.attemptsLeft)) {
     s = info.attemptsLeft <= 0 ? t('codeAttemptsNone') : info.attemptsLeft === 1 ? t('codeAttemptsOne') : t('codeAttempts', { n: info.attemptsLeft })

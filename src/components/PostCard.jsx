@@ -42,6 +42,9 @@ import { CLAMP_LINES } from '../lib/postText.js'
 import { CommentSort } from './nibras/CommentSort.jsx'
 import { readCommentOrder, rememberCommentOrder, sortRequest, keepOwnComments } from '../lib/commentSort.js'
 import { usePostText } from '../lib/postStrings.js'
+import { LimitedText } from './textmod/LimitedText.jsx'
+import { ModeratedText } from './textmod/ModeratedText.jsx'
+import { moderatedSubmit } from '../lib/textmod/check.js'
 
 /* REPOST = a new post referencing the original (POST_API §6.1); self-repost
    allowed (§28). Optional caption. Shared by the card button + ⋯ menu. */
@@ -593,8 +596,15 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
   const postComment = () => {
     const v = cText.trim(); if (!v || cBusy) return
     setCBusy(true); setCErr(null)
-    api.posts.addComment(post.id, { text: v })
-      .then(saved => { ownC.current.add(saved.id); setComments(cs => [saved, ...(cs || [])]); setCText(''); setCCount(n => n + 1) })
+    /* moderatedSubmit: the advisory nudge first (only when the server says so, never slower than 700 ms), then the write. A HELD comment is a
+       2xx too: it is shown to its author as "Under review" and is neither counted nor announced. */
+    moderatedSubmit({ surface: 'comment', text: v, write: () => api.posts.addComment(post.id, { text: v }) })
+      .then(out => {
+        if (out.status === 'edit') return                            // "Edit": the draft stays in the box
+        const saved = out.value
+        ownC.current.add(saved.id); setComments(cs => [saved, ...(cs || [])]); setCText('')
+        if (!out.held) setCCount(n => n + 1)
+      })
       .catch(e => { if (isModerationError(e)) setCErr(e); else showToast('Could not post comment', 'err') })
       .finally(() => setCBusy(false))
   }
@@ -648,7 +658,10 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
       {/* .pc-body is the padded wrapper (dir="auto" lets the older :dir(rtl) font rule follow the text); the text
           box and its "See more" are PostText's. */}
       {post.body && (
-        <div className="pc-body" dir="auto"><PostText text={post.body} lines={clampLines}/></div>
+        <div className="pc-body" dir="auto">
+          {/* A caption behind a warning collapses to one line with Show; the post and its media stay (text moderation v2). */}
+          <LimitedText limited={!!post.limited} own={mine || post.limitedNote === true} decisionId={post.decisionId || null}><PostText text={post.body} lines={clampLines}/></LimitedText>
+        </div>
       )}
       {post.location && (
         <div className="pc-loc" title={post.location}><Icon name="pin" className="xs"/><span className="pc-loc-text" dir="auto">{post.location}</span></div>
@@ -723,7 +736,7 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
                   <div className="cmt-col">
                     <div className="cmt-bubble">
                       <div className="cmt-name"><b dir="auto" title={cu.full}>{cu.full}</b>{cu.verified && <Verify/>}</div>
-                      <p dir="auto">{linkify(c.body)}</p>
+                      <ModeratedText item={c}><p dir="auto">{linkify(c.body)}</p></ModeratedText>
                     </div>
                     <div className="cmt-meta">
                       <button className={c.liked ? 'is-liked' : undefined} aria-pressed={!!c.liked} onClick={() => reactComment(c.id)}>

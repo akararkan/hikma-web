@@ -22,6 +22,7 @@ import { api } from '../api/index.js'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { stateFromStatus, stateAfterAction, followButton, profileLocked } from '../lib/followState.js'
 import { usePrivacyText } from '../lib/privacyStrings.js'
+import { LimitedText } from '../components/textmod/LimitedText.jsx'
 
 const TABS = [
   { key:'POSTS',    label:'Posts',    icon:'feed' },
@@ -213,7 +214,7 @@ export function UserProfilePage() {
             {restricting && <span className="inline-flex items-center rounded-pill bg-muted px-2.5 py-0.5 text-footnote font-medium text-foreground">Restricted</span>}
             {muted && <span className="inline-flex items-center rounded-pill bg-muted px-2.5 py-0.5 text-footnote font-medium text-foreground">Muted</span>}
           </p>
-          {u.bio && <p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(u.bio)}</p>}
+          {u.bio && <LimitedText limited={!!u.bioLimited} own={false} className="mt-3"><p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(u.bio)}</p></LimitedText>}
 
           <ProfileStats className="mt-4" items={[
             tabStat('POSTS', 'Posts', stats?.posts ?? onlyPosts.length),

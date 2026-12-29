@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils'
 import { isNotFound, errorText, traceRef } from '../api/errors.js'
 import { authorOf } from '../lib/userView.js'
 import { isModerationError, moderationState } from '../lib/moderation.js'
+import { moderatedSubmit } from '../lib/textmod/check.js'
+import { ModeratedText } from '../components/textmod/ModeratedText.jsx'
 import { openComposeEdit } from '../lib/openCompose.js'
 import { useRealtime } from '../hooks/useRealtime.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -222,7 +224,8 @@ export function PostPage() {
       if (t === 'COMMENT_CREATED' && evt.commentId && !seenC.current.has(evt.commentId)) {
         seenC.current.add(evt.commentId)
         setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
-        setComments(cs => cs.some(c => c.id === evt.commentId) ? cs : [...cs, synthRow()])
+        /* A row already on screen that was HELD (text moderation v2) is the author's own comment clearing: drop its "Under review" mark. */
+        setComments(cs => cs.some(c => c.id === evt.commentId) ? cs.map(c => (c.id === evt.commentId && c.held ? { ...c, held: false } : c)) : [...cs, synthRow()])
       }
       if (t === 'REPLY_CREATED' && evt.commentId && !seenC.current.has(evt.commentId)) {
         seenC.current.add(evt.commentId)
@@ -230,7 +233,7 @@ export function PostPage() {
         setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
         setComments(cs => cs.map(c => c.id === pid ? { ...c, replyCount: (c.replyCount || 0) + 1 } : c))
         setRepliesMap(m => m[pid]
-          ? { ...m, [pid]: m[pid].some(r => r.id === evt.commentId) ? m[pid] : [...m[pid], synthRow()] }
+          ? { ...m, [pid]: m[pid].some(r => r.id === evt.commentId) ? m[pid].map(r => (r.id === evt.commentId && r.held ? { ...r, held: false } : r)) : [...m[pid], synthRow()] }
           : m)
       }
       if (t === 'COMMENT_DELETED' && evt.commentId && !delC.current.has(evt.commentId)) {
@@ -397,7 +400,9 @@ export function PostPage() {
     const v = editValue.trim(); if (!v || editBusy) return
     setEditBusy(true); setEditErr(null)
     try {
-      await api.posts.editComment(cid, v)
+      /* Text moderation v2: the advisory nudge first (surface follows what is edited), then the write. A HELD edit answers 2xx like a clean one. */
+      const out = await moderatedSubmit({ surface: parentId ? 'reply' : 'comment', text: v, parentId: parentId || undefined, write: () => api.posts.editComment(cid, v) })
+      if (out.status === 'edit') { setEditBusy(false); return }          // "Edit": the box stays open with the text
       /* Patch the row only now that the server has taken it. A REJECTED edit is
          thrown before the write, so the stored comment still holds the OLD text
          — and this used to patch first and never revert, leaving the refused
@@ -406,8 +411,9 @@ export function PostPage() {
          right in both accepted cases. The endpoint answers 204 with an empty
          body either way, so the wire cannot tell those two apart — no badge is
          possible on a comment, see PostCard.) */
-      if (parentId) setRepliesMap(m => ({ ...m, [parentId]: (m[parentId] || []).map(r => r.id === cid ? { ...r, body: v } : r) }))
-      else setComments(cs => cs.map(c => c.id === cid ? { ...c, body: v } : c))
+      const edited = { body: v, ...(out.held ? { held: true } : null) }
+      if (parentId) setRepliesMap(m => ({ ...m, [parentId]: (m[parentId] || []).map(r => r.id === cid ? { ...r, ...edited } : r) }))
+      else setComments(cs => cs.map(c => c.id === cid ? { ...c, ...edited } : c))
       setEditingId(null)
     } catch (e) {
       // The box stays open with the typed text in it — the only way past a
@@ -453,7 +459,9 @@ export function PostPage() {
     const body = handle && !new RegExp(`^@${handle}(\\s|$)`, 'i').test(v) ? `@${handle} ${v}` : v
     setReplyBusy(true); setReplyErr(null)
     try {
-      const saved = await api.posts.addReply(cid, { text: body })
+      const out = await moderatedSubmit({ surface: 'reply', text: body, parentId: cid, write: () => api.posts.addReply(cid, { text: body }) })
+      if (out.status === 'edit') { setReplyBusy(false); return }         // "Edit": the reply box stays open with the text
+      const saved = out.value
       /* Everything below used to run BEFORE this await: the box emptied and
          closed, a tmp- row went into the thread and two counters went up — none
          of it rolled back on failure. A refusal therefore left a phantom reply
@@ -461,11 +469,15 @@ export function PostPage() {
          made of with it. Insert once, after the server has agreed.
          `_replyToHandle` is kept from the local target because ReplyResponse
          only carries it when the backend resolved the username itself. */
-      seenC.current.add(saved.id)
+      /* A HELD reply (text moderation v2) is shown to its author as "Under review" and is NOT counted or ledgered: when a person approves it the
+         live COMMENT/REPLY event arrives, counts it once and clears the mark. */
+      if (!out.held) seenC.current.add(saved.id)
       setRepliesMap(m => ({ ...m, [cid]: [...(m[cid] || []), { ...saved, _replyToHandle: saved._replyToHandle || handle }] }))
       setOpenReplies(o => ({ ...o, [cid]: true }))
-      setComments(cs => cs.map(c => c.id === cid ? { ...c, replyCount: (c.replyCount || 0) + 1 } : c))
-      setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
+      if (!out.held) {
+        setComments(cs => cs.map(c => c.id === cid ? { ...c, replyCount: (c.replyCount || 0) + 1 } : c))
+        setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
+      }
       setReplyText(''); setReplyTo(null); setReplyTarget(null)
     } catch (e) {
       if (isModerationError(e)) setReplyErr(e)     // box stays open, text intact
@@ -492,7 +504,9 @@ export function PostPage() {
     const value = text.trim(); if (!value || busy) return
     setBusy(true); setCErr(null)
     try {
-      const saved = await api.posts.addComment(id, { text: value })
+      const out = await moderatedSubmit({ surface: 'comment', text: value, write: () => api.posts.addComment(id, { text: value }) })
+      if (out.status === 'edit') { setBusy(false); return }              // "Edit": the draft stays in the box
+      const saved = out.value
       /* Row, counter and the emptying of the box all happen HERE, after the
          server has accepted it. They used to happen first and never roll back,
          so a refusal left a phantom comment in the thread, a comment count that
@@ -505,10 +519,12 @@ export function PostPage() {
          clears: the applier re-publishes the comment, and the author's own SSE
          stream then delivers a COMMENT_CREATED for a row already on screen. The
          row dedupes by id; the +1 next to it does not. */
-      seenC.current.add(saved.id)
+      /* Text moderation v2: a HELD comment (`held: true`) is its author's alone, marked "Under review", and neither counted nor ledgered —
+         the approval arrives as a live COMMENT_CREATED, which counts it once and clears the mark. */
+      if (!out.held) seenC.current.add(saved.id)
       ownC.current.add(saved.id)                    // stays on screen whatever order is picked next
       setComments(cs => [...cs, saved])
-      setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
+      if (!out.held) setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
       setText('')
     } catch (e) {
       if (isModerationError(e)) setCErr(e)         // draft stays in the box
@@ -626,7 +642,7 @@ export function PostPage() {
                         ) : (
                           <div className="cmt-bubble">
                             <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => goUser(c.author)}><b>{cu.full}</b>{cu.verified && <Verify/>}</div>
-                            <p dir="auto">{linkify(c.body)}</p>
+                            <ModeratedText item={c}><p dir="auto">{linkify(c.body)}</p></ModeratedText>
                           </div>
                         )}
                         <div className="cmt-meta">
@@ -693,7 +709,7 @@ export function PostPage() {
                                 ) : (
                                   <div className="cmt-bubble">
                                     <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => goUser(r.author)}><b>{ru.full}</b>{ru.verified && <Verify/>}{replyHandle && <span className="nb-thread-to"> · <Icon name="reply" className="xs"/><bdi dir="ltr">@{replyHandle}</bdi></span>}</div>
-                                    <p dir="auto">{linkify(r.body)}</p>
+                                    <ModeratedText item={r}><p dir="auto">{linkify(r.body)}</p></ModeratedText>
                                   </div>
                                 )}
                                 <div className="cmt-meta">

@@ -8,6 +8,7 @@
 import { routes as users } from './users.js'
 import { routes as posts } from './posts.js'
 import { routes as moderation } from './moderation.js'
+import { routes as textmod } from './textmod.js'
 import { routes as reels } from './reels.js'
 import { routes as stories } from './stories.js'
 import { routes as qna } from './qna.js'
@@ -28,6 +29,7 @@ export const routes = [
      screening route must be reached first. It hands every clean story straight
      back to reels' handler; see the comment on storyCreateHandler(). */
   ...moderation,
+  ...textmod,         // text moderation v2: the author's check, my decisions, appeals (distinct paths under /api/v1/moderation)
   ...stories,       // the playback contract, layered over reels' by-author handler (must not shadow it: distinct paths)
   ...reels,
   ...qna,

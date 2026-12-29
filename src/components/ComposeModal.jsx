@@ -30,6 +30,8 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
 import { normalizeTags } from '../api/tags.js'
 import { isHeld, isModerationError, moderationText } from '../lib/moderation.js'
+import { writeToast } from '../lib/textmod/outcome.js'
+import { preflight, afterWrite } from '../lib/textmod/check.js'
 import { MEDIA_MODERATION_UNAVAILABLE } from '../api/uploadErrors.js'
 import { useCooldown } from '../hooks/useCooldown.js'
 import { validateFiles } from '../lib/fileMeta.js'
@@ -383,6 +385,16 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
     setBusy(true)
     setModErr(null)
     try {
+      /* Text moderation v2: when the person taps Publish (never while typing), ask the server whether this text would hurt someone. Only a
+         `nudge` shows anything: "Edit" returns to the composer with the draft untouched; "Post anyway" carries on. Any trouble = carry on,
+         and the write endpoint decides again. Not for stories' drawn text (it is baked into a picture) and not for media with no words. */
+      const wording = tab === 'QUESTION' ? [title, text].filter(Boolean).join('\n') : (tab === 'STORY' ? (storyDraft?.textContent || text || '') : text)
+      let pfDecision = null
+      if ((wording || '').trim() && !(tab === 'STORY' && pollTarget.current)) {
+        const pf = await preflight({ surface: isEdit || tab !== 'QUESTION' ? 'caption' : 'comment', text: wording })
+        if (pf.status === 'edit') return
+        pfDecision = pf.decision
+      }
       if (isEdit) {
         // PATCH /api/v1/posts/{id} — EditPostCommand (§6.4). Every field is
         // nullable ("leave untouched"); the composer edits body + visibility.
@@ -409,6 +421,7 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
         onEdited?.(saved)
         showToast(heldEdit ? 'Saved — being checked. Only you can see the change until it clears.' : 'Post updated',
           heldEdit ? 'warn' : 'ok')
+        afterWrite(pfDecision)       // the care card (off unless the server flag is on), after a successful write only
         onClose(); return
 
       } else if (tab === 'QUESTION') {
@@ -419,12 +432,11 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
         // The cover goes up first: a refused image lands in the catch below with the question still unposted.
         const coverReq = qCover.file ? await uploadCoverPayload(qCover.file) : {}
         const created = await api.qna.create({ title, body: text, tags, keywords: qKeywords.trim() || undefined, answersLocked: qLocked, maxAnswers, ...coverReq })
-        /* No held branch here on purpose: QuestionResponse carries no
-           moderation field of any kind, so a question waiting on a verdict is
-           byte-identical to one that cleared. The wire cannot tell us, and
-           guessing would badge clean questions as "Checking…". A refusal still
-           lands in the catch below, which is the half we CAN see. */
-        showToast('Question posted')
+        /* Text moderation v2: a held question answers 2xx with `held: true`. It is the author's alone for now, so the toast says it is
+           being checked (never "posted"). The event still reaches the author's own list (the server shows an author their own held
+           question); other pages never hear it as "new for everyone" because `held` rides in the detail. */
+        const qt = writeToast(created, 'Question posted')
+        showToast(qt.text, qt.kind)
         window.dispatchEvent(new CustomEvent('ika:question-created', { detail: created }))
 
       } else if (tab === 'STORY') {
@@ -600,6 +612,7 @@ export function ComposeModal({ type = 'TEXT', editPost = null, onClose, onPublis
         onPublished?.(created); announce(created)
       }
       try { localStorage.removeItem(DRAFT_KEY) } catch { /* best-effort */ }
+      afterWrite(pfDecision)
       onClose()
     } catch (e) {
       /* Moderation is not a failed request: nothing here is retriable by

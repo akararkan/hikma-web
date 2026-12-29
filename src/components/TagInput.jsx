@@ -16,6 +16,9 @@ import React from 'react'
 import { Icon } from './ui.jsx'
 import { api } from '../api/index.js'
 import { normalizeTag, normalizeTags } from '../api/tags.js'
+import { ModerationAlert } from './Moderation.jsx'
+import { checkText } from '../lib/textmod/check.js'
+import { blockError } from '../lib/textmod/identity.js'
 
 const MAX_TAGS = 30
 // ASCII "," + Arabic comma «،» (U+060C) + Arabic semicolon «؛» (U+061B) + newline all
@@ -26,6 +29,7 @@ export function TagInput({ value = [], onChange, scope = 'ALL', placeholder = 'A
   const [draft, setDraft] = React.useState('')
   const [suggestions, setSuggestions] = React.useState([])
   const [focused, setFocused] = React.useState(false)
+  const [blocked, setBlocked] = React.useState(null)       // text moderation v2: a tag the server refused ("This name can't be used")
 
   /* `value` defaults to a fresh `[]` on every render when the caller omits it,
      so the guard has to be memoised on `value` itself — otherwise `tags` is a
@@ -36,6 +40,8 @@ export function TagInput({ value = [], onChange, scope = 'ALL', placeholder = 'A
 
   const tagsSet = React.useMemo(() => new Set(tags.map(t => t.toLowerCase())), [tags])
   const draftN = normalizeTag(draft)
+  const tagsRef = React.useRef(tags)
+  React.useEffect(() => { tagsRef.current = tags })
 
   // Debounced prefix autocomplete against /tags/search (§7.6). Bails on empty
   // prefix; cancels in-flight requests when the user keeps typing.
@@ -61,10 +67,26 @@ export function TagInput({ value = [], onChange, scope = 'ALL', placeholder = 'A
   const commit = (raw) => {
     const incoming = String(raw || '').split(TAG_SEP).map(normalizeTag).filter(Boolean)
     if (!incoming.length) { setDraft(''); return }
-    onChange?.(normalizeTags([...tags, ...incoming]).slice(0, MAX_TAGS))
-    setDraft('')
+    setDraft(''); setBlocked(null)
+    /* The chip goes in AT ONCE, synchronously (an Enter then Publish can no longer lose it, and two commits in the same tick build on each
+       other through tagsRef). Text moderation v2 then asks about each NEW tag in the background: a tag is a strict (identity) surface, so
+       a word-list hit means it cannot be created: no nudge, no strike. The chip is taken back out and the calm sentence shown. The check
+       is advisory and fails open (700 ms, any error = allow); the write that saves the tags decides again. */
+    const fresh = incoming.filter(t => !tagsRef.current.includes(t))
+    const next = normalizeTags([...tagsRef.current, ...incoming]).slice(0, MAX_TAGS)
+    tagsRef.current = next
+    onChange?.(next)
+    fresh.forEach((t) => {
+      checkText({ surface: 'tag', text: t }).then((d) => {
+        if (d.action !== 'block') return
+        const rest = tagsRef.current.filter(x => x !== t)
+        tagsRef.current = rest
+        onChange?.(rest)
+        setBlocked(blockError(d, 'tag'))
+      })
+    })
   }
-  const remove = (t) => onChange?.(tags.filter(x => x !== t))
+  const remove = (t) => { const rest = tagsRef.current.filter(x => x !== t); tagsRef.current = rest; onChange?.(rest) }
 
   const onKey = (e) => {
     if (e.key === 'Enter' || e.key === ',' || e.key === 'Tab' || e.key === '،' || e.key === '؛') {
@@ -124,6 +146,7 @@ export function TagInput({ value = [], onChange, scope = 'ALL', placeholder = 'A
           ))}
         </div>
       )}
+      {blocked && <ModerationAlert error={blocked} onDismiss={() => setBlocked(null)}/>}
       <div className="text-xs muted" style={{ marginTop:6 }}>
         {tags.length}/{MAX_TAGS} tags · press Enter to add
       </div>

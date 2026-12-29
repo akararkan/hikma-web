@@ -39,6 +39,8 @@ import { AttachMenu } from './AttachMenu.jsx'
 import { mentionsEveryone, activeMentionQuery } from '../../lib/chatGroups.js'
 import { VIEW_ONCE_LABEL } from '../../lib/chatExtras.js'
 import { useBusy } from '../../lib/update/useBusy.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { textmodText } from '../../lib/textmodStrings.js'
 
 const EMOJI = [
   '😀', '😁', '😂', '🤣', '😊', '😇', '🙂', '😉',
@@ -158,6 +160,7 @@ export function Composer({
   /* Send-later horizon (server default 365 days; SCHEDULED_TOO_FAR beyond it). */
   scheduleMaxDays = 365,
 }) {
+  const { user } = useAuth()
   const [files, setFiles] = React.useState([])
   const [viewOnce, setViewOnce] = React.useState(false)
   const voiceOnceRef = React.useRef(false)
@@ -595,7 +598,9 @@ export function Composer({
               {editing ? 'Editing message' : `Replying to ${replyTo.sender?.full || replyTo.sender?.handle || 'message'}`}
             </div>
             <div className="ch-ctx-text" dir="auto">
-              {contextMsg.body
+              {!editing && replyTo.limited === true && String(replyTo.senderId) !== String(user?.id)
+                ? textmodText('ui.limitedMessage')                                 // replying to a limited message must not print its words
+                : contextMsg.body
                 || (contextMsg.media?.[0]
                   ? { IMAGE: 'Photo', VIDEO: 'Video', VOICE: 'Voice message', FILE: 'File' }[contextMsg.media[0].kind] || 'Attachment'
                   : 'Message')}

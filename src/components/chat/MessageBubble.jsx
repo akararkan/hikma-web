@@ -56,6 +56,8 @@ import { SharedCard } from './SharedCard.jsx'
 import { useNscText } from '../../lib/nscStrings.js'
 import { emojiOnlyCount } from '../../lib/chat/status.js'
 import { exactTime } from '../../lib/chat/dates.js'
+import { ChatLimited, ChatSenderNote } from '../textmod/ChatLimited.jsx'
+import { textmodText } from '../../lib/textmodStrings.js'
 
 /* A member's name colour in a group: one of 8 accessible tokens (no yellow), chosen by id so it is stable everywhere (spec §15.3). */
 function memberSlot(id) {
@@ -339,6 +341,7 @@ export function MessageBubble({
   const [reactOpen, setReactOpen] = React.useState(false)
   const [sheetOpen, setSheetOpen] = React.useState(false)   // touch: long-press action sheet
   const { t: nt, lang: nlang, digits } = useNscText()
+  const [limitShown, setLimitShown] = React.useState(false)   // text moderation v2: Show on a limited message (local: leaving the chat forgets it)
   const [reveal, setReveal] = React.useState(false)        // tap reveals the exact time + status of a message inside a stack
   const wrapRef = React.useRef(null)
   const pressRef = React.useRef(null)
@@ -482,10 +485,14 @@ export function MessageBubble({
   const onlyMedia = !hasText && media.length > 0 && !msg.deleted
   const isVisualOnly = onlyMedia && media.every(m => m.kind === 'IMAGE' || m.kind === 'VIDEO')
   /* 1–3 emoji and nothing else: no bubble, shown large (spec §15.2 / §17). */
-  const emojiOnly = !msg.deleted && !msg.replyTo && !msg.forwardedFrom && !media.length && !msg.poll && !msg.location && !msg.contact && !msg.share
+  /* Text moderation v2: a LIMITED message is a placeholder with Show for its recipient (never for its sender), and its words reach
+     neither the accessible name nor the link preview while it is hidden. */
+  const limitedHide = !!msg.limited && !mine && !msg.deleted && !limitShown && hasText
+  const emojiOnly = !msg.deleted && !msg.replyTo && !limitedHide && !msg.forwardedFrom && !media.length && !msg.poll && !msg.location && !msg.contact && !msg.share
     ? emojiOnlyCount(msg.body) : 0
   /* ONE accessible name per message (spec §24.1): who, when, what, reactions, status. */
   const what = msg.deleted ? nt('ch.deleted')
+    : limitedHide ? textmodText('ui.limitedMessage')
     : (msg.body || '').trim() ? (msg.body.length > 160 ? `${msg.body.slice(0, 160)}…` : msg.body)
     : msg.share ? nt('ch.a11y.shared')
     : msg.location ? nt('ch.a11y.location')
@@ -555,7 +562,7 @@ export function MessageBubble({
   const menuItems = []
   if (!msg.deleted && !msg.pending) {
     menuItems.push({ key: 'reply', label: nt('ch.menu.reply'), icon: 'reply', run: () => onReply?.(msg) })
-    if (hasText) {
+    if (hasText && !limitedHide) {
       menuItems.push({
         key: 'copy',
         label: nt('ch.menu.copy'),
@@ -764,7 +771,9 @@ export function MessageBubble({
                   <span className={'ch-quote-txt' + (msg.replyTo.deleted ? ' gone' : '')} dir="auto">
                     {msg.replyTo.deleted
                       ? 'Original message deleted'
-                      : (msg.replyTo.snippet || {
+                      : (msg.replyTo.limited === true && String(msg.replyTo.senderId) !== String(myId)
+                        ? textmodText('ui.limitedMessage')                        // a limited message's words never leak through a quote
+                        : msg.replyTo.snippet || {
                           IMAGE: 'Photo', VIDEO: 'Video', VOICE: 'Voice message', FILE: 'File',
                         }[msg.replyTo.type] || 'Message')}
                   </span>
@@ -787,10 +796,11 @@ export function MessageBubble({
               {msg.contact && <ContactCard contact={msg.contact} onOpenProfile={onOpenProfile}/>}
               {msg.share && <SharedCard share={msg.share}/>}
 
-              {hasText && (
+              {hasText && limitedHide && <ChatLimited onShow={() => setLimitShown(true)}/>}
+              {hasText && !limitedHide && (
                 <span className="ch-text" dir="auto">{renderText(storyMarkerFromText(msg.body) ? stripStoryMarker(msg.body) : msg.body)}</span>
               )}
-              {hasText && !msg.pending && !msg.failed && (storyMarkerFromText(msg.body)
+              {hasText && !limitedHide && !msg.pending && !msg.failed && (storyMarkerFromText(msg.body)
                 ? <StoryLinkCard {...storyMarkerFromText(msg.body)}/>      // a story reply / reaction renders as a story card (STORY_PLAYBACK §6)
                 : reelIdFromText(msg.body)
                   ? <ReelLinkCard reelId={reelIdFromText(msg.body)}/>      // a shared reel renders as a reel card (REELS_VIEWER §2)
@@ -817,6 +827,9 @@ export function MessageBubble({
             {receipt}
           </span>
         </div>
+
+        {mine && msg.limited && !msg.deleted && <ChatSenderNote kind="limited"/>}
+        {mine && !msg.limited && msg.hint === 'mod.nudgeSent' && !msg.deleted && <ChatSenderNote kind="nudge"/>}
 
         {msg.failed && (
           <button type="button" className="ch-retry" onClick={() => onRetry?.(msg)}>

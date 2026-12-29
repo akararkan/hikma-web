@@ -55,7 +55,10 @@ import { VoicePlayer } from '../components/VoicePlayer.jsx'
 import { ErrorState } from '../components/states.jsx'
 import { isNotFound, errorText, traceRef } from '../api/errors.js'
 import { ModerationAlert } from '../components/Moderation.jsx'
-import { isModerationError } from '../lib/moderation.js'
+import { isModerationError, isHeldResult } from '../lib/moderation.js'
+import { textmodText } from '../lib/textmodStrings.js'
+import { moderatedSubmit, preflight } from '../lib/textmod/check.js'
+import { ModeratedText } from '../components/textmod/ModeratedText.jsx'
 import { authorOf } from '../lib/userView.js'
 import { answerFrom } from '../api/adapters.js'   // patch SSE-embedded answer DTOs in place (§9.1)
 import { useRealtime } from '../hooks/useRealtime.js'
@@ -436,13 +439,15 @@ export function QuestionPage() {
       // hashtags in body, edited flag, updatedAt, etc.).
       /* A new cover is uploaded FIRST (so a refused or failed upload leaves the question untouched), then its media id
          rides the edit. Removing the cover writes an explicit null; leaving it alone sends nothing. */
+      if ((await preflight({ surface: 'comment', text: `${t}\n${qBody || ''}` })).status === 'edit') return   // text moderation v2: "Edit" keeps the form open
       let coverReq = {}
       if (qCover.file) {
         setSavingQ(true)
         try { coverReq = await uploadCoverPayload(qCover.file) }
         finally { setSavingQ(false) }
       } else if (qCover.removed) coverReq = coverPayload({ remove: true })
-      await api.qna.edit(id, { title: t, body: qBody, tags, ...coverReq })
+      const editRes = await api.qna.edit(id, { title: t, body: qBody, tags, ...coverReq })
+      if (isHeldResult(editRes)) showToast(textmodText('ui.heldSaved'), 'warn')       // a HELD edit is a 2xx: saved, but not live yet
       /* Applied and closed only once the server has taken it. This used to be
          optimistic — patched and closed BEFORE the await — which meant a refused
          edit left the rejected wording on screen looking saved while the server
@@ -516,14 +521,21 @@ export function QuestionPage() {
       const citations = ansSources.filter(s => !s.file).map(s => s.req)   // URL / ISBN / MANUAL go inline
       const fileSources = ansSources.filter(s => s.file)                 // MEDIA_FILE → upload after create
       const req = { body, ...(citations.length ? { sources: citations } : {}) }
-      const saved = (ansMedia || ansVoice)
-        ? await api.qna.postAnswerUpload(id, buildAnswerForm(req, ansMedia, ansVoice))   // §11.3
-        : await api.qna.postAnswer(id, req)                                              // §11.2
+      /* Text moderation v2: the advisory nudge first (only when there is text to check), then the write. A HELD answer is a 2xx and is
+         marked "Under review" for its author. */
+      const out = await moderatedSubmit({
+        surface: 'comment', text: body, nudge: !!body,
+        write: () => ((ansMedia || ansVoice)
+          ? api.qna.postAnswerUpload(id, buildAnswerForm(req, ansMedia, ansVoice))   // §11.3
+          : api.qna.postAnswer(id, req)),                                            // §11.2
+      })
+      if (out.status === 'edit') { setPosting(false); return }                        // "Edit": the draft stays in the composer
+      const saved = out.value
       let srcRefusal = null
       if (fileSources.length) { srcRefusal = await flushMediaFileSources(saved.id, fileSources); try { saved.sources = await api.qna.listSources(id, saved.id) } catch { /* keep inline */ } }
       ownAns.current.add(saved.id)
       const isNew = upsertAnswer(saved)   // dedup: the server may have already echoed this answer over SSE
-      setQ(p => { if (!p) return p; const n = (p.answers || 0) + (isNew ? 1 : 0); return { ...p, answers: n, acceptsNewAnswers: p.maxAnswers ? n < p.maxAnswers : p.acceptsNewAnswers } })
+      setQ(p => { if (!p) return p; const n = (p.answers || 0) + (isNew && !out.held ? 1 : 0); return { ...p, answers: n, acceptsNewAnswers: p.maxAnswers ? n < p.maxAnswers : p.acceptsNewAnswers } })
       resetComposer()
       // The answer posted; one of its sources did not. The alert alone would be
       // ambiguous under a now-empty composer, so the toast says which of the two
@@ -544,11 +556,12 @@ export function QuestionPage() {
     const v = editText.trim(); if (!v) return
     setEditAErr(null)
     try {
-      await api.qna.editAnswer(id, a.id, v)
+      const out = await moderatedSubmit({ surface: 'comment', text: v, write: () => api.qna.editAnswer(id, a.id, v) })
+      if (out.status === 'edit') return                                   // "Edit": the box stays open with the text
       /* Patch + close only now. The optimistic version showed the rejected
          wording as though it had saved and never reverted it, while the server
          had rolled the answer back to its previous body. */
-      patchA(a.id, x => ({ ...x, body:v, edited:true })); setEditAid(null)
+      patchA(a.id, x => ({ ...x, body:v, edited:true, ...(out.held ? { held: true } : null) })); setEditAid(null)
     } catch (e) {
       if (isModerationError(e)) { setEditAErr(e); return }   // box stays open with the text in it
       showToast(qnaError(e, tq('toast.edit_failed')))
@@ -583,7 +596,15 @@ export function QuestionPage() {
       } catch { setRepliesMap(m => ({ ...m, [a.id]: [] })) }
     }
   }
+  /* One reply at a time. submitReplyNow awaits the advisory check (up to 700 ms) BEFORE it clears the box, so a second Enter or tap inside
+     that window used to post the same reply twice (review M2). The ref (not state) closes the window in the same tick. */
+  const replyBusyRef = React.useRef(false)
   const submitReply = async (a) => {
+    if (replyBusyRef.current) return
+    replyBusyRef.current = true
+    try { await submitReplyNow(a) } finally { replyBusyRef.current = false }
+  }
+  const submitReplyNow = async (a) => {
     const v = replyText.trim(); const file = replyFile; const target = replyTarget
     if (!v && !file) return
     const targetId = target?.id || a.id                    // post to the ACTUAL answer/reply being replied to
@@ -593,6 +614,8 @@ export function QuestionPage() {
     const handle = target?.handle || null
     const body = handle && !new RegExp(`^@${handle}(\\s|$)`, 'i').test(v) ? `@${handle} ${v}` : v
     setReplyErr(null)
+    /* Text moderation v2: the advisory nudge BEFORE the optimistic row goes in. "Edit" leaves the box and its text exactly as they are. */
+    if (v && (await preflight({ surface: 'reply', text: body, parentId: String(targetId) })).status === 'edit') return
     setReplyText(''); setReplyFile(null); setReplyTo(null); setReplyTarget(null); setOpenReplies(o => ({ ...o, [a.id]: true }))
     const tmp = { id:'tmp-'+(tmpSeq.current++), _author: authorOf({ id:user?.id, fullName:user?.full, username:user?.handle }), author:user?.id, body, time:'now', likes:0,
       replyToAnswerId: target?.id || null, replyToUserId: target?.userId || null, _replyToHandle: target?.handle || null }
@@ -613,6 +636,7 @@ export function QuestionPage() {
         pendingRe.current.set(a.id, Math.max(0, (pendingRe.current.get(a.id) || 0) - 1))
         seenRe.current.add(saved.id)
       }
+      if (isHeldResult(saved)) patchA(a.id, x => ({ ...x, replyCount: Math.max(0, (x.replyCount || 0) - 1) }))   // a HELD reply is its author's alone and is not counted
       // Swap the temp for the saved reply AND drop any duplicate the server's own SSE echo may have added.
       setRepliesMap(m => { const list = (m[a.id]||[]).map(r => r.id===tmp.id ? saved : r); return { ...m, [a.id]: list.filter((r,i,arr) => arr.findIndex(x => x.id === r.id) === i) } })
     } catch (e) {
@@ -644,7 +668,8 @@ export function QuestionPage() {
     const v = editRText.trim(); if (!v) return
     setEditRErr(null)
     try {
-      await api.qna.editAnswer(id, r.id, v)
+      const out = await moderatedSubmit({ surface: 'reply', text: v, parentId: String(aid), write: () => api.qna.editAnswer(id, r.id, v) })
+      if (out.status === 'edit') return                                   // "Edit": the inline editor stays open with the text
       // Patched only after the server keeps it — the optimistic version never
       // reverted, so a refused reply edit stayed on screen looking saved.
       setRepliesMap(m => ({ ...m, [aid]: (m[aid]||[]).map(x => x.id===r.id ? { ...x, body:v, edited:true } : x) })); setEditRid(null)
@@ -889,7 +914,7 @@ export function QuestionPage() {
                 </div>
               ) : (
                 <>
-                  <ExpandableText className="mt-3 whitespace-pre-wrap break-words text-base leading-relaxed text-foreground" lines={8} dir="auto">{renderBody(a.body)}</ExpandableText>
+                  <ModeratedText item={a} own={own}><ExpandableText className="mt-3 whitespace-pre-wrap break-words text-base leading-relaxed text-foreground" lines={8} dir="auto">{renderBody(a.body)}</ExpandableText></ModeratedText>
                   {a.mediaUrl && (a.mediaType === 'VIDEO'
                     ? <video src={a.mediaUrl} poster={a.mediaThumbnailUrl || undefined} controls playsInline className={mediaClass}/>
                     : <MediaImage src={a.mediaUrl} className={mediaClass}/>)}
@@ -1043,7 +1068,7 @@ export function QuestionPage() {
                               </div>
                               {editRErr && <ModerationAlert error={editRErr} onDismiss={() => setEditRErr(null)}/>}
                             </>
-                          ) : <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-callout leading-normal text-foreground">{linkify(r.body)}</p>}
+                          ) : <ModeratedText item={r} own={!!rOwn}><p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-callout leading-normal text-foreground">{linkify(r.body)}</p></ModeratedText>}
                           {!rEditing && r.mediaUrl && (r.mediaType === 'VIDEO'
                             ? <video src={r.mediaUrl} controls playsInline className={mediaClass}/>
                             : <MediaImage src={r.mediaUrl} className={mediaClass}/>)}

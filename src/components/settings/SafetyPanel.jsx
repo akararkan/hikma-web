@@ -71,17 +71,10 @@ const CEILING_ROWS = ['POST', 'POST_COMMENT', 'STORY', 'RESEARCH', 'CHAT_MESSAGE
  * What automatic moderation does, in the four outcomes a person can actually
  * experience — plus the one thing they came here to do, answered honestly.
  *
- * THE APPEAL GAP, stated here because this is the card most likely to be
- * "fixed" by adding a button: there is NO user-facing API for appealing a
- * moderation decision. The only appeal endpoint on the whole safety surface is
- * POST /api/v1/safety/reports/{id}/appeal, and it re-opens a REPORT THE USER
- * FILED about someone else — it takes a report id, which a moderation
- * notification could never supply (those rows carry no ids at all). There is no
- * /moderation/appeals, no case number and no support address anywhere in the
- * API. So this card links to the routes that do work and says plainly that an
- * automatic decision cannot be appealed from the app yet. Do not add a button
- * for it: it would 404, and a dead appeal button is crueller than an honest
- * sentence.
+ * APPEALS (text moderation v2, docs/moderation/DESIGN.md §5): a decision about your own writing can be appealed once, with an optional
+ * note, from "My decisions" right below (components/textmod/MyDecisionsPanel.jsx), from a refusal in a composer, or from "Ask for a
+ * review" on your own text that sits behind a warning. The Appeal button in "Your reports" is a different thing: it re-opens a REPORT
+ * you filed about someone else.
  */
 function ContentModerationCard() {
   const sub = 'Everything you write — posts, comments, messages, stories, papers — is checked '
@@ -157,12 +150,11 @@ function ContentModerationCard() {
       <div className="stx-note info">
         <Icon name="info"/>
         <span>
-          <b>Followed an “Appeal” link here?</b> An automatic decision has no appeal form in the app
-          yet. What does work: read the <Link to="/settings/about#policies">Community Guidelines</Link>,
-          then write the thing again in your own words — and check{' '}
-          <Link to="/settings/safety#strikes">Account standing</Link> below, where a confirmed
-          violation would show up as a strike. The <b>Appeal</b> button in{' '}
-          <Link to="/settings/safety#reports">Your reports</Link> re-opens a report you filed about
+          <b>Think a check got it wrong?</b> Open <Link to="/settings/safety#decisions">My decisions</Link>: the last 30 days
+          are listed there, and you can ask for a review of one. A different person takes another look and you are told the
+          answer in plain words. You can also read the <Link to="/settings/about#policies">Community Guidelines</Link> and check{' '}
+          <Link to="/settings/safety#strikes">Account standing</Link> below, where a confirmed violation would show up as a strike.
+          The <b>Appeal</b> button in <Link to="/settings/safety#reports">Your reports</Link> re-opens a report you filed about
           someone else; it does not reach a check made on your own content.
         </span>
       </div>

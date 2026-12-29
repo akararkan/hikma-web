@@ -15,6 +15,7 @@ import { signup } from '@/api/signup.js'
 import { normalizeUsername, seededRandom, usernameCandidates, validateUsername } from '@/lib/signup/index.js'
 import { signupErrorText, useSignupText } from '@/lib/signupStrings'
 import { BLOCKED_ROUTE, NOTICE_KEYS, ROUTES, clearSessionId, errorInfo, nextRoute, prevRoute, randomSeed, ruleKey } from '@/lib/signupFlow'
+import { textmodText } from '../../lib/textmodStrings.js'
 
 const ID = 'signup-username'
 const DEBOUNCE_MS = 400
@@ -74,7 +75,8 @@ function UsernameForm({ sessionId, session, onBack }) {
 
   const showRule = rule && !rule.ok && (touched || rule.code !== 'too_short')
   const ruleText = showRule ? t(ruleKey('user', rule.code)) : ''
-  const unavailableText = live.state === 'unavailable' ? t('check.taken') : ''
+  /* `why: 'not_allowed'` is the moderation rule on a name (text moderation v2): "This name can't be used", not "taken". Nothing else is said. */
+  const unavailableText = live.state === 'unavailable' ? (live.why === 'not_allowed' ? textmodText('mod.blockName') : t('check.taken')) : ''
   const error = serverErr || ruleText || unavailableText
   const errors = (serverErr || (touched && (ruleText || unavailableText))) ? [{ field: ID, message: error }] : []
   const status = !error && live.state === 'checking' ? t('userChecking')

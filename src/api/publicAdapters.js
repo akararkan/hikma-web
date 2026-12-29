@@ -10,10 +10,17 @@
    ========================================================= */
 import { postFromResponse, commentFrom, userFrom, authorFrom } from './adapters.js'
 import { reelCardFrom } from './feed.js'
+import { isWithheld } from '../lib/textmod/withheld.js'
 
 const arr = (v) => (Array.isArray(v) ? v : [])
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const str = (v) => (typeof v === 'string' ? v : '')
+
+/* Text moderation v2 (docs/moderation/DESIGN.md §3, decision X6): GUESTS never see limited or held text. The public API already omits those
+   items; this is the second lock (the same rule the server renderer uses: lib/textmod/withheld.js). A post, a reel or a comment marked
+   `limited` / `held` is dropped whole, so it never reaches a screen or a seed; a bio marked `bioLimited` / `limited` / `held` is blanked
+   and the profile stays. */
+export const hiddenFromGuests = isWithheld
 
 const kindOf = (m) => {
   const k = String(m?.kind ?? m?.type ?? '').toUpperCase()
@@ -36,6 +43,7 @@ export const authorDto = (a) => ({ id: a?.id, username: a?.username, fullName: a
 /** One public post → the view post (the shape PostCard renders). Every viewer field is false. */
 export function postViewFrom(p) {
   if (!p || typeof p !== 'object' || !p.id) return null
+  if (hiddenFromGuests(p)) return null
   const media = sortedMedia(p)
   const isReel = String(p.kind || '').toLowerCase() === 'reel'
   const dto = {
@@ -58,6 +66,7 @@ export function postViewFrom(p) {
 /** One public reel → the viewer row (the shape components/Reels.jsx renders): the card adapter plus the viewer-contract fields it merges. */
 export function reelViewFrom(p) {
   if (!p || typeof p !== 'object' || !p.id) return null
+  if (hiddenFromGuests(p)) return null
   const media = sortedMedia(p)
   const video = media.find(m => kindOf(m) === 'VIDEO') || null
   const first = media[0] || null
@@ -82,12 +91,14 @@ export function reelViewFrom(p) {
 /** A public comment → the view comment (read only). */
 export function commentViewFrom(c) {
   if (!c || typeof c !== 'object' || !c.id) return null
+  if (hiddenFromGuests(c)) return null
   return { ...commentFrom({ id: c.id, author: authorDto(c.author), authorId: c.author?.id, textContent: str(c.body), createdAt: c.createdAt || null, reactionCount: 0, replyCount: 0 }), liked: false }
 }
 
 /** The public profile card (9 fields) → the view user the profile screens read. */
-export function profileViewFrom(p) {
-  if (!p || typeof p !== 'object' || !p.username) return null
+export function profileViewFrom(p0) {
+  if (!p0 || typeof p0 !== 'object' || !p0.username) return null
+  const p = hiddenFromGuests(p0) ? { ...p0, bio: '' } : p0       // the bio is withheld, the profile is not
   const u = userFrom({
     id: p.id, username: p.username, fullName: p.displayName || p.username, avatarUrl: p.avatarUrl || null, bio: str(p.bio), verified: !!p.verified,
     profile: { displayName: p.displayName || '', profileBio: str(p.bio), avatarUrl: p.avatarUrl || null, followerCount: num(p.followersCount), followingCount: num(p.followingCount), postCount: num(p.postsCount) },
@@ -96,8 +107,9 @@ export function profileViewFrom(p) {
 }
 
 /** A person in a list (popular, search) → { id, username, full, handle, … } the person rows render. */
-export function personViewFrom(p) {
-  if (!p || typeof p !== 'object' || !p.username) return null
+export function personViewFrom(p0) {
+  if (!p0 || typeof p0 !== 'object' || !p0.username) return null
+  const p = hiddenFromGuests(p0) ? { ...p0, bio: '' } : p0
   const a = authorFrom(authorDto(p), p.id)
   return { ...a, id: p.id, username: p.username, bio: str(p.bio), followers: num(p.followersCount) }
 }

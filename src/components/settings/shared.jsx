@@ -240,15 +240,18 @@ export function ControlRow({ title, desc, status, children }) {
 }
 
 /** A labelled field with a real label/control association. */
-export function Field({ label, hint, id, children, className }) {
+export function Field({ label, hint, id, children, className, error }) {
   const auto = React.useId()
   const fid = id || auto
   const kid = React.Children.only(children)
+  /* `error` (a node, e.g. <ModerationAlert/>) renders under the control and marks it invalid for assistive tech. */
+  const described = [hint ? `${fid}-h` : null, error ? `${fid}-e` : null].filter(Boolean).join(' ') || undefined
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       <Label htmlFor={fid}>{label}</Label>
-      {React.cloneElement(kid, { id: fid, 'aria-describedby': hint ? `${fid}-h` : undefined })}
+      {React.cloneElement(kid, { id: fid, 'aria-describedby': described, ...(error ? { 'aria-invalid': true } : null) })}
       {hint && <p className="text-footnote leading-snug text-muted-foreground" id={`${fid}-h`}>{hint}</p>}
+      {error && <div id={`${fid}-e`}>{error}</div>}
     </div>
   )
 }

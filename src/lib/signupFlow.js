@@ -9,6 +9,8 @@
 import { STEPS, START, canEnter, completeStep, nextStep, parseNumber, regionOf, callingCodeOf, splitCountry } from './signup/index.js'
 import { COUNTRIES } from './dialCodes.js'
 import { SIGNUP_CODES } from './signupStrings.js'
+import { isBlocked } from './moderation.js'
+import { textmodText } from './textmodStrings.js'
 
 /* ---------- where each step lives ----------
    Steps 1-6 (identity) exist before the account does; steps 7-11 (personalise) need the signed-in person and can all be skipped.
@@ -211,6 +213,13 @@ const pick = (group, code, fallback) => (KNOWN[group].has(code) ? `${group}.${co
 export function errorInfo(err) {
   const status = Number(err?.status) || 0
   const code = String(err?.code || '')
+  /* Text moderation v2: a refused first name, last name or username (400 CONTENT_REJECTED + messageKey, or text_not_allowed). A name is never a
+     strike and has nothing to appeal: "This name can't be used. Please choose another." Always a NAME sentence here, whatever the server's
+     key says: sign-up only has names. `details.field` (last / lname) picks the last-name box; the first-name box is the default. */
+  if (isBlocked(err)) {
+    const f = String(err?.details?.field ?? err?.payload?.field ?? '').toLowerCase()
+    return { key: 'mod.blockName', text: textmodText('mod.blockName'), kind: 'field', field: f === 'last' || f === 'lname' || f === 'lastname' ? 'last' : (f === 'username' ? 'username' : 'first') }
+  }
   const d = err?.details || err?.payload?.details || {}
   const retryAfterMs = Number.isFinite(d.retryAfterMs) ? d.retryAfterMs : (Number.isFinite(err?.retryAfterSeconds) ? err.retryAfterSeconds * 1000 : 0)
   switch (code) {

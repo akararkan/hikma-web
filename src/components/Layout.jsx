@@ -12,6 +12,7 @@ import { DocumentReaderHost } from './DocumentReader.jsx'
 import { StepUpHost } from './StepUpHost.jsx'
 import { ShareHost } from './ShareSheet.jsx'
 import { ReportHost } from './ReportDialog.jsx'
+import { TextmodHost } from './textmod/TextmodHost.jsx'
 import { FeedDialogHost } from './feed/FeedDialogs.jsx'
 import { VersionGate } from './VersionGate.jsx'
 import { LiveShareBanner } from './chat/LiveShareBanner.jsx'
@@ -310,6 +311,7 @@ export function Layout() {
       {/* Reporting is reachable from every content surface, so its host lives
           with the other app-wide overlays rather than on any one page. */}
       <ReportHost/>
+      <TextmodHost/>
       {/* Feed v2 dialogs (why am I seeing this / who reacted / not interested) + the Undo snackbar. */}
       <FeedDialogHost/>
       {/* The client version gate (§19) + policy re-consent prompt. Renders

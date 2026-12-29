@@ -30,7 +30,7 @@
        the question_views ledger).
    ========================================================= */
 import { page, paging, cursorPage, NO_CONTENT, mockError, agoIso } from '../util.js'
-import { fakeVerdict, blockedError, screenMockUpload } from './moderation.js'
+import { fakeVerdict, modWire, blockedError, screenMockUpload } from './moderation.js'
 
 /* ---------- identity ---------- */
 
@@ -822,7 +822,8 @@ export const routes = [
         ...(b.coverMediaId ? (c => ({ coverUrl: c.url, coverColor: c.color }))(mockCover(b.coverMediaId)) : {}),
       })
       questions(db).unshift(q)
-      return questionRes(db, q, ctx)
+      /* Text moderation v2: `holdme` answers 2xx with `held: true` (author-only). */
+      return { ...questionRes(db, q, ctx), ...modWire(fakeVerdict(title, body), null) }
     },
   },
   {
