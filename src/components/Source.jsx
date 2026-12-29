@@ -1,10 +1,11 @@
 /* Source / reference row — used by Q&A answers and Research.
    Every source is made accessible: URL/BOOK/ARTICLE rows link out,
-   MEDIA_FILE rows open/download the file (with name + size), ISBN
+   MEDIA_FILE rows and PDF links read in the page (DocumentReader), ISBN
    and MANUAL rows show their citation text in full.
    Mirrors the backend SourceType enum: URL | BOOK | ARTICLE |
    MEDIA_FILE | ISBN | MANUAL. */
 import { Icon } from './ui.jsx'
+import { readInPage } from './DocumentReader.jsx'
 
 const ICON_MAP  = { URL:'link', BOOK:'book', ARTICLE:'doc', ISBN:'book', MEDIA_FILE:'doc', MANUAL:'cite' }
 const COLOR_MAP = { URL:'#1f4e7e', BOOK:'#4e6580', ARTICLE:'#002147', ISBN:'#4e6580', MEDIA_FILE:'#6b5b8a', MANUAL:'#8a93a3' }
@@ -40,6 +41,7 @@ export function SourceRow({ s }) {
   )
 
   return s.href
-    ? <a className="src-row" href={s.href} target="_blank" rel="noreferrer">{inner}</a>
+    ? <a className="src-row" href={s.href} target="_blank" rel="noreferrer"
+        onClick={e => readInPage(e, { url: s.fileUrl || s.href, name: s.fileName || s.title, mime: s.mimeType, size: s.fileSize })}>{inner}</a>
     : <div className="src-row">{inner}</div>
 }

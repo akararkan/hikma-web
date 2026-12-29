@@ -1,0 +1,17 @@
+--- a/src/styles/styles.css
++++ b/src/styles/styles.css
+@@ -260,8 +260,14 @@
+ /* ---------- App shell ---------- */
+ .app{
+   min-height:100vh;
++  min-height:100dvh;            /* dynamic toolbar on phones; 100vh above is the fallback */
+   display:grid;
+   grid-template-columns:248px minmax(0,1fr);
++  /* UI-W-016: without explicit rows, a short page (the feed while it loads) let the implicit
++     auto rows split the min-height — the 56px top bar's row grew to ~320px and the content
++     started mid-screen, then jumped up when data arrived (CLS 0.29 on phones). Row 1 is the
++     bar's own height; all free space belongs to the content row. */
++  grid-template-rows:auto 1fr;
+   background:var(--paper);
+   transition:grid-template-columns .38s cubic-bezier(.22,.8,.24,1);
+ }

@@ -42,7 +42,31 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Amiri:ital,wght@0,400;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:ital,wght@0,400;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <!-- Arabic-script readers (ar, ckb): start the Arabic font files NOW. The Google stylesheet only names them once it has
+         loaded, so without this the first paint of Arabic text uses a fallback and the swap re-wraps every paragraph
+         (a 0.1 layout shift on the home feed, UI-W-022). Same files the stylesheet will ask for; nothing extra is downloaded
+         for Latin readers. A stale URL only costs one wasted request. -->
+    <script>
+      (function () {
+        try {
+          var lang = (localStorage.getItem('ika_lang') || navigator.language || '').toLowerCase();
+          if (!/^(ar|ckb)/.test(lang)) return;
+          [
+            'amiri/v30/J7aRnpd8CGxBHpUrtLMS7JNKIjk', 'amiri/v30/J7acnpd8CGxBHp2VkaY6zp5gGDAbnCA',
+            'ibmplexsansarabic/v15/Qw3CZRtWPQCuHme67tEYUIx3Kh0PHR9N6Ys43PW5fslBEg0',
+            'ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPO_-CRXMRrKATtYV0',
+            'ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YPi-OCRXMRrKATtYV0',
+            'ibmplexsansarabic/v15/Qw3NZRtWPQCuHme67tEYUIx3Kh0PHR9N6YOG-eCRXMRrKATtYV0'
+          ].forEach(function (f) {
+            var l = document.createElement('link');
+            l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
+            l.href = 'https://fonts.gstatic.com/s/' + f + '.woff2';
+            document.head.appendChild(l);
+          });
+        } catch (e) { /* no storage: skip */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="boot-splash" aria-hidden="true">

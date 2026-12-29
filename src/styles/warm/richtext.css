@@ -46,7 +46,7 @@
 .prose blockquote{
   padding:10px 16px;
   border-inline-start:3px solid var(--gold);
-  border-radius:10px;
+  border-radius:var(--r-card);
   background:var(--card-2);
   color:var(--ink-soft);
 }
@@ -72,7 +72,7 @@
   background:var(--card-2);
   color:var(--ink-2);
   border:1px solid var(--line);
-  border-radius:8px;
+  border-radius:var(--r-card);
   box-shadow:none;
 }
 
@@ -157,10 +157,6 @@
   color:var(--navy);
 }
 .rte-tools select{background:var(--card);border-radius:7px}
-.rte-block-select:focus{
-  border-color:var(--blue);
-  box-shadow:0 0 0 3px rgba(31,78,126,.12);
-}
 
 /* ================================================================
    9 · RTE — writing surfaces. White input paper (#ffffff), calm
@@ -225,21 +221,10 @@
    no tadhhib file covered it, so its raw reds surface here).
    Running = blue wash; partial failure = gold warning.
    ================================================================ */
-.cm-step.running{
-  background:rgba(0,33,71,.06);
-  border-color:rgba(0,33,71,.22);
-}
-.cm-step.running .cm-step-icon{
-  background:var(--blue-wash);
-  border-color:rgba(31,78,126,.4);
-  color:var(--navy);
-}
 .cm-save-err.partial{
   background:linear-gradient(135deg,rgba(127,168,206,.08),rgba(127,168,206,.14));
   border-color:rgba(127,168,206,.45);
 }
-.cm-save-err.partial .cm-save-err-ic{background:#dce9f6;color:var(--gold-deep)}
-.cm-save-err.partial .cm-save-err-body b{color:var(--gold-deep)}
 
 /* ================================================================
    14 · MOBILE — same 720px breakpoint the base uses. Also restates

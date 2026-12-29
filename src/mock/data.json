@@ -33,15 +33,15 @@
    },
    "username": "amina.tahir",
    "email": "a.tahir@hewler-iils.example",
-   "role": "SCHOLAR",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_SCHOLAR",
+     "type": "VERIFIED",
      "label": {
-      "en": "Scholar",
-      "ar": "عالِمة",
-      "ku": "زانا",
-      "tr": "Âlim"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "teal",
      "icon": "ti-certificate",
@@ -97,29 +97,7 @@
      "ku": "پەیمانگای هەولێر بۆ لێکۆڵینەوە فیقهییەکان",
      "tr": "Hewlêr İslam Hukuku Araştırmaları Enstitüsü"
     },
-    "madhhabId": 3,
-    "madhhabName": "Shafi'i",
     "websiteUrl": "https://amina-tahir.example",
-    "specializations": [
-     {
-      "topicId": 1,
-      "nameEn": "Usul al-Fiqh",
-      "nameAr": "أصول الفقه",
-      "nameCkb": "ئوسوولی فیقه"
-     },
-     {
-      "topicId": 13,
-      "nameEn": "Maqasid al-Shariah",
-      "nameAr": "مقاصد الشريعة",
-      "nameCkb": "مەقاسیدی شەریعەت"
-     },
-     {
-      "topicId": 12,
-      "nameEn": "Comparative Jurisprudence",
-      "nameAr": "الفقه المقارن",
-      "nameCkb": "فیقهی بەراورد"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 11,
@@ -230,15 +208,15 @@
    },
    "username": "karwan.berzinji",
    "email": "k.berzinji@zagros-mss.example",
-   "role": "RESEARCHER",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_RESEARCHER",
+     "type": "VERIFIED",
      "label": {
-      "en": "Researcher",
-      "ar": "باحث",
-      "ku": "لێکۆڵەر",
-      "tr": "Araştırmacı"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "purple",
      "icon": "ti-flask",
@@ -294,29 +272,7 @@
      "ku": "ناوەندی زاگرۆس بۆ لێکۆڵینەوەی دەستنووس",
      "tr": "Zagros Yazma Eserler Araştırma Merkezi"
     },
-    "madhhabId": 3,
-    "madhhabName": "Shafi'i",
     "websiteUrl": "https://zagros-mss.example/karwan",
-    "specializations": [
-     {
-      "topicId": 9,
-      "nameEn": "Manuscript Studies",
-      "nameAr": "علم المخطوطات",
-      "nameCkb": "لێکۆڵینەوەی دەستنووس"
-     },
-     {
-      "topicId": 8,
-      "nameEn": "Kurdish Studies",
-      "nameAr": "الدراسات الكردية",
-      "nameCkb": "کوردناسی"
-     },
-     {
-      "topicId": 17,
-      "nameEn": "Palaeography",
-      "nameAr": "علم الخطوط القديمة",
-      "nameCkb": "خەتناسیی کۆن"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 6,
@@ -386,15 +342,15 @@
    },
    "username": "yusuf.mubarak",
    "email": "y.mubarak@darsanad.example",
-   "role": "SCHOLAR",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_SCHOLAR",
+     "type": "VERIFIED",
      "label": {
-      "en": "Scholar",
-      "ar": "عالِم",
-      "ku": "زانا",
-      "tr": "Âlim"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "teal",
      "icon": "ti-certificate",
@@ -450,29 +406,7 @@
      "ku": "ئەکادیمیای دار السند",
      "tr": "Dâru's-Sened Akademisi"
     },
-    "madhhabId": 4,
-    "madhhabName": "Hanbali",
     "websiteUrl": "https://darsanad.example/yusuf",
-    "specializations": [
-     {
-      "topicId": 3,
-      "nameEn": "Hadith Sciences",
-      "nameAr": "علوم الحديث",
-      "nameCkb": "زانستەکانی حەدیس"
-     },
-     {
-      "topicId": 2,
-      "nameEn": "Fiqh",
-      "nameAr": "الفقه",
-      "nameCkb": "فیقه"
-     },
-     {
-      "topicId": 7,
-      "nameEn": "Islamic History",
-      "nameAr": "التاريخ الإسلامي",
-      "nameCkb": "مێژووی ئیسلامی"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 14,
@@ -564,15 +498,15 @@
    },
    "username": "zeynep.aydin",
    "email": "z.aydin@halic-ohl.example",
-   "role": "RESEARCHER",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_RESEARCHER",
+     "type": "VERIFIED",
      "label": {
-      "en": "Researcher",
-      "ar": "باحثة",
-      "ku": "لێکۆڵەر",
-      "tr": "Araştırmacı"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "purple",
      "icon": "ti-flask",
@@ -628,29 +562,7 @@
      "ku": "پەیمانگای هالیچ بۆ مێژووی یاسای عوسمانی",
      "tr": "Haliç Osmanlı Hukuk Tarihi Enstitüsü"
     },
-    "madhhabId": 1,
-    "madhhabName": "Hanafi",
     "websiteUrl": "https://halic-ohl.example/aydin",
-    "specializations": [
-     {
-      "topicId": 15,
-      "nameEn": "Ottoman Studies",
-      "nameAr": "الدراسات العثمانية",
-      "nameCkb": "لێکۆڵینەوەی عوسمانی"
-     },
-     {
-      "topicId": 7,
-      "nameEn": "Islamic History",
-      "nameAr": "التاريخ الإسلامي",
-      "nameCkb": "مێژووی ئیسلامی"
-     },
-     {
-      "topicId": 2,
-      "nameEn": "Fiqh",
-      "nameAr": "الفقه",
-      "nameCkb": "فیقه"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 8,
@@ -771,23 +683,7 @@
      "ku": "ئەرشیفی دیجیتاڵی کەلەپووری دهۆک",
      "tr": "Duhok Dijital Miras Arşivi"
     },
-    "madhhabId": 3,
-    "madhhabName": "Shafi'i",
     "websiteUrl": "",
-    "specializations": [
-     {
-      "topicId": 10,
-      "nameEn": "Arabic Linguistics",
-      "nameAr": "اللسانيات العربية",
-      "nameCkb": "زمانەوانیی عەرەبی"
-     },
-     {
-      "topicId": 19,
-      "nameEn": "Kurdish Literature",
-      "nameAr": "الأدب الكردي",
-      "nameCkb": "ئەدەبی کوردی"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 1,
@@ -838,15 +734,15 @@
    },
    "username": "omar.shaheen",
    "email": "o.shaheen@qalam-ethics.example",
-   "role": "SCHOLAR",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_SCHOLAR",
+     "type": "VERIFIED",
      "label": {
-      "en": "Scholar",
-      "ar": "عالِم",
-      "ku": "زانا",
-      "tr": "Âlim"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "teal",
      "icon": "ti-certificate",
@@ -902,29 +798,7 @@
      "ku": "ناوەندی قەڵەم بۆ ئەخلاقی پراکتیکی",
      "tr": "Kalem Uygulamalı Etik Merkezi"
     },
-    "madhhabId": 2,
-    "madhhabName": "Maliki",
     "websiteUrl": "https://qalam-ethics.example/omar",
-    "specializations": [
-     {
-      "topicId": 11,
-      "nameEn": "Islamic Ethics",
-      "nameAr": "الأخلاق الإسلامية",
-      "nameCkb": "ئەخلاقی ئیسلامی"
-     },
-     {
-      "topicId": 18,
-      "nameEn": "Bioethics",
-      "nameAr": "الأخلاقيات الحيوية",
-      "nameCkb": "بایۆئەخلاق"
-     },
-     {
-      "topicId": 13,
-      "nameEn": "Maqasid al-Shariah",
-      "nameAr": "مقاصد الشريعة",
-      "nameCkb": "مەقاسیدی شەریعەت"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 9,
@@ -1039,23 +913,7 @@
      "ku": "پڕۆژەی ڕۆژهەڵات بۆ مێژووی زارەکی",
      "tr": "Rojhelat Sözlü Tarih Projesi"
     },
-    "madhhabId": 3,
-    "madhhabName": "Shafi'i",
     "websiteUrl": "https://rojhelat-oral.example",
-    "specializations": [
-     {
-      "topicId": 20,
-      "nameEn": "Oral History",
-      "nameAr": "التاريخ الشفوي",
-      "nameCkb": "مێژووی زارەکی"
-     },
-     {
-      "topicId": 8,
-      "nameEn": "Kurdish Studies",
-      "nameAr": "الدراسات الكردية",
-      "nameCkb": "کوردناسی"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 0,
@@ -1119,15 +977,15 @@
    },
    "username": "mehmet.celik",
    "email": "m.celik@konya-lex.example",
-   "role": "RESEARCHER",
+   "role": "USER",
    "badges": [
     {
-     "type": "VERIFIED_RESEARCHER",
+     "type": "VERIFIED",
      "label": {
-      "en": "Researcher",
-      "ar": "باحث",
-      "ku": "لێکۆڵەر",
-      "tr": "Araştırmacı"
+      "en": "Verified",
+      "ar": "موثّق",
+      "ku": "پشتڕاستکراوە",
+      "tr": "Pejirandî"
      },
      "colorKey": "purple",
      "icon": "ti-flask",
@@ -1183,23 +1041,7 @@
      "ku": "پەیمانگای قۆنیا بۆ فەرهەنگسازیی عەرەبی",
      "tr": "Konya Arap Sözlükbilimi Enstitüsü"
     },
-    "madhhabId": 1,
-    "madhhabName": "Hanafi",
     "websiteUrl": "https://konya-lex.example/celik",
-    "specializations": [
-     {
-      "topicId": 10,
-      "nameEn": "Arabic Linguistics",
-      "nameAr": "اللسانيات العربية",
-      "nameCkb": "زمانەوانیی عەرەبی"
-     },
-     {
-      "topicId": 1,
-      "nameEn": "Usul al-Fiqh",
-      "nameAr": "أصول الفقه",
-      "nameCkb": "ئوسوولی فیقه"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 5,
@@ -1320,17 +1162,7 @@
      "ku": "چاپخانەی ئەکادیمیی نەورۆز",
      "tr": "Nevruz Akademik Yayınları"
     },
-    "madhhabId": 1,
-    "madhhabName": "Hanafi",
     "websiteUrl": "",
-    "specializations": [
-     {
-      "topicId": 10,
-      "nameEn": "Arabic Linguistics",
-      "nameAr": "اللسانيات العربية",
-      "nameCkb": "زمانەوانیی عەرەبی"
-     }
-    ],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 0,
@@ -1418,10 +1250,7 @@
      "ku": "",
      "tr": ""
     },
-    "madhhabId": 1,
-    "madhhabName": "Hanafi",
     "websiteUrl": "",
-    "specializations": [],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 0,
@@ -1502,10 +1331,7 @@
      "ku": "",
      "tr": ""
     },
-    "madhhabId": null,
-    "madhhabName": null,
     "websiteUrl": "",
-    "specializations": [],
     "followerCount": 0,
     "followingCount": 0,
     "researchCount": 0,
@@ -1771,172 +1597,6 @@
     "ku": "٢ شوێنکەوتنی هاوبەش",
     "tr": "2 ortak takip"
    }
-  }
- ],
- "topics": [
-  {
-   "id": 1,
-   "nameEn": "Usul al-Fiqh",
-   "nameAr": "أصول الفقه",
-   "nameCkb": "ئوسوولی فیقه"
-  },
-  {
-   "id": 2,
-   "nameEn": "Fiqh",
-   "nameAr": "الفقه",
-   "nameCkb": "فیقه"
-  },
-  {
-   "id": 3,
-   "nameEn": "Hadith Sciences",
-   "nameAr": "علوم الحديث",
-   "nameCkb": "زانستەکانی حەدیس"
-  },
-  {
-   "id": 4,
-   "nameEn": "Tafsir",
-   "nameAr": "التفسير",
-   "nameCkb": "تەفسیر"
-  },
-  {
-   "id": 5,
-   "nameEn": "Quranic Studies",
-   "nameAr": "الدراسات القرآنية",
-   "nameCkb": "لێکۆڵینەوەی قورئانی"
-  },
-  {
-   "id": 6,
-   "nameEn": "Aqidah",
-   "nameAr": "العقيدة",
-   "nameCkb": "عەقیدە"
-  },
-  {
-   "id": 7,
-   "nameEn": "Islamic History",
-   "nameAr": "التاريخ الإسلامي",
-   "nameCkb": "مێژووی ئیسلامی"
-  },
-  {
-   "id": 8,
-   "nameEn": "Kurdish Studies",
-   "nameAr": "الدراسات الكردية",
-   "nameCkb": "کوردناسی"
-  },
-  {
-   "id": 9,
-   "nameEn": "Manuscript Studies",
-   "nameAr": "علم المخطوطات",
-   "nameCkb": "لێکۆڵینەوەی دەستنووس"
-  },
-  {
-   "id": 10,
-   "nameEn": "Arabic Linguistics",
-   "nameAr": "اللسانيات العربية",
-   "nameCkb": "زمانەوانیی عەرەبی"
-  },
-  {
-   "id": 11,
-   "nameEn": "Islamic Ethics",
-   "nameAr": "الأخلاق الإسلامية",
-   "nameCkb": "ئەخلاقی ئیسلامی"
-  },
-  {
-   "id": 12,
-   "nameEn": "Comparative Jurisprudence",
-   "nameAr": "الفقه المقارن",
-   "nameCkb": "فیقهی بەراورد"
-  },
-  {
-   "id": 13,
-   "nameEn": "Maqasid al-Shariah",
-   "nameAr": "مقاصد الشريعة",
-   "nameCkb": "مەقاسیدی شەریعەت"
-  },
-  {
-   "id": 14,
-   "nameEn": "Sufism",
-   "nameAr": "التصوف",
-   "nameCkb": "تەسەووف"
-  },
-  {
-   "id": 15,
-   "nameEn": "Ottoman Studies",
-   "nameAr": "الدراسات العثمانية",
-   "nameCkb": "لێکۆڵینەوەی عوسمانی"
-  },
-  {
-   "id": 16,
-   "nameEn": "Islamic Finance",
-   "nameAr": "الاقتصاد الإسلامي",
-   "nameCkb": "ئابووریی ئیسلامی"
-  },
-  {
-   "id": 17,
-   "nameEn": "Palaeography",
-   "nameAr": "علم الخطوط القديمة",
-   "nameCkb": "خەتناسیی کۆن"
-  },
-  {
-   "id": 18,
-   "nameEn": "Bioethics",
-   "nameAr": "الأخلاقيات الحيوية",
-   "nameCkb": "بایۆئەخلاق"
-  },
-  {
-   "id": 19,
-   "nameEn": "Kurdish Literature",
-   "nameAr": "الأدب الكردي",
-   "nameCkb": "ئەدەبی کوردی"
-  },
-  {
-   "id": 20,
-   "nameEn": "Oral History",
-   "nameAr": "التاريخ الشفوي",
-   "nameCkb": "مێژووی زارەکی"
-  }
- ],
- "madhhabs": [
-  {
-   "id": 1,
-   "nameEn": "Hanafi",
-   "nameAr": "الحنفي",
-   "nameCkb": "حەنەفی"
-  },
-  {
-   "id": 2,
-   "nameEn": "Maliki",
-   "nameAr": "المالكي",
-   "nameCkb": "مالیکی"
-  },
-  {
-   "id": 3,
-   "nameEn": "Shafi'i",
-   "nameAr": "الشافعي",
-   "nameCkb": "شافیعی"
-  },
-  {
-   "id": 4,
-   "nameEn": "Hanbali",
-   "nameAr": "الحنبلي",
-   "nameCkb": "حەنبەلی"
-  },
-  {
-   "id": 5,
-   "nameEn": "Ja'fari",
-   "nameAr": "الجعفري",
-   "nameCkb": "جەعفەری"
-  },
-  {
-   "id": 6,
-   "nameEn": "Zaydi",
-   "nameAr": "الزيدي",
-   "nameCkb": "زەیدی"
-  },
-  {
-   "id": 7,
-   "nameEn": "Ibadi",
-   "nameAr": "الإباضي",
-   "nameCkb": "ئیباضی"
   }
  ],
  "tags": [
@@ -4169,7 +3829,7 @@
     "tr": "Amine Tahir"
    },
    "profileImage": null,
-   "role": "SCHOLAR",
+   "role": "USER",
    "verified": true,
    "hasStories": true,
    "unseen": true,
@@ -4185,7 +3845,7 @@
     "tr": "Karwan Berzencî"
    },
    "profileImage": null,
-   "role": "RESEARCHER",
+   "role": "USER",
    "verified": true,
    "hasStories": true,
    "unseen": true,
@@ -4201,7 +3861,7 @@
     "tr": "Yusuf el-Mübârek"
    },
    "profileImage": null,
-   "role": "SCHOLAR",
+   "role": "USER",
    "verified": true,
    "hasStories": true,
    "unseen": false,
@@ -4217,7 +3877,7 @@
     "tr": "Zeynep Aydın"
    },
    "profileImage": null,
-   "role": "RESEARCHER",
+   "role": "USER",
    "verified": true,
    "hasStories": true,
    "unseen": true,
@@ -4249,7 +3909,7 @@
     "tr": "Ömer Şahin"
    },
    "profileImage": null,
-   "role": "RESEARCHER",
+   "role": "USER",
    "verified": true,
    "hasStories": false,
    "unseen": false,
@@ -4281,7 +3941,7 @@
     "tr": "Mehmet Çelik"
    },
    "profileImage": null,
-   "role": "SCHOLAR",
+   "role": "USER",
    "verified": true,
    "hasStories": false,
    "unseen": false,
@@ -8322,12 +7982,12 @@
   {
    "id": "r-maqasid-councils",
    "slug": "maqasid-reasoning-fatwa-councils",
-   "ircId": "IRC-2026-000114",
+   "ircId": "NIBRAS-8VTY-P0SJ-FMY1",
    "researcherId": "u-amina",
    "researcher": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -8384,7 +8044,7 @@
      "user": {
       "username": "mehmet.celik",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-      "role": "RESEARCHER",
+      "role": "USER",
       "fullName": {
        "en": "Mehmet Çelik",
        "ar": "محمد تشيليك",
@@ -8442,21 +8102,21 @@
     "tr": "makâsıd, toplu içtihat, fetva kurulları, usul yöntemi, organ bağışı"
    },
    "citation": {
-    "en": "Tahir, A., & Çelik, M. (2026). Maqāṣid Reasoning in Contemporary Fatwa Councils. IKA Review of Islamic Research, 4(2), 88–117. IRC-2026-000114.",
-    "ar": "طاهر، آمنة، وتشيليك، محمد (٢٠٢٦). الاستدلال المقاصدي في مجالس الإفتاء المعاصرة. مجلة إكا للبحوث الإسلامية، ٤(٢)، ٨٨–١١٧. IRC-2026-000114.",
-    "ku": "تاهیر، ئامینە، و چەلیک، مەحمەد (٢٠٢٦). لێکدانەوەی مەقاسیدی لە ئەنجومەنە فەتواییە هاوچەرخەکاندا. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(٢)، ٨٨–١١٧. IRC-2026-000114.",
-    "tr": "Tahir, A. ve Çelik, M. (2026). Çağdaş Fetva Kurullarında Makâsıd Muhakemesi. IKA İslam Araştırmaları Dergisi, 4(2), 88-117. IRC-2026-000114."
+    "en": "Tahir, A., & Çelik, M. (2026). Maqāṣid Reasoning in Contemporary Fatwa Councils. IKA Review of Islamic Research, 4(2), 88–117. NIBRAS-8VTY-P0SJ-FMY1.",
+    "ar": "طاهر، آمنة، وتشيليك، محمد (٢٠٢٦). الاستدلال المقاصدي في مجالس الإفتاء المعاصرة. مجلة إكا للبحوث الإسلامية، ٤(٢)، ٨٨–١١٧. NIBRAS-8VTY-P0SJ-FMY1.",
+    "ku": "تاهیر، ئامینە، و چەلیک، مەحمەد (٢٠٢٦). لێکدانەوەی مەقاسیدی لە ئەنجومەنە فەتواییە هاوچەرخەکاندا. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(٢)، ٨٨–١١٧. NIBRAS-8VTY-P0SJ-FMY1.",
+    "tr": "Tahir, A. ve Çelik, M. (2026). Çağdaş Fetva Kurullarında Makâsıd Muhakemesi. IKA İslam Araştırmaları Dergisi, 4(2), 88-117. NIBRAS-8VTY-P0SJ-FMY1."
    }
   },
   {
    "id": "r-baban-colophons",
    "slug": "baban-period-colophons-survey",
-   "ircId": "IRC-2026-000098",
+   "ircId": "NIBRAS-1XGB-984A-EY8Z",
    "researcherId": "u-karwan",
    "researcher": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -8513,7 +8173,7 @@
      "user": {
       "username": "omar.shaheen",
       "profileImage": null,
-      "role": "SCHOLAR",
+      "role": "USER",
       "fullName": {
        "en": "Omar Shaheen",
        "ar": "عمر شاهين",
@@ -8571,21 +8231,21 @@
     "tr": "ferağ kayıtları, Baban emirliği, kodikoloji, müstensih ağları, vakıf kütüphaneleri"
    },
    "citation": {
-    "en": "Berzinji, K., & Shaheen, O. (2026). Colophons of the Baban Period: A Survey of Forty-One Codices. Journal of Kurdish Manuscript Studies, 11(1), 5–48. IRC-2026-000098.",
-    "ar": "البرزنجي، كاروان، وشاهين، عمر (٢٠٢٦). خواتيم النسخ في العهد الباباني: مسحٌ لواحد وأربعين مخطوطًا. مجلة دراسات المخطوط الكردي، ١١(١)، ٥–٤٨. IRC-2026-000098.",
-    "ku": "بەرزنجی، کاروان، و شاهین، عومەر (٢٠٢٦). کۆڵۆفۆنەکانی سەردەمی بابان: پێداچوونەوەیەک بۆ چل و یەک دەستنووس. گۆڤاری لێکۆڵینەوەی دەستنووسی کوردی، ١١(١)، ٥–٤٨. IRC-2026-000098.",
-    "tr": "Berzencî, K. ve Şahin, Ö. (2026). Baban Dönemi Ferağ Kayıtları: Kırk Bir Yazma Üzerine Bir Tarama. Kürt Yazma Eserler Dergisi, 11(1), 5-48. IRC-2026-000098."
+    "en": "Berzinji, K., & Shaheen, O. (2026). Colophons of the Baban Period: A Survey of Forty-One Codices. Journal of Kurdish Manuscript Studies, 11(1), 5–48. NIBRAS-1XGB-984A-EY8Z.",
+    "ar": "البرزنجي، كاروان، وشاهين، عمر (٢٠٢٦). خواتيم النسخ في العهد الباباني: مسحٌ لواحد وأربعين مخطوطًا. مجلة دراسات المخطوط الكردي، ١١(١)، ٥–٤٨. NIBRAS-1XGB-984A-EY8Z.",
+    "ku": "بەرزنجی، کاروان، و شاهین، عومەر (٢٠٢٦). کۆڵۆفۆنەکانی سەردەمی بابان: پێداچوونەوەیەک بۆ چل و یەک دەستنووس. گۆڤاری لێکۆڵینەوەی دەستنووسی کوردی، ١١(١)، ٥–٤٨. NIBRAS-1XGB-984A-EY8Z.",
+    "tr": "Berzencî, K. ve Şahin, Ö. (2026). Baban Dönemi Ferağ Kayıtları: Kırk Bir Yazma Üzerine Bir Tarama. Kürt Yazma Eserler Dergisi, 11(1), 5-48. NIBRAS-1XGB-984A-EY8Z."
    }
   },
   {
    "id": "r-isnad-anatolia",
    "slug": "isnad-clusters-anatolian-madrasas",
-   "ircId": "IRC-2026-000121",
+   "ircId": "NIBRAS-FVTG-P4DV-3JCC",
    "researcherId": "u-yusuf",
    "researcher": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -8637,7 +8297,7 @@
      "user": {
       "username": "zeynep.aydin",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-      "role": "RESEARCHER",
+      "role": "USER",
       "fullName": {
        "en": "Zeynep Aydın",
        "ar": "زينب آيدن",
@@ -8672,21 +8332,21 @@
     "tr": "isnad, icâzet, rivayet ağları, Anadolu medreseleri, ağ analizi"
    },
    "citation": {
-    "en": "al-Mubarak, Y. (2026). Isnād Clusters and Ḥadīth Transmission in Anatolian Madrasas, 1550–1750. IKA Review of Islamic Research, 4(1), 12–59. IRC-2026-000121.",
-    "ar": "المبارك، يوسف (٢٠٢٦). عناقيد الأسانيد ورواية الحديث في مدارس الأناضول ١٥٥٠–١٧٥٠. مجلة إكا للبحوث الإسلامية، ٤(١)، ١٢–٥٩. IRC-2026-000121.",
-    "ku": "موبارەک، یوسف (٢٠٢٦). خۆشەکانی ئیسناد و گواستنەوەی حەدیس لە مەدرەسەکانی ئەناتۆلیا، ١٥٥٠–١٧٥٠. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(١)، ١٢–٥٩. IRC-2026-000121.",
-    "tr": "el-Mübârek, Y. (2026). Anadolu Medreselerinde İsnad Kümeleri ve Hadis Rivayeti, 1550-1750. IKA İslam Araştırmaları Dergisi, 4(1), 12-59. IRC-2026-000121."
+    "en": "al-Mubarak, Y. (2026). Isnād Clusters and Ḥadīth Transmission in Anatolian Madrasas, 1550–1750. IKA Review of Islamic Research, 4(1), 12–59. NIBRAS-FVTG-P4DV-3JCC.",
+    "ar": "المبارك، يوسف (٢٠٢٦). عناقيد الأسانيد ورواية الحديث في مدارس الأناضول ١٥٥٠–١٧٥٠. مجلة إكا للبحوث الإسلامية، ٤(١)، ١٢–٥٩. NIBRAS-FVTG-P4DV-3JCC.",
+    "ku": "موبارەک، یوسف (٢٠٢٦). خۆشەکانی ئیسناد و گواستنەوەی حەدیس لە مەدرەسەکانی ئەناتۆلیا، ١٥٥٠–١٧٥٠. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(١)، ١٢–٥٩. NIBRAS-FVTG-P4DV-3JCC.",
+    "tr": "el-Mübârek, Y. (2026). Anadolu Medreselerinde İsnad Kümeleri ve Hadis Rivayeti, 1550-1750. IKA İslam Araştırmaları Dergisi, 4(1), 12-59. NIBRAS-FVTG-P4DV-3JCC."
    }
   },
   {
    "id": "r-court-registers-lexicon",
    "slug": "kurdish-borrowing-ottoman-court-registers",
-   "ircId": "IRC-2026-000087",
+   "ircId": "NIBRAS-84BR-11HY-R78J",
    "researcherId": "u-zeynep",
    "researcher": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -8749,16 +8409,16 @@
     "tr": "dil teması, sözcük ödünçlemesi, şer'iyye sicilleri, Kürtçe, tarihsel sözlükçülük"
    },
    "citation": {
-    "en": "Aydın, Z. (2025). Kurdish Lexical Borrowing in Nineteenth-Century Ottoman Court Registers. Studies in Contact Linguistics, 18(3), 201–236. IRC-2026-000087.",
-    "ar": "آيدن، زينب (٢٠٢٥). الاقتراض المعجمي الكردي في سجلات المحاكم العثمانية في القرن التاسع عشر. دراسات في لسانيات التماس، ١٨(٣)، ٢٠١–٢٣٦. IRC-2026-000087.",
-    "ku": "ئایدن، زەینەب (٢٠٢٥). وەرگرتنی وشەی کوردی لە تۆمارەکانی دادگای عوسمانیدا لە سەدەی نۆزدەدا. لێکۆڵینەوە لە زمانەوانیی پەیوەندیدا، ١٨(٣)، ٢٠١–٢٣٦. IRC-2026-000087.",
-    "tr": "Aydın, Z. (2025). On Dokuzuncu Yüzyıl Osmanlı Şer'iyye Sicillerinde Kürtçe Sözcük Ödünçlemesi. Temas Dilbilimi Çalışmaları, 18(3), 201-236. IRC-2026-000087."
+    "en": "Aydın, Z. (2025). Kurdish Lexical Borrowing in Nineteenth-Century Ottoman Court Registers. Studies in Contact Linguistics, 18(3), 201–236. NIBRAS-84BR-11HY-R78J.",
+    "ar": "آيدن، زينب (٢٠٢٥). الاقتراض المعجمي الكردي في سجلات المحاكم العثمانية في القرن التاسع عشر. دراسات في لسانيات التماس، ١٨(٣)، ٢٠١–٢٣٦. NIBRAS-84BR-11HY-R78J.",
+    "ku": "ئایدن، زەینەب (٢٠٢٥). وەرگرتنی وشەی کوردی لە تۆمارەکانی دادگای عوسمانیدا لە سەدەی نۆزدەدا. لێکۆڵینەوە لە زمانەوانیی پەیوەندیدا، ١٨(٣)، ٢٠١–٢٣٦. NIBRAS-84BR-11HY-R78J.",
+    "tr": "Aydın, Z. (2025). On Dokuzuncu Yüzyıl Osmanlı Şer'iyye Sicillerinde Kürtçe Sözcük Ödünçlemesi. Temas Dilbilimi Çalışmaları, 18(3), 201-236. NIBRAS-84BR-11HY-R78J."
    }
   },
   {
    "id": "r-endoflife-ethics",
    "slug": "end-of-life-care-islamic-bioethics",
-   "ircId": "IRC-2026-000133",
+   "ircId": "NIBRAS-1PJX-VEA5-JTJ4",
    "researcherId": "u-hana",
    "researcher": {
     "username": "hana.qadir",
@@ -8820,7 +8480,7 @@
      "user": {
       "username": "amina.tahir",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-      "role": "SCHOLAR",
+      "role": "USER",
       "fullName": {
        "en": "Amina Tahir",
        "ar": "آمنة طاهر",
@@ -8855,21 +8515,21 @@
     "tr": "biyoetik, yaşam sonu, faydasızlık, solunum desteği, toplu fetva"
    },
    "citation": {
-    "en": "Qadir, H. (2026). End-of-Life Care in Contemporary Islamic Bioethics. Journal of Applied Islamic Ethics, 7(1), 44–71. IRC-2026-000133.",
-    "ar": "قادر، هناء (٢٠٢٦). رعاية نهاية الحياة في الأخلاقيات الطبية الإسلامية المعاصرة. مجلة الأخلاق الإسلامية التطبيقية، ٧(١)، ٤٤–٧١. IRC-2026-000133.",
-    "ku": "قادر، هەنا (٢٠٢٦). چاودێری کۆتایی ژیان لە بایۆئەتیکی ئیسلامی هاوچەرخدا. گۆڤاری ئەخلاقی ئیسلامیی پراکتیکی، ٧(١)، ٤٤–٧١. IRC-2026-000133.",
-    "tr": "Kadir, H. (2026). Çağdaş İslam Biyoetiğinde Yaşam Sonu Bakımı. Uygulamalı İslam Ahlakı Dergisi, 7(1), 44-71. IRC-2026-000133."
+    "en": "Qadir, H. (2026). End-of-Life Care in Contemporary Islamic Bioethics. Journal of Applied Islamic Ethics, 7(1), 44–71. NIBRAS-1PJX-VEA5-JTJ4.",
+    "ar": "قادر، هناء (٢٠٢٦). رعاية نهاية الحياة في الأخلاقيات الطبية الإسلامية المعاصرة. مجلة الأخلاق الإسلامية التطبيقية، ٧(١)، ٤٤–٧١. NIBRAS-1PJX-VEA5-JTJ4.",
+    "ku": "قادر، هەنا (٢٠٢٦). چاودێری کۆتایی ژیان لە بایۆئەتیکی ئیسلامی هاوچەرخدا. گۆڤاری ئەخلاقی ئیسلامیی پراکتیکی، ٧(١)، ٤٤–٧١. NIBRAS-1PJX-VEA5-JTJ4.",
+    "tr": "Kadir, H. (2026). Çağdaş İslam Biyoetiğinde Yaşam Sonu Bakımı. Uygulamalı İslam Ahlakı Dergisi, 7(1), 44-71. NIBRAS-1PJX-VEA5-JTJ4."
    }
   },
   {
    "id": "r-digitising-collection",
    "slug": "digitising-regional-manuscript-collection",
-   "ircId": "IRC-2026-000104",
+   "ircId": "NIBRAS-EMZJ-4D5P-7SZ4",
    "researcherId": "u-omar",
    "researcher": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -8921,7 +8581,7 @@
      "user": {
       "username": "karwan.berzinji",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-      "role": "RESEARCHER",
+      "role": "USER",
       "fullName": {
        "en": "Karwan Berzinji",
        "ar": "كاروان البرزنجي",
@@ -8944,7 +8604,7 @@
      "user": {
       "username": "yusuf.mubarak",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-      "role": "SCHOLAR",
+      "role": "USER",
       "fullName": {
        "en": "Yusuf al-Mubarak",
        "ar": "يوسف المبارك",
@@ -8979,16 +8639,16 @@
     "tr": "dijitalleştirme, IIIF, üstveri şeması, yazmalara erişim, proje raporu"
    },
    "citation": {
-    "en": "Shaheen, O., & Berzinji, K. (2026). Digitising a Regional Manuscript Collection. Digital Philology Reports, 5(2), 77–102. IRC-2026-000104.",
-    "ar": "شاهين، عمر، والبرزنجي، كاروان (٢٠٢٦). رقمنة مجموعة مخطوطات إقليمية. تقارير الفيلولوجيا الرقمية، ٥(٢)، ٧٧–١٠٢. IRC-2026-000104.",
-    "ku": "شاهین، عومەر، و بەرزنجی، کاروان (٢٠٢٦). دیجیتاڵکردنی کۆگایەکی ناوچەیی دەستنووس. ڕاپۆرتەکانی فیلۆلۆژیای دیجیتاڵ، ٥(٢)، ٧٧–١٠٢. IRC-2026-000104.",
-    "tr": "Şahin, Ö. ve Berzencî, K. (2026). Bölgesel Bir Yazma Koleksiyonunun Dijitalleştirilmesi. Dijital Filoloji Raporları, 5(2), 77-102. IRC-2026-000104."
+    "en": "Shaheen, O., & Berzinji, K. (2026). Digitising a Regional Manuscript Collection. Digital Philology Reports, 5(2), 77–102. NIBRAS-EMZJ-4D5P-7SZ4.",
+    "ar": "شاهين، عمر، والبرزنجي، كاروان (٢٠٢٦). رقمنة مجموعة مخطوطات إقليمية. تقارير الفيلولوجيا الرقمية، ٥(٢)، ٧٧–١٠٢. NIBRAS-EMZJ-4D5P-7SZ4.",
+    "ku": "شاهین، عومەر، و بەرزنجی، کاروان (٢٠٢٦). دیجیتاڵکردنی کۆگایەکی ناوچەیی دەستنووس. ڕاپۆرتەکانی فیلۆلۆژیای دیجیتاڵ، ٥(٢)، ٧٧–١٠٢. NIBRAS-EMZJ-4D5P-7SZ4.",
+    "tr": "Şahin, Ö. ve Berzencî, K. (2026). Bölgesel Bir Yazma Koleksiyonunun Dijitalleştirilmesi. Dijital Filoloji Raporları, 5(2), 77-102. NIBRAS-EMZJ-4D5P-7SZ4."
    }
   },
   {
    "id": "r-hawrami-epic",
    "slug": "hawrami-oral-epic-fieldwork",
-   "ircId": "IRC-2026-000076",
+   "ircId": "NIBRAS-ACPV-V396-E8CA",
    "researcherId": "u-dilan",
    "researcher": {
     "username": "dilan.rebwar",
@@ -9056,21 +8716,21 @@
     "tr": "sözlü gelenek, Hewramî, destan icrası, saha çalışması, ses arşivi"
    },
    "citation": {
-    "en": "Rêbwar, D. (2025). Oral Epic and Memory Among Hawrami Singers. Kurdish Folklore Studies, 9(2), 113–140. IRC-2026-000076.",
-    "ar": "ريبوار، ديلان (٢٠٢٥). الملحمة الشفوية والذاكرة عند مغنّي الهورامي. دراسات الفولكلور الكردي، ٩(٢)، ١١٣–١٤٠. IRC-2026-000076.",
-    "ku": "ڕێبوار، دیلان (٢٠٢٥). چیرۆکی زارەکی و یادەوەری لای گۆرانی‌بێژانی هەورامی. لێکۆڵینەوەی فۆلکلۆری کوردی، ٩(٢)، ١١٣–١٤٠. IRC-2026-000076.",
-    "tr": "Rêbwar, D. (2025). Hewramî Ozanlarda Sözlü Destan ve Bellek. Kürt Folkloru Çalışmaları, 9(2), 113-140. IRC-2026-000076."
+    "en": "Rêbwar, D. (2025). Oral Epic and Memory Among Hawrami Singers. Kurdish Folklore Studies, 9(2), 113–140. NIBRAS-ACPV-V396-E8CA.",
+    "ar": "ريبوار، ديلان (٢٠٢٥). الملحمة الشفوية والذاكرة عند مغنّي الهورامي. دراسات الفولكلور الكردي، ٩(٢)، ١١٣–١٤٠. NIBRAS-ACPV-V396-E8CA.",
+    "ku": "ڕێبوار، دیلان (٢٠٢٥). چیرۆکی زارەکی و یادەوەری لای گۆرانی‌بێژانی هەورامی. لێکۆڵینەوەی فۆلکلۆری کوردی، ٩(٢)، ١١٣–١٤٠. NIBRAS-ACPV-V396-E8CA.",
+    "tr": "Rêbwar, D. (2025). Hewramî Ozanlarda Sözlü Destan ve Bellek. Kürt Folkloru Çalışmaları, 9(2), 113-140. NIBRAS-ACPV-V396-E8CA."
    }
   },
   {
    "id": "r-ijma-networked",
    "slug": "ijma-across-jurisdictions",
-   "ircId": "IRC-2026-000129",
+   "ircId": "NIBRAS-D4MC-1VQB-9E5C",
    "researcherId": "u-mehmet",
    "researcher": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -9133,21 +8793,21 @@
     "tr": "icmâ, uzlaşı, usul, dijital dolaşım, muhalefet"
    },
    "citation": {
-    "en": "Çelik, M. (2026). Ijmāʿ Across Jurisdictions. IKA Review of Islamic Research, 4(1), 60–84. IRC-2026-000129.",
-    "ar": "تشيليك، محمد (٢٠٢٦). الإجماع عبر الولايات القضائية. مجلة إكا للبحوث الإسلامية، ٤(١)، ٦٠–٨٤. IRC-2026-000129.",
-    "ku": "چەلیک، مەحمەد (٢٠٢٦). ئیجماع بەسەر دەسەڵاتە یاساییەکاندا. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(١)، ٦٠–٨٤. IRC-2026-000129.",
-    "tr": "Çelik, M. (2026). Yargı Alanları Arasında İcmâ. IKA İslam Araştırmaları Dergisi, 4(1), 60-84. IRC-2026-000129."
+    "en": "Çelik, M. (2026). Ijmāʿ Across Jurisdictions. IKA Review of Islamic Research, 4(1), 60–84. NIBRAS-D4MC-1VQB-9E5C.",
+    "ar": "تشيليك، محمد (٢٠٢٦). الإجماع عبر الولايات القضائية. مجلة إكا للبحوث الإسلامية، ٤(١)، ٦٠–٨٤. NIBRAS-D4MC-1VQB-9E5C.",
+    "ku": "چەلیک، مەحمەد (٢٠٢٦). ئیجماع بەسەر دەسەڵاتە یاساییەکاندا. گۆڤاری ئیکا بۆ توێژینەوەی ئیسلامی، ٤(١)، ٦٠–٨٤. NIBRAS-D4MC-1VQB-9E5C.",
+    "tr": "Çelik, M. (2026). Yargı Alanları Arasında İcmâ. IKA İslam Araştırmaları Dergisi, 4(1), 60-84. NIBRAS-D4MC-1VQB-9E5C."
    }
   },
   {
    "id": "r-gender-hadith-glosses",
    "slug": "kurdish-glosses-testimony-hadith",
-   "ircId": "IRC-2026-000091",
+   "ircId": "NIBRAS-8JE4-MKFF-VQCF",
    "researcherId": "u-amina",
    "researcher": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -9239,21 +8899,21 @@
     "tr": "hadis şerhi, hâşiye, şahitlik, Kürt medresesi, yazma neşri"
    },
    "citation": {
-    "en": "Tahir, A. (2025). Three Kurdish Glosses on the Ḥadīth of Testimony. Journal of Kurdish Manuscript Studies, 10(2), 88–124. IRC-2026-000091.",
-    "ar": "طاهر، آمنة (٢٠٢٥). ثلاث حواشٍ كردية على حديث الشهادة. مجلة دراسات المخطوط الكردي، ١٠(٢)، ٨٨–١٢٤. IRC-2026-000091.",
-    "ku": "تاهیر، ئامینە (٢٠٢٥). سێ حاشیەی کوردی لەسەر حەدیسی شایەتی. گۆڤاری لێکۆڵینەوەی دەستنووسی کوردی، ١٠(٢)، ٨٨–١٢٤. IRC-2026-000091.",
-    "tr": "Tahir, A. (2025). Şahitlik Hadisi Üzerine Üç Kürtçe Hâşiye. Kürt Yazma Eserler Dergisi, 10(2), 88-124. IRC-2026-000091."
+    "en": "Tahir, A. (2025). Three Kurdish Glosses on the Ḥadīth of Testimony. Journal of Kurdish Manuscript Studies, 10(2), 88–124. NIBRAS-8JE4-MKFF-VQCF.",
+    "ar": "طاهر، آمنة (٢٠٢٥). ثلاث حواشٍ كردية على حديث الشهادة. مجلة دراسات المخطوط الكردي، ١٠(٢)، ٨٨–١٢٤. NIBRAS-8JE4-MKFF-VQCF.",
+    "ku": "تاهیر، ئامینە (٢٠٢٥). سێ حاشیەی کوردی لەسەر حەدیسی شایەتی. گۆڤاری لێکۆڵینەوەی دەستنووسی کوردی، ١٠(٢)، ٨٨–١٢٤. NIBRAS-8JE4-MKFF-VQCF.",
+    "tr": "Tahir, A. (2025). Şahitlik Hadisi Üzerine Üç Kürtçe Hâşiye. Kürt Yazma Eserler Dergisi, 10(2), 88-124. NIBRAS-8JE4-MKFF-VQCF."
    }
   },
   {
    "id": "r-sorani-segmentation",
    "slug": "corpus-sorani-morphological-segmentation",
-   "ircId": "IRC-2026-000117",
+   "ircId": "NIBRAS-89TN-AZ14-GVQS",
    "researcherId": "u-karwan",
    "researcher": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -9305,7 +8965,7 @@
      "user": {
       "username": "zeynep.aydin",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-      "role": "RESEARCHER",
+      "role": "USER",
       "fullName": {
        "en": "Zeynep Aydın",
        "ar": "زينب آيدن",
@@ -9340,21 +9000,21 @@
     "tr": "Soranice, biçimbilim, bölütleme, derlem yayımı, DDİ temel başarımları"
    },
    "citation": {
-    "en": "Berzinji, K., & Aydın, Z. (2025). A Corpus Approach to Sorani Morphological Segmentation. Computational Kurdish, 3(1), 1–24. IRC-2026-000117.",
-    "ar": "البرزنجي، كاروان، وآيدن، زينب (٢٠٢٥). مقاربة مدوّناتية لتقطيع الصرف في السورانية. الكردية الحاسوبية، ٣(١)، ١–٢٤. IRC-2026-000117.",
-    "ku": "بەرزنجی، کاروان، و ئایدن، زەینەب (٢٠٢٥). ڕوانگەیەکی کۆرپەسی بۆ بەشکردنی مۆرفۆلۆژیی سۆرانی. کوردیی ژمێریاری، ٣(١)، ١–٢٤. IRC-2026-000117.",
-    "tr": "Berzencî, K. ve Aydın, Z. (2025). Soranice Biçimbirimsel Bölütlemeye Derlem Temelli Bir Yaklaşım. Hesaplamalı Kürtçe, 3(1), 1-24. IRC-2026-000117."
+    "en": "Berzinji, K., & Aydın, Z. (2025). A Corpus Approach to Sorani Morphological Segmentation. Computational Kurdish, 3(1), 1–24. NIBRAS-89TN-AZ14-GVQS.",
+    "ar": "البرزنجي، كاروان، وآيدن، زينب (٢٠٢٥). مقاربة مدوّناتية لتقطيع الصرف في السورانية. الكردية الحاسوبية، ٣(١)، ١–٢٤. NIBRAS-89TN-AZ14-GVQS.",
+    "ku": "بەرزنجی، کاروان، و ئایدن، زەینەب (٢٠٢٥). ڕوانگەیەکی کۆرپەسی بۆ بەشکردنی مۆرفۆلۆژیی سۆرانی. کوردیی ژمێریاری، ٣(١)، ١–٢٤. NIBRAS-89TN-AZ14-GVQS.",
+    "tr": "Berzencî, K. ve Aydın, Z. (2025). Soranice Biçimbirimsel Bölütlemeye Derlem Temelli Bir Yaklaşım. Hesaplamalı Kürtçe, 3(1), 1-24. NIBRAS-89TN-AZ14-GVQS."
    }
   },
   {
    "id": "r-watermarks-erbil",
    "slug": "paper-watermarks-erbil-codices",
-   "ircId": "IRC-2026-000069",
+   "ircId": "NIBRAS-FNF6-NNZ1-HC5G",
    "researcherId": "u-yusuf",
    "researcher": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -9416,21 +9076,21 @@
     "tr": "filigranlar, kodikoloji, kâğıt tarihi, tarihlendirme, Erbil"
    },
    "citation": {
-    "en": "al-Mubarak, Y. (2025). Paper and Watermarks in Erbil-Region Codices. Codicology Notes, 4(3), 55–68. IRC-2026-000069.",
-    "ar": "المبارك، يوسف (٢٠٢٥). الورق والعلامات المائية في مخطوطات منطقة أربيل. ملاحظات في علم المخطوط، ٤(٣)، ٥٥–٦٨. IRC-2026-000069.",
-    "ku": "موبارەک، یوسف (٢٠٢٥). کاغەز و نیشانەی ئاوی لە دەستنووسەکانی ناوچەی هەولێر. تێبینی کۆدیکۆلۆجی، ٤(٣)، ٥٥–٦٨. IRC-2026-000069.",
-    "tr": "el-Mübârek, Y. (2025). Erbil Bölgesi Yazmalarında Kâğıt ve Filigranlar. Kodikoloji Notları, 4(3), 55-68. IRC-2026-000069."
+    "en": "al-Mubarak, Y. (2025). Paper and Watermarks in Erbil-Region Codices. Codicology Notes, 4(3), 55–68. NIBRAS-FNF6-NNZ1-HC5G.",
+    "ar": "المبارك، يوسف (٢٠٢٥). الورق والعلامات المائية في مخطوطات منطقة أربيل. ملاحظات في علم المخطوط، ٤(٣)، ٥٥–٦٨. NIBRAS-FNF6-NNZ1-HC5G.",
+    "ku": "موبارەک، یوسف (٢٠٢٥). کاغەز و نیشانەی ئاوی لە دەستنووسەکانی ناوچەی هەولێر. تێبینی کۆدیکۆلۆجی، ٤(٣)، ٥٥–٦٨. NIBRAS-FNF6-NNZ1-HC5G.",
+    "tr": "el-Mübârek, Y. (2025). Erbil Bölgesi Yazmalarında Kâğıt ve Filigranlar. Kodikoloji Notları, 4(3), 55-68. NIBRAS-FNF6-NNZ1-HC5G."
    }
   },
   {
    "id": "r-waqf-deeds",
    "slug": "waqf-deeds-legal-historical-sources",
-   "ircId": "IRC-2026-000112",
+   "ircId": "NIBRAS-AX6K-D8JF-TK90",
    "researcherId": "u-zeynep",
    "researcher": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -9482,7 +9142,7 @@
      "user": {
       "username": "mehmet.celik",
       "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-      "role": "RESEARCHER",
+      "role": "USER",
       "fullName": {
        "en": "Mehmet Çelik",
        "ar": "محمد تشيليك",
@@ -9517,16 +9177,16 @@
     "tr": "vakıf, vakfiye, medrese müfredatı, kütüphane tarihi, hukukî belgeler"
    },
    "citation": {
-    "en": "Aydın, Z. (2026). Waqf Endowment Deeds as Legal-Historical Sources. Studies in Islamic Institutions, 12(1), 30–58. IRC-2026-000112.",
-    "ar": "آيدن، زينب (٢٠٢٦). الوقفيات بوصفها مصادر فقهية تاريخية. دراسات في المؤسسات الإسلامية، ١٢(١)، ٣٠–٥٨. IRC-2026-000112.",
-    "ku": "ئایدن، زەینەب (٢٠٢٦). وەقفنامەکان وەک سەرچاوەی یاسایی-مێژوویی. لێکۆڵینەوە لە دامەزراوە ئیسلامییەکان، ١٢(١)، ٣٠–٥٨. IRC-2026-000112.",
-    "tr": "Aydın, Z. (2026). Hukukî-Tarihî Kaynak Olarak Vakfiyeler. İslam Kurumları Çalışmaları, 12(1), 30-58. IRC-2026-000112."
+    "en": "Aydın, Z. (2026). Waqf Endowment Deeds as Legal-Historical Sources. Studies in Islamic Institutions, 12(1), 30–58. NIBRAS-AX6K-D8JF-TK90.",
+    "ar": "آيدن، زينب (٢٠٢٦). الوقفيات بوصفها مصادر فقهية تاريخية. دراسات في المؤسسات الإسلامية، ١٢(١)، ٣٠–٥٨. NIBRAS-AX6K-D8JF-TK90.",
+    "ku": "ئایدن، زەینەب (٢٠٢٦). وەقفنامەکان وەک سەرچاوەی یاسایی-مێژوویی. لێکۆڵینەوە لە دامەزراوە ئیسلامییەکان، ١٢(١)، ٣٠–٥٨. NIBRAS-AX6K-D8JF-TK90.",
+    "tr": "Aydın, Z. (2026). Hukukî-Tarihî Kaynak Olarak Vakfiyeler. İslam Kurumları Çalışmaları, 12(1), 30-58. NIBRAS-AX6K-D8JF-TK90."
    }
   },
   {
    "id": "r-community-archives-ethics",
    "slug": "research-ethics-community-archives",
-   "ircId": "IRC-2026-000141",
+   "ircId": "NIBRAS-F4RG-EV7W-VXCG",
    "researcherId": "u-hana",
    "researcher": {
     "username": "hana.qadir",
@@ -9603,12 +9263,12 @@
   {
    "id": "r-urf-evidence",
    "slug": "urf-as-evidence-working-paper",
-   "ircId": "IRC-2026-000147",
+   "ircId": "NIBRAS-FZTX-RRV3-GT83",
    "researcherId": "u-amina",
    "researcher": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -9679,7 +9339,7 @@
   {
    "id": "r-madrasa-curricula",
    "slug": "madrasa-curricula-kurdish-regions",
-   "ircId": "IRC-2026-000052",
+   "ircId": "NIBRAS-0AR1-67H6-752H",
    "researcherId": "u-dilan",
    "researcher": {
     "username": "dilan.rebwar",
@@ -9752,21 +9412,21 @@
     "tr": "medrese, müfredat, öğrenci defterleri, Kürt eğitim tarihi"
    },
    "citation": {
-    "en": "Rêbwar, D. (2024). Madrasa Curricula in the Kurdish Regions, 1900–1950 (archived edition). Kurdish Education History, 6(1), 9–52. IRC-2026-000052.",
-    "ar": "ريبوار، ديلان (٢٠٢٤). مناهج المدارس الدينية في المناطق الكردية ١٩٠٠–١٩٥٠ (طبعة مؤرشفة). تاريخ التعليم الكردي، ٦(١)، ٩–٥٢. IRC-2026-000052.",
-    "ku": "ڕێبوار، دیلان (٢٠٢٤). پرۆگرامی خوێندنی مەدرەسە لە ناوچە کوردییەکاندا، ١٩٠٠–١٩٥٠ (وەشانی ئەرشیفکراو). مێژووی پەروەردەی کوردی، ٦(١)، ٩–٥٢. IRC-2026-000052.",
-    "tr": "Rêbwar, D. (2024). Kürt Bölgelerinde Medrese Müfredatı, 1900-1950 (arşiv baskısı). Kürt Eğitim Tarihi, 6(1), 9-52. IRC-2026-000052."
+    "en": "Rêbwar, D. (2024). Madrasa Curricula in the Kurdish Regions, 1900–1950 (archived edition). Kurdish Education History, 6(1), 9–52. NIBRAS-0AR1-67H6-752H.",
+    "ar": "ريبوار، ديلان (٢٠٢٤). مناهج المدارس الدينية في المناطق الكردية ١٩٠٠–١٩٥٠ (طبعة مؤرشفة). تاريخ التعليم الكردي، ٦(١)، ٩–٥٢. NIBRAS-0AR1-67H6-752H.",
+    "ku": "ڕێبوار، دیلان (٢٠٢٤). پرۆگرامی خوێندنی مەدرەسە لە ناوچە کوردییەکاندا، ١٩٠٠–١٩٥٠ (وەشانی ئەرشیفکراو). مێژووی پەروەردەی کوردی، ٦(١)، ٩–٥٢. NIBRAS-0AR1-67H6-752H.",
+    "tr": "Rêbwar, D. (2024). Kürt Bölgelerinde Medrese Müfredatı, 1900-1950 (arşiv baskısı). Kürt Eğitim Tarihi, 6(1), 9-52. NIBRAS-0AR1-67H6-752H."
    }
   },
   {
    "id": "r-zangana-dating",
    "slug": "redating-zangana-miscellany",
-   "ircId": "IRC-2026-000061",
+   "ircId": "NIBRAS-BASP-6PAV-2JRZ",
    "researcherId": "u-omar",
    "researcher": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -9829,21 +9489,21 @@
     "tr": "geri çekme, filigranlar, tarihlendirme, mecmua, düzeltme"
    },
    "citation": {
-    "en": "Shaheen, O. (2024). Re-dating the Zangana Miscellany [Retracted]. Codicology Notes, 3(2), 41–57. IRC-2026-000061.",
-    "ar": "شاهين، عمر (٢٠٢٤). إعادة تأريخ المجموع الزنكنة‌ي [مسحوب]. ملاحظات في علم المخطوط، ٣(٢)، ٤١–٥٧. IRC-2026-000061.",
-    "ku": "شاهین، عومەر (٢٠٢٤). مێژوودانانەوەی کۆکراوەی زەنگەنە [پاشگەزکراوە]. تێبینی کۆدیکۆلۆجی، ٣(٢)، ٤١–٥٧. IRC-2026-000061.",
-    "tr": "Şahin, Ö. (2024). Zengene Mecmuasının Yeniden Tarihlendirilmesi [Geri Çekildi]. Kodikoloji Notları, 3(2), 41-57. IRC-2026-000061."
+    "en": "Shaheen, O. (2024). Re-dating the Zangana Miscellany [Retracted]. Codicology Notes, 3(2), 41–57. NIBRAS-BASP-6PAV-2JRZ.",
+    "ar": "شاهين، عمر (٢٠٢٤). إعادة تأريخ المجموع الزنكنة‌ي [مسحوب]. ملاحظات في علم المخطوط، ٣(٢)، ٤١–٥٧. NIBRAS-BASP-6PAV-2JRZ.",
+    "ku": "شاهین، عومەر (٢٠٢٤). مێژوودانانەوەی کۆکراوەی زەنگەنە [پاشگەزکراوە]. تێبینی کۆدیکۆلۆجی، ٣(٢)، ٤١–٥٧. NIBRAS-BASP-6PAV-2JRZ.",
+    "tr": "Şahin, Ö. (2024). Zengene Mecmuasının Yeniden Tarihlendirilmesi [Geri Çekildi]. Kodikoloji Notları, 3(2), 41-57. NIBRAS-BASP-6PAV-2JRZ."
    }
   },
   {
    "id": "r-fiqh-of-water",
    "slug": "fiqh-of-water-scarcity-rulings",
-   "ircId": "IRC-2026-000138",
+   "ircId": "NIBRAS-EXZ4-QG3J-9875",
    "researcherId": "u-mehmet",
    "researcher": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -9931,10 +9591,10 @@
     "tr": "şirb, su hakları, kuraklık, köy meclisleri, uygulamalı fıkıh"
    },
    "citation": {
-    "en": "Çelik, M., & Qadir, H. (2026). The Fiqh of Water Scarcity. Journal of Applied Islamic Ethics, 7(2), 5–33. IRC-2026-000138.",
-    "ar": "تشيليك، محمد، وقادر، هناء (٢٠٢٦). فقه شحّ المياه. مجلة الأخلاق الإسلامية التطبيقية، ٧(٢)، ٥–٣٣. IRC-2026-000138.",
-    "ku": "چەلیک، مەحمەد، و قادر، هەنا (٢٠٢٦). فیقهی کەمیی ئاو. گۆڤاری ئەخلاقی ئیسلامیی پراکتیکی، ٧(٢)، ٥–٣٣. IRC-2026-000138.",
-    "tr": "Çelik, M. ve Kadir, H. (2026). Su Kıtlığının Fıkhı. Uygulamalı İslam Ahlakı Dergisi, 7(2), 5-33. IRC-2026-000138."
+    "en": "Çelik, M., & Qadir, H. (2026). The Fiqh of Water Scarcity. Journal of Applied Islamic Ethics, 7(2), 5–33. NIBRAS-EXZ4-QG3J-9875.",
+    "ar": "تشيليك، محمد، وقادر، هناء (٢٠٢٦). فقه شحّ المياه. مجلة الأخلاق الإسلامية التطبيقية، ٧(٢)، ٥–٣٣. NIBRAS-EXZ4-QG3J-9875.",
+    "ku": "چەلیک، مەحمەد، و قادر، هەنا (٢٠٢٦). فیقهی کەمیی ئاو. گۆڤاری ئەخلاقی ئیسلامیی پراکتیکی، ٧(٢)، ٥–٣٣. NIBRAS-EXZ4-QG3J-9875.",
+    "tr": "Çelik, M. ve Kadir, H. (2026). Su Kıtlığının Fıkhı. Uygulamalı İslam Ahlakı Dergisi, 7(2), 5-33. NIBRAS-EXZ4-QG3J-9875."
    }
   }
  ],
@@ -9963,7 +9623,7 @@
    "user": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -9996,7 +9656,7 @@
    "user": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -10029,7 +9689,7 @@
    "user": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -10062,7 +9722,7 @@
    "user": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -10161,7 +9821,7 @@
    "user": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -10194,7 +9854,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -10227,7 +9887,7 @@
    "user": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -10260,7 +9920,7 @@
    "user": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -10293,7 +9953,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -10326,7 +9986,7 @@
    "user": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -10359,7 +10019,7 @@
    "user": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -10425,7 +10085,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -10458,7 +10118,7 @@
    "user": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -10491,7 +10151,7 @@
    "user": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -10557,7 +10217,7 @@
    "user": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -10590,7 +10250,7 @@
    "user": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -10623,7 +10283,7 @@
    "user": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -10689,7 +10349,7 @@
    "user": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -10722,7 +10382,7 @@
    "user": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -10788,7 +10448,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -10821,7 +10481,7 @@
    "user": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -10854,7 +10514,7 @@
    "user": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -10920,7 +10580,7 @@
    "user": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -10986,7 +10646,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -11019,7 +10679,7 @@
    "user": {
     "username": "omar.shaheen",
     "profileImage": null,
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Omar Shaheen",
      "ar": "عمر شاهين",
@@ -11052,7 +10712,7 @@
    "user": {
     "username": "mehmet.celik",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%234a6b8a'/><g fill='none' stroke='%23EAF2FA' stroke-width='2.5'><path d='M26 62c8 0 8-28 16-28s8 28 16 28 12-10 12-28'/><circle cx='30' cy='34' r='3'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Mehmet Çelik",
      "ar": "محمد تشيليك",
@@ -11085,7 +10745,7 @@
    "user": {
     "username": "zeynep.aydin",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%236b5b8a'/><g fill='none' stroke='%23EDE7F6' stroke-width='2.5'><path d='M22 68c10-34 42-34 52 0'/><path d='M34 68V34M48 68V26M62 68V34'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Zeynep Aydın",
      "ar": "زينب آيدن",
@@ -11118,7 +10778,7 @@
    "user": {
     "username": "amina.tahir",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23002147'/><g fill='none' stroke='%23B9D6F2' stroke-width='2.5'><path d='M48 16l22 12v40L48 80 26 68V28z'/><circle cx='48' cy='48' r='11'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Amina Tahir",
      "ar": "آمنة طاهر",
@@ -11151,7 +10811,7 @@
    "user": {
     "username": "yusuf.mubarak",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%238a4a5b'/><g fill='none' stroke='%23FBEFE2' stroke-width='2.5'><circle cx='48' cy='48' r='26'/><circle cx='48' cy='48' r='16'/><path d='M48 8v80M8 48h80'/></g></svg>",
-    "role": "SCHOLAR",
+    "role": "USER",
     "fullName": {
      "en": "Yusuf al-Mubarak",
      "ar": "يوسف المبارك",
@@ -11184,7 +10844,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -11283,7 +10943,7 @@
    "user": {
     "username": "karwan.berzinji",
     "profileImage": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%235b7a67'/><g fill='none' stroke='%23F2EFE6' stroke-width='2.5'><rect x='24' y='18' width='48' height='60' rx='3'/><path d='M34 34h28M34 46h28M34 58h18'/></g></svg>",
-    "role": "RESEARCHER",
+    "role": "USER",
     "fullName": {
      "en": "Karwan Berzinji",
      "ar": "كاروان البرزنجي",
@@ -14876,31 +14536,6 @@
     "ar": "أجاب عمر عن سؤالك في شروط قبول الحديث المرسل.",
     "ku": "عومەر وەڵامی پرسیارەکەتی دایەوە دەربارەی مەرجەکانی وەرگرتنی حەدیسی مورسەل.",
     "tr": "Ömer, mürsel rivayetin kabul şartlarına dair sorunu yanıtladı."
-   }
-  },
-  {
-   "id": "n-06",
-   "type": "ANSWER_ACCEPTED",
-   "actorId": "u-zeynep",
-   "lastActorId": null,
-   "aggregateCount": 1,
-   "resourceType": "Question",
-   "ref": 1,
-   "resourceId": null,
-   "link": null,
-   "isRead": true,
-   "minutesAgo": 310,
-   "title": {
-    "en": "Your answer was accepted as best",
-    "ar": "قُبلت إجابتك كأفضل إجابة",
-    "ku": "وەڵامەکەت وەک باشترین وەڵام وەرگیرا",
-    "tr": "Cevabın en iyi cevap seçildi"
-   },
-   "body": {
-    "en": "Zeynep accepted your answer on the difference between takhrij and ta'lil.",
-    "ar": "اعتمدت زينب إجابتك في الفرق بين التخريج والتعليل.",
-    "ku": "زەینەب وەڵامەکەتی دەربارەی جیاوازی نێوان تەخریج و تەعلیل وەرگرت.",
-    "tr": "Zeynep, tahrîc ile ta'lîl arasındaki farka dair cevabını kabul etti."
    }
   },
   {

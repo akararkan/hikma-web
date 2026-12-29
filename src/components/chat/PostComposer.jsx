@@ -22,16 +22,19 @@ import { isModerationError } from '../../lib/moderation.js'
 import { api } from '../../api/index.js'
 import { chatError } from './chatErrors.js'
 
+/* LOCATION moved to its own sheet (LocationSheet: permission states, accuracy, approximate, live sharing). The kind
+   stays supported by the send code below only as the fallback for a deployment with static locations switched off. */
 const KINDS = [
   ['POLL',     'Poll',     'qna',   'A question with options people vote on.'],
-  ['LOCATION', 'Location', 'pin',   'A point on the map, with an optional name.'],
   ['CONTACT',  'Contact',  'user',  'Someone’s name and number.'],
 ]
 
-const MAX_OPTIONS = 10
+const MAX_OPTIONS = 12
 
-export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
-  const [kind, setKind] = React.useState('POLL')
+export function PostComposer({ conversationId, replyToId, initialKind = 'POLL', onClose, onSent }) {
+  const [kind, setKind] = React.useState(KINDS.some(k => k[0] === initialKind) ? initialKind : 'POLL')
+  // A poll may close on its own (server: in the future, within 30 days). '' = no deadline.
+  const [closesIn, setClosesIn] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   /* These payloads carry more moderated text than a plain message does: the
      server scores `poll_question` and every `poll_option[i]` separately, plus
@@ -105,6 +108,7 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
             quiz,
             correctOptionIndex: quiz ? Math.min(correct, cleanOptions.length - 1) : null,
             explanation: quiz && explanation.trim() ? explanation.trim() : null,
+            closesAt: closesIn ? new Date(Date.now() + Number(closesIn) * 3600_000).toISOString() : undefined,
           },
         }
         : kind === 'LOCATION' ? {
@@ -214,6 +218,16 @@ export function PostComposer({ conversationId, replyToId, onClose, onSent }) {
                   </button>
                 )}
               </div>
+              <label className="fm-field">
+                <span>Closes</span>
+                <select className="field" value={closesIn} onChange={e => setClosesIn(e.target.value)} aria-label="When the poll closes">
+                  <option value="">Never</option>
+                  <option value="1">In 1 hour</option>
+                  <option value="24">In 24 hours</option>
+                  <option value="72">In 3 days</option>
+                  <option value="168">In 7 days</option>
+                </select>
+              </label>
 
               <div className="ci-row">
                 <Icon name="award"/>

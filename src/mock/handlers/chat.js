@@ -19,6 +19,7 @@
    ========================================================= */
 import { page, paging, mockError, agoIso, seeded, NO_CONTENT } from '../util.js'
 import { fakeVerdict, blockedError, screenMockUpload } from './moderation.js'
+import { seedShareCards } from './nsc.js'
 
 /* The viewer the fixture was written around. If another slice of the
    fixture names a different signed-in user, the two ids are swapped
@@ -75,7 +76,7 @@ function dropConvo(db, id) {
 
 /** The message log of a conversation. */
 function thread(db, id) {
-  if (db.messages?.[id]) return db.messages[id]
+  if (db.messages?.[id]) return seedShareCards(db, id, db.messages[id])
   db.messages = db.messages || {}
   db.messages[id] = []
   return db.messages[id]
@@ -234,6 +235,7 @@ function msgDto(db, m, convId) {
     poll: pollDto(m.poll),
     location: m.location || null,
     contact: m.contact || null,
+    share: m.share || null,          // SHARE messages: a reference card (docs/notifications contract §6)
   }
 }
 

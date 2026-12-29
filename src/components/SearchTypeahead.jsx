@@ -18,6 +18,12 @@
    (aborted on every keystroke), nothing fetched on mount, and
    nothing fetched at all while the field is unfocused.
 
+   TAG & SEARCH ENGINE v2 (docs/search/TAG_SEARCH.md): the field now also asks GET /api/v1/search/suggest — tags (#),
+   people (@), popular queries and the reader's recent searches, each with its own icon — and "search everything" opens
+   the new /search page (tabs, filters, highlights). The classic hits below stay for the surfaces the new engine does not
+   cover (questions, answers, research, sounds); posts, reels, people and tags come from the new suggestions. If the new
+   endpoint is down the old tag prefix rows come back, so the box never gets worse.
+
    Tags ride ALONGSIDE the entity hits rather than inside them —
    /tags/search is a Cassandra prefix scan over usage counters,
    not a BM25 ranking, so merging the two lists would imply a
@@ -27,6 +33,9 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from './ui.jsx'
 import { api, hitHref } from '../api/index.js'
+import { useSuggestions, useSuggestionActions } from './search/useSuggestions.js'
+import { useSearchText } from '../lib/searchStrings.js'
+import { cleanQuery, formatCount } from '../lib/searchText.js'
 
 const KIND = {
   POST:     { icon:'feed',      label:'Post' },
@@ -64,6 +73,9 @@ export function SearchTypeahead() {
   const boxRef = React.useRef(null)
 
   const term = q.trim()
+  const { t, lang } = useSearchText()
+  const sug = useSuggestions(cleanQuery(q), open, { limit: 6 })
+  const actOn = useSuggestionActions()
 
   React.useEffect(() => {
     /* Deleting back below the threshold must also KILL the request already on
@@ -81,7 +93,7 @@ export function SearchTypeahead() {
       setBusy(true)
       try {
         const [res, tagRows] = await Promise.all([
-          api.search.stream(term, { size: 8, signal: ctl.signal }),
+          api.search.stream(term, { size: 8, types: ['QUESTION', 'ANSWER', 'RESEARCH', 'SOUND'], signal: ctl.signal }),
           api.tags.search({ prefix: term.replace(/^#/, ''), limit: 3 }).catch(() => []),
         ])
         if (ctl.signal.aborted) return
@@ -110,7 +122,7 @@ export function SearchTypeahead() {
   const goAll = () => {
     if (!term) return
     setOpen(false)
-    navigate('/explore?q=' + encodeURIComponent(term))
+    navigate('/search?q=' + encodeURIComponent(cleanQuery(term)))
   }
   const openHit = (hit) => {
     setOpen(false)
@@ -125,20 +137,27 @@ export function SearchTypeahead() {
   /* One flat list for the keyboard: -1 is the "search everything" row, then
      the entity hits, then the tags. Keeping it flat is what makes ↓↓↓ feel
      like one list instead of three. */
-  const rows = [...hits.map(h => ({ kind:'hit', hit:h })), ...tags.map(t => ({ kind:'tag', tag:t }))]
+  const pickSuggestion = (sg) => {
+    setOpen(false)
+    actOn(sg, { search: (query) => { setQ(query); navigate('/search?q=' + encodeURIComponent(cleanQuery(query))) } })
+  }
+  const suggestionRows = sug.items.map(sg => ({ kind:'sug', sug:sg }))
+  /* Old tag rows only when the new suggestions failed — otherwise the same tag would show twice. */
+  const legacyTagRows = sug.error ? tags.map(tg => ({ kind:'tag', tag:tg })) : []
+  const rows = [...suggestionRows, ...hits.map(h => ({ kind:'hit', hit:h })), ...legacyTagRows]
   const onKey = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault()
       const row = rows[active]
       if (!row) return goAll()
-      return row.kind === 'hit' ? openHit(row.hit) : openTag(row.tag.tag)
+      return row.kind === 'hit' ? openHit(row.hit) : row.kind === 'sug' ? pickSuggestion(row.sug) : openTag(row.tag.tag)
     }
     if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); return }
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(i => Math.min(i + 1, rows.length - 1)) }
     if (e.key === 'ArrowUp')   { e.preventDefault(); setActive(i => Math.max(i - 1, -1)) }
   }
 
-  const showPop = open && term.length >= 2
+  const showPop = open && (term.length >= 2 || (!term && sug.items.length > 0))
 
   return (
     <div className="tb-search" ref={boxRef}>
@@ -148,7 +167,7 @@ export function SearchTypeahead() {
         onChange={e => { setQ(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKey}
-        placeholder="Search posts, research, scholars, sounds…"
+        placeholder="Search posts, research, people, sounds…"
         role="combobox"
         aria-expanded={showPop}
         aria-controls="tb-search-pop"
@@ -156,18 +175,37 @@ export function SearchTypeahead() {
       />
       {showPop && (
         <div className="tb-pop" id="tb-search-pop" role="listbox">
-          <button
-            type="button"
-            className={'tb-pop-all' + (active === -1 ? ' on' : '')}
-            onMouseDown={e => e.preventDefault()}
-            onMouseEnter={() => setActive(-1)}
-            onClick={goAll}>
-            <Icon name="search" className="xs"/>
-            <span>Search everything for “<b>{term}</b>”</span>
-            {busy && <i className="tb-pop-busy" aria-hidden="true"/>}
-          </button>
+          {term && (
+            <button
+              type="button"
+              className={'tb-pop-all' + (active === -1 ? ' on' : '')}
+              onMouseDown={e => e.preventDefault()}
+              onMouseEnter={() => setActive(-1)}
+              onClick={goAll}>
+              <Icon name="search" className="xs"/>
+              <span>Search everything for “<b>{term}</b>”</span>
+              {busy && <i className="tb-pop-busy" aria-hidden="true"/>}
+            </button>
+          )}
 
-          {rows.map((row, i) => row.kind === 'hit' ? (
+          {rows.map((row, i) => row.kind === 'sug' ? (
+            <button
+              key={`sug:${row.sug.type}:${row.sug.key || row.sug.text}`}
+              type="button"
+              role="option"
+              aria-selected={active === i}
+              className={'tb-pop-row' + (active === i ? ' on' : '')}
+              onMouseDown={e => e.preventDefault()}
+              onMouseEnter={() => setActive(i)}
+              onClick={() => pickSuggestion(row.sug)}>
+              <span className="tb-pop-ic"><Icon name={{ TAG:'hash', PERSON:'user', QUERY:'search', RECENT:'clock' }[row.sug.type] || 'search'} className="xs"/></span>
+              <span className="tb-pop-tx">
+                <b dir="auto">{row.sug.text}</b>
+                {(row.sug.subtitle || row.sug.count > 0) && <small className="muted" dir="auto">{row.sug.subtitle || t('search.suggest.posts_count', { count: row.sug.count, countText: formatCount(row.sug.count, lang) })}</small>}
+              </span>
+              <span className="tb-pop-kind">{t(`search.suggest.${row.sug.type.toLowerCase()}`)}</span>
+            </button>
+          ) : row.kind === 'hit' ? (
             <button
               key={`${row.hit.contentType}:${row.hit.contentId}`}
               type="button"

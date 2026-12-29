@@ -26,6 +26,8 @@ import { mockEnabled } from '../mock/flag.js'
 import { API_BASE, assetUrl, session } from './config.js'
 import { authorFrom, handleOf, timeAgo } from './adapters.js'
 import { mid } from './ids.js'
+import { eventFrom } from '../lib/chatEventsModel.js'
+import { shareCardFrom } from './share.js'
 /* ---------- small shared helpers ---------- */
 
 /** Spring `Page` → the list shape the rest of the app uses (same as users.js). */
@@ -81,9 +83,33 @@ function mediaFrom(m) {
     height: m?.height ?? null,
     durationMs: m?.durationMs ?? null,
     waveform: m?.waveform || null,              // VOICE: sampled amplitudes for the scrubber
+    /* The chat_attachments id (null on legacy refs) — the voice player reports "heard" with it, view-once opens with it. */
+    attachmentId: m?.attachmentId || null,
     fileName: m?.fileName || '',
     altText: m?.altText || '',
+    /* READY | DELETED | BLOCKED (null on legacy refs and realtime frames). DELETED/BLOCKED arrive with no url/key/thumb:
+       the bytes are gone (deleted for everyone, expired, an admin take-down, a later scan) — render a placeholder. */
+    state: m?.state || null,
+    gone: m?.state === 'DELETED' || m?.state === 'BLOCKED',
+    /* View-once photo / voice (backend §15.2): no url ever rides on the ref — the recipient opens it once.
+       viewOnceStatus: recipient AVAILABLE | OPENED | EXPIRED · sender SENT | OPENED (≥ 1 recipient opened). */
+    viewOnce: m?.viewOnce === true,
+    viewOnceStatus: m?.viewOnceStatus || null,
+    /* Optimized chat photo (backend §16, image pipeline ACTIVE only): presigned private `opt*` URLs + placeholders.
+       Never present on view-once / DELETED / BLOCKED refs; absent → render `url` as before. */
+    variants: chatVariantsFrom(m),
+    thumbhash: m?.viewOnce || m?.state === 'DELETED' || m?.state === 'BLOCKED' ? null : (m?.thumbhash || null),
+    dominantColor: m?.viewOnce || m?.state === 'DELETED' || m?.state === 'BLOCKED' ? null : (m?.dominantColor || null),
   }
+}
+
+/** Presigned variant map of a chat photo (absolute already; assetUrl keeps relative ones working). */
+function chatVariantsFrom(m) {
+  const raw = m?.variants
+  if (!raw || m?.viewOnce || m?.state === 'DELETED' || m?.state === 'BLOCKED') return null
+  const out = {}
+  for (const k of Object.keys(raw)) if (raw[k]) out[k] = assetUrl(raw[k])
+  return Object.keys(out).length ? out : null
 }
 
 /** PollResponse → view poll (the in-POST poll; story A/B polls are separate).
@@ -113,11 +139,19 @@ export function pollFrom(dto) {
     correctOptionIndex: dto.correctOptionIndex ?? null,
     explanation: dto.explanation || '',
     closed: !!dto.closed,
+    closesAt: dto.closesAt || null,        // the deadline, if any — render a countdown and treat as closed after it
     totalVoters: total,
     myVotes,
     voted: myVotes.length > 0,
     revealed: !!dto.closed || myVotes.length > 0,
   }
+}
+
+/** `systemParams` arrives as a JSON string; a bad payload must never break the thread. */
+function parseSystemParams(raw) {
+  if (!raw) return null
+  if (typeof raw === 'object') return raw
+  try { return JSON.parse(raw) } catch { return null }
 }
 
 /** LocationDto — round-tripped verbatim by the server. */
@@ -127,6 +161,14 @@ function locationFrom(l) {
     latitude: l.latitude, longitude: l.longitude,
     name: l.name || '', address: l.address || '',
     live: !!l.live, livePeriodSeconds: l.livePeriodSeconds ?? null,
+    /* CH1 additions (all optional): the device's reported accuracy, whether the sender chose "approximate" (the server
+       already rounded the coordinates), a mocked-position flag the server turned into `unverified`, and — for a live
+       share — the session id and end time. A LIVE_LOCATION message carries NO coordinates by design. */
+    accuracyMeters: l.accuracyMeters ?? null,
+    approximate: !!l.approximate,
+    unverified: !!l.unverified,
+    sessionId: l.sessionId || null,
+    endsAt: l.endsAt || null,
   }
 }
 
@@ -184,14 +226,20 @@ export function msgFrom(dto) {
     // everyone else. Computed server-side at read time via a bulk lookup.
     starred: !!dto.starred,
     systemEvent: dto.systemEvent || null,
+    /* SYSTEM messages: { k: 'chat.group.member_added', p: { actor, target, n, … } } — rendered with the group catalog
+       (lib/chatGroups.renderSystemMessage); `body` stays the English fallback. Null on every other type. */
+    systemParams: parseSystemParams(dto.systemParams),
     createdAt: dto.createdAt || null,
-    isSystem: type === 'SYSTEM' || !!dto.systemEvent,
+    /* REMOVED_BY_ADMIN is the marker on a TOMBSTONE (an admin deleted a member's message), not a timeline notice. */
+    isSystem: type === 'SYSTEM' || (!!dto.systemEvent && dto.systemEvent !== 'REMOVED_BY_ADMIN'),
     time: timeAgo(dto.createdAt),               // convenience label; bubbles may format their own
 
     /* ---- typed payloads (present only for their own `type`) ---- */
     poll: pollFrom(dto.poll),
     location: locationFrom(dto.location),
     contact: contactFrom(dto.contact),
+    /* A shared post / reel / profile arrives as a reference card (docs/notifications contract §6); null for every other type. */
+    share: shareCardFrom(dto.share),
   }
 }
 
@@ -200,6 +248,8 @@ export function convoFrom(dto) {
   if (!dto) return null
   const type = dto.type || 'DIRECT'
   const isGroup = type === 'GROUP'
+  // The private "Saved messages" self-chat (one member, the owner) — titled from the type, never from a peer.
+  const isSaved = type === 'SAVED'
   // DMs render as a person (avatar + verify); groups render as a title + group art.
   const peer = dto.peer
     ? authorFrom({ id: dto.peer.userId, username: dto.peer.username, fullName: dto.peer.fullName })
@@ -211,6 +261,7 @@ export function convoFrom(dto) {
     id: dto.id,
     type,
     isGroup,
+    isSaved,
     title: dto.title || '',
     description: dto.description || '',
     avatarUrl: assetUrl(dto.avatarUrl || null),
@@ -245,13 +296,20 @@ export function convoFrom(dto) {
     mutedUntil,
     // `mutedUntil` is an instant, not a flag — a past value means the mute lapsed.
     muted: !!mutedUntil && new Date(mutedUntil).getTime() > Date.now(),
+    /* Server-backed mention state (backend CHAT_GROUPS §12): "mentions only" mute, the unread mention badge, and the
+       two jump targets — the oldest unread mention, and the read marker to load AFTER for "jump to first unread". */
+    mentionsOnly: !!dto.mentionsOnly,
+    unreadMentionCount: dto.unreadMentionCount ?? 0,
+    firstUnreadMentionMessageId: mid(dto.firstUnreadMentionMessageId),
+    jumpToUnreadAfterMessageId: mid(dto.jumpToUnreadAfterMessageId),
     pinned: !!dto.pinned,
     archived: !!dto.archived,
     peer,
     createdAt: dto.createdAt || null,
     time: timeAgo(at),
-    displayTitle: isGroup ? (dto.title || 'Group') : (peer?.full || dto.title || 'Conversation'),
-    _author: isGroup ? null : peer,
+    displayTitle: isSaved ? 'Saved messages'
+      : isGroup ? (dto.title || 'Group') : (peer?.full || dto.title || 'Conversation'),
+    _author: (isGroup || isSaved) ? null : peer,
   }
 }
 
@@ -376,6 +434,21 @@ const EVENT_HANDLER = {
   'request.new':          'onRequest',
   /* `poll.updated` is viewer-NEUTRAL (no myVotes). */
   'poll.updated':         'onPoll',
+  /* ---- chat media / location / groups (backend docs/chat/*) ---- */
+  'attachment.ready':     'onAttachment',     // sender only — AttachmentView
+  'attachment.updated':   'onAttachment',     // sender only — FAILED / BLOCKED (failCode)
+  'voice.heard':          'onVoiceHeard',     // sender only — a listener played the note
+  'live_location.update': 'onLive',           // members with the map open — LiveLocationView with a position
+  'live_location.ended':  'onLive',           // everyone who reads the chat, once — no position
+  'member.added':         'onGroupEvent',
+  'member.removed':       'onGroupEvent',
+  'group.join_request':   'onGroupEvent',     // to admins
+  'group.invitation':     'onGroupEvent',     // to the invitee
+  'pin.changed':          'onGroupEvent',
+  /* ---- BF1 additions (backend CHAT_MEDIA_LOCATION §15.8) ---- */
+  'view_once.opened':      'onViewOnceOpened',     // the sender — a recipient opened a view-once message
+  'attachment.taken_down': 'onAttachmentGone',     // every member — drop that bubble's media
+  'group.event':           'onScheduleEvent',      // every member — a group event / meeting point changed
 }
 
 /* An unnamed `message` frame (or a server that switched casing) carries its own
@@ -429,6 +502,39 @@ function adaptEvent(type, d = {}) {
       return { type, conversationId: d.conversationId, userId: d.userId, memberChange: d.memberChange || null, role: d.role || null }
     case 'request.new':
       return { type, conversationId: d.conversationId, request: requestFrom(d.request) }
+
+    /* ---- chat media / location ---- */
+    case 'attachment.ready':
+    case 'attachment.updated':
+      return { type, conversationId: d.conversationId, attachment: d.attachment || null }
+    case 'voice.heard':
+      return { type, conversationId: d.conversationId, messageId: mid(d.messageId), userId: d.userId }
+    case 'live_location.update':
+    case 'live_location.ended':
+      return { type, conversationId: d.conversationId, liveLocation: d.liveLocation || null, messageId: mid(d.messageId ?? d.liveLocation?.messageId) }
+
+    /* ---- groups ---- */
+    case 'member.added':
+    case 'member.removed':
+    case 'group.join_request':
+    case 'group.invitation':
+    case 'pin.changed':
+      return {
+        type, conversationId: d.conversationId, userId: d.userId || null,
+        memberChange: d.memberChange || null, role: d.role || null, messageId: mid(d.messageId),
+      }
+
+    /* ---- BF1 additions ---- */
+    case 'view_once.opened':
+      return {
+        type, conversationId: d.conversationId, messageId: mid(d.payload?.messageId ?? d.messageId),
+        attachmentId: d.payload?.attachmentId || null, userId: d.payload?.userId || null, allOpened: !!d.payload?.allOpened,
+      }
+    case 'attachment.taken_down':
+      return { type, conversationId: d.conversationId, messageId: mid(d.payload?.messageId ?? d.messageId), attachmentId: d.payload?.attachmentId || null }
+    case 'group.event':
+      /* The broadcast copy has myResponse:null and canEdit:false — consumers re-read their own view. */
+      return { type, conversationId: d.conversationId, change: d.payload?.change || null, event: eventFrom(d.payload?.event) }
 
     /* ---- polls ---- */
     case 'poll.updated':
@@ -594,11 +700,13 @@ export const chat = {
      *  LOCATION with no `location`, is a 400. Each one is therefore attached
      *  only under its own type rather than "whatever the caller passed", so a
      *  composer that forgets to clear stale state cannot poison the send. */
-    async send(convId, { clientNonce, type = 'TEXT', body, replyToId, media, poll, location, contact } = {}) {
+    async send(convId, { clientNonce, type = 'TEXT', body, replyToId, media, poll, location, contact, viewOnce } = {}) {
       return msgFrom(await http.post(`/api/v1/conversations/${convId}/messages`, {
         clientNonce, type, body,
         replyToId: replyToId ?? undefined,
         media: media || undefined,
+        /* View once: exactly ONE uploaded IMAGE or VOICE attachment; the server refuses anything else (VIEW_ONCE_KIND). */
+        viewOnce: viewOnce ? true : undefined,
         poll:     type === 'POLL'     ? poll     : undefined,
         location: type === 'LOCATION' ? location : undefined,
         contact:  type === 'CONTACT'  ? contact  : undefined,
@@ -714,7 +822,15 @@ export const chat = {
       }))
     },
     discard(convId) { return http.del(`/api/v1/conversations/${convId}/draft`) },    // 204, idempotent
+    /** Every draft of mine across chats, newest first — a second device restores them (backend §15.6). */
+    async all({ limit = 100 } = {}) {
+      const rows = await http.get('/api/v1/chat/drafts', { limit })
+      return (rows || []).map(draftFrom).filter(Boolean)
+    },
   },
+
+  /** My private "Saved messages" conversation (created on first call). Use the normal message APIs with its id. */
+  async saved() { return convoFrom(await http.get('/api/v1/chat/saved')) },
 
   /* ---------- scheduled (send-later) messages ----------
      The row lives in Postgres; a poller fires it through the NORMAL send path
@@ -734,6 +850,26 @@ export const chat = {
       return (rows || []).map(scheduledFrom).filter(Boolean)
     },
     cancel(scheduledId) { return http.del(`/api/v1/messaging/scheduled/${scheduledId}`) },               // 204
+    /** Every PENDING scheduled message of mine across chats, soonest first. */
+    async all() {
+      const rows = await http.get('/api/v1/chat/scheduled')
+      return (rows || []).map(scheduledFrom).filter(Boolean)
+    },
+    /** There is no edit endpoint: an edit is cancel + schedule again (a fresh nonce, so the new row is not
+     *  deduplicated against the cancelled one). The cancel goes first — if it fails nothing changes. */
+    async reschedule(row, { scheduledAt, body } = {}) {
+      await chat.scheduled.cancel(row.id)
+      return chat.scheduled.create(row.conversationId, {
+        scheduledAt: scheduledAt || row.scheduledAt,
+        clientNonce: (globalThis.crypto?.randomUUID?.() || `s-${Date.now()}-${Math.random().toString(36).slice(2)}`),
+        type: row.type, body: body ?? row.body, replyToId: row.replyToId,
+        media: (row.media || [])
+          .map(m => (m.attachmentId ? { attachmentId: m.attachmentId }
+            : { kind: m.kind, storageKey: m.storageKey, mime: m.mime, bytes: m.bytes, fileName: m.fileName,
+                durationMs: m.durationMs ?? undefined, waveform: m.waveform ?? undefined }))
+          .filter(m => m.attachmentId || m.storageKey),
+      })
+    },
   },
 
   /* ---------- chat privacy settings (the symmetric gates) ----------

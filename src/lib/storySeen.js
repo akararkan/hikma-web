@@ -141,3 +141,68 @@ export function markMyStorySeen(newestAt, views) {
 export function resetStorySeen() {
   try { localStorage.removeItem(KEY); localStorage.removeItem(MY_KEY) } catch { /* noop */ }
 }
+
+/* =========================================================
+   FRAME-level seen — where playback resumes, and when a ring goes dark
+   ---------------------------------------------------------
+   The author-level stamp above answers "has this author posted something I
+   haven't opened?". Playback needs the finer question: WHICH frame do I start
+   on, and has the viewer reached the author's LAST frame yet? So each frame the
+   viewer has actually played (or moved past) is remembered by id, and the
+   author's ring stamp is advanced only to the furthest frame seen — never to the
+   newest frame just because the viewer opened the story. That is the Instagram
+   behaviour: leave halfway and the ring stays lit and the next open resumes at
+   the first frame you have not seen.
+   ========================================================= */
+
+const ITEM_KEY = 'ika:story-seen-items'
+const ITEM_MAX_AGE_MS = 36 * 60 * 60 * 1000
+const ITEM_MAX = 800
+
+function readItems() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ITEM_KEY) || '{}')
+    return raw && typeof raw === 'object' ? raw : {}
+  } catch { return {} }
+}
+
+function writeItems(map) {
+  try { localStorage.setItem(ITEM_KEY, JSON.stringify(map)) } catch { /* nothing to persist to */ }
+}
+
+function pruneItems(map, now) {
+  const live = Object.entries(map).filter(([, at]) => Number(at) > 0 && now - Number(at) < ITEM_MAX_AGE_MS)
+  if (live.length <= ITEM_MAX) return Object.fromEntries(live)
+  live.sort((a, b) => Number(b[1]) - Number(a[1]))
+  return Object.fromEntries(live.slice(0, ITEM_MAX))
+}
+
+/** Has this frame been seen on this device? */
+export function isItemSeen(storyId) {
+  if (storyId == null) return false
+  return Number(readItems()[String(storyId)] || 0) > 0
+}
+
+/**
+ * Remember frames as seen and advance the author's ring to the furthest one.
+ * @param authorId the author
+ * @param frames   `[{ id, createdAtMs }]` the frames just seen (any order)
+ */
+export function markItemsSeen(authorId, frames) {
+  const list = (frames || []).filter(f => f && f.id != null)
+  if (!list.length) return
+  const now = Date.now()
+  const map = pruneItems(readItems(), now)
+  let furthest = 0
+  for (const f of list) {
+    map[String(f.id)] = now
+    furthest = Math.max(furthest, Number(f.createdAtMs) || 0)
+  }
+  writeItems(map)
+  if (furthest > 0) markStorySeen(authorId, furthest)   // max-only: never moves the stamp backwards
+}
+
+/** Test/debug seam. */
+export function resetItemSeen() {
+  try { localStorage.removeItem(ITEM_KEY) } catch { /* noop */ }
+}

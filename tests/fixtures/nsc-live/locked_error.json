@@ -1,0 +1,7 @@
+{
+ "status": 422,
+ "error": "Unprocessable Entity",
+ "message": "Security notifications cannot be turned off.",
+ "errorCode": "NOTIFICATION_CATEGORY_LOCKED",
+ "code": "NOTIFICATION_CATEGORY_LOCKED"
+}

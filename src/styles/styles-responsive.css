@@ -21,31 +21,22 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overflow-x:clip}                              /* kill stray sideways scroll, keeps sticky working */
 *{-webkit-tap-highlight-color:transparent}         /* no grey flash on tap */
-button,a,label,.tab,.chip,.nav-item{touch-action:manipulation}  /* drop 300ms tap delay, keep pinch-zoom */
+button,a,label,.tab,.chip{touch-action:manipulation}  /* drop 300ms tap delay, keep pinch-zoom */
 img,video{max-width:100%;height:auto}
 
 /* Fluid display headings — smoothly smaller on phones, no breakpoint jump */
-.phead h1{font-size:clamp(23px,6vw,32px)}
-.qd-head h1{font-size:clamp(22px,5.4vw,28px)}
 /* .rd-hero-title owns its own clamp + 860px override in styles-content.css —
-   no rule here, or it would (this file loads last) shadow the masthead scale. */
-.prof-meta h1{font-size:clamp(22px,6vw,30px)}
-.auth-hero{font-size:clamp(26px,3.4vw,42px)}   /* ~30px at the 880 panel breakpoint, fluid below */
+   no rule here, or it would (this file loads last) shadow the masthead scale. */   /* ~30px at the 880 panel breakpoint, fluid below */
 .section-label{font-size:clamp(17px,4.6vw,20px)}
 
 /* Tab rows: scroll sideways instead of overflowing the page */
-.tabs,.auth-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.tabs::-webkit-scrollbar,.auth-tabs::-webkit-scrollbar{display:none}
+.tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}
 .tab{white-space:nowrap}
 
 /* ---------- 1 · Safe-area chrome (fixed overlays, harmless on desktop) ---------- */
 /* The botnav's height is now content-driven (icon + label).
    Only extend the bottom padding to clear the home-indicator. */
-.botnav{
-  padding-bottom:calc(10px + var(--safe-b));
-  padding-left:calc(8px + var(--safe-l));
-  padding-right:calc(8px + var(--safe-r));
-}
 
 /* Reels viewer — keep controls clear of notch & home indicator */
 .rv-top{padding-top:calc(18px + var(--safe-t));padding-left:calc(22px + var(--safe-l));padding-right:calc(22px + var(--safe-r))}
@@ -57,9 +48,6 @@ img,video{max-width:100%;height:auto}
 /* ============================================================
    2 · TABLET & BELOW  (≤900px)
    ============================================================ */
-@media(max-width:900px){
-  .phead{margin-bottom:18px}
-}
 
 /* ============================================================
    3 · PHONE  (≤720px) — bottom-nav mode begins here
@@ -73,19 +61,15 @@ img,video{max-width:100%;height:auto}
   }
 
   /* Clear the bottom nav + home indicator under every page */
-  .main{padding:14px 14px calc(88px + var(--safe-b))}
+  .main{padding:14px 14px calc(88px + var(--safe-b));--main-px:14px}
+  /* UI-W-019: the fixed bottom tab bar (60px + home indicator) must not hide the focused element */
+  :root{scroll-padding-bottom:calc(72px + var(--safe-b))}
   .main.center{padding:14px 14px calc(88px + var(--safe-b))}
 
   /* Prevent iOS auto-zoom on focus (needs ≥16px on the control) */
-  .field,.field.lg,textarea.field,
-  .tb-search input,.explore-search input,.msg-search input,
-  .mt-compose input,.auth-card input{font-size:16px}
+  .field,.field.lg,textarea.field,.tb-search input{font-size:16px}
 
   /* Page header: title + subtitle wrap tidy; CTA stays right */
-  .phead{margin-bottom:14px;gap:10px}
-  .phead h1{line-height:1.12}
-  .phead .sub{font-size:14px;margin-top:3px}
-  .phead .btn{height:38px;padding:0 14px;font-size:13.5px}
 
   /* Toast floats above the bottom nav */
   .toast{bottom:calc(96px + var(--safe-b))}
@@ -100,7 +84,7 @@ img,video{max-width:100%;height:auto}
   /* Chips: scroll the row sideways instead of wrapping (m-chips pattern) */
   .chips{
     flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
-    margin:0 -14px 14px;padding:2px 14px;
+    margin:0 calc(-1 * var(--main-px, 14px)) 14px;padding:2px var(--main-px, 14px);
   }
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;padding:1px 13px;font-size:10.5px}
@@ -112,7 +96,6 @@ img,video{max-width:100%;height:auto}
   .pc-head{padding:13px 14px 8px;gap:10px}
   .pc-body{padding:0 14px 11px;font-size:14.5px;line-height:1.55}
   .pc-loc{margin:0 14px 11px;font-size:12px}
-  .pc-stats{padding:6px 14px;font-size:12.5px}
   .pc-actions{padding:5px 6px}
   .pca{padding:10px;font-size:13px;gap:6px}
   .post-voice{margin:0 14px 12px;padding:12px}
@@ -120,8 +103,6 @@ img,video{max-width:100%;height:auto}
   /* Q&A cards a touch tighter — scoped to [data-view] so it beats the new
      same-specificity feed-gap rule in styles-content.css */
   .qna-list[data-view="feed"]{gap:12px}
-  .qna-card h3{font-size:17px;line-height:1.28}
-  .qna-card .qna-body{font-size:13.5px}
 
   /* Research cards stack 1-up cleanly on phones */
   .r-list[data-view="feed"]{gap:12px}
@@ -129,8 +110,6 @@ img,video{max-width:100%;height:auto}
   .r-body h3{font-size:18px;line-height:1.25}
 
   /* Explore: don't fight the grid — single column */
-  .explore-grid{grid-template-columns:1fr;gap:14px}
-  .explore-search input{font-size:16px}
 
   /* Section labels condense */
   .section-label{margin:14px 0 10px}
@@ -150,13 +129,12 @@ img,video{max-width:100%;height:auto}
      drop max-width and corner the top, animate a slide-up. The .mbody from
      styles.css handles the internal scrolling. Safe-area pads the body
      bottom so a long form clears the home indicator. */
-  .modal,.cm-modal{
+  .modal{
     width:100%;max-width:none;
     max-height:92dvh;
-    border-radius:20px 20px 0 0;
+    border-radius:var(--r-dialog) var(--r-dialog) 0 0;
     animation:sheet .3s cubic-bezier(.2,.8,.3,1);
   }
-  .mbody{padding-bottom:calc(18px + var(--safe-b))}
 }
 @keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
 
@@ -165,27 +143,17 @@ img,video{max-width:100%;height:auto}
    ============================================================ */
 @media(max-width:600px){
   /* PROFILE — fix the two real overflow bugs */
-  .prof-cover{height:150px;margin-bottom:-46px}
-  .prof-avatar{width:96px!important;height:96px!important;font-size:32px!important;border-width:4px!important}
-  .prof-head{flex-wrap:wrap;align-items:flex-end;gap:12px}
-  .prof-actions{margin-left:auto;padding-bottom:0;flex-wrap:wrap;gap:6px}
-  .prof-actions .btn{height:36px;padding:0 12px;font-size:13px}
   /* 6 stat tiles → tidy 3×2 grid instead of an unreadable single row */
-  .prof-counts{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-left:0;border-right:0;background:transparent;border-radius:0}
-  .prof-counts b{font-size:18px}
-  .prof-meta h1{line-height:1.15}
 
   /* Cards: a hair less padding so text gets more room */
   .card-pad{padding:16px}
-  .qna-card,.r-body{padding:16px}
+  .r-body{padding:16px}
   .pc-head{padding:13px 14px 8px}
   .pc-body{padding:0 14px 12px}
 
   /* Reel-history thumbnails always 2-up (looks better than one big tile) */
-  .watched-grid{grid-template-columns:repeat(2,1fr)}
 
   /* Q&A / research detail headline spacing */
-  .qd-head h1{margin:12px 0 6px}
 }
 
 /* ============================================================
@@ -194,13 +162,10 @@ img,video{max-width:100%;height:auto}
 @media(max-width:460px){
   .me-chip .nm{display:none}              /* avatar alone in the top bar */
   .me-chip{padding:4px}
-  .phead{gap:10px}
-  .phead h1{font-size:clamp(22px,6.5vw,28px)}
 
   /* Topbar: drop the search field entirely; bell + compose + avatar only.
      Users tap the Explore tab to search — matches the prototype top bar. */
   .topbar{gap:6px}
-  .tb-actions{margin-left:auto;gap:2px}
 
   /* Brand: subtitle gone; logo + wordmark only */
   .brand small{display:none}
@@ -211,24 +176,23 @@ img,video{max-width:100%;height:auto}
   /* Mobile post card: tighter still */
   .pc-head{padding:12px 13px 7px}
   .pc-body{padding:0 13px 10px;font-size:14px}
-  .pc-stats{padding:6px 13px}
 
   /* Chip / tab paddings */
   .chip{padding:1px 12px;font-size:10.5px}
   .tab{padding:2px 1px 10px;font-size:10.5px;letter-spacing:1.3px}
 
   /* Profile counts */
-  .prof-counts{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-left:0;border-right:0;background:transparent;border-radius:0}
   .post-media.count-1 .pm-cell.pm-reel{height:380px}
   .vnp{padding:16px}
   .vnp-play{width:48px;height:48px}
-  .modal .mbody,.cm-modal .mbody{padding:16px}
 
   /* Page heads sit a touch closer to the screen edge */
-  .main,.main.center{padding-left:12px;padding-right:12px}
+  /* UI-W-018: --main-px is the one source of truth for the column's side padding — every
+     full-bleed strip below derives its negative margin from it (the old constant -14px
+     over-shot by 2px here and scrolled /settings sideways at 320px). */
+  .main,.main.center{padding-left:12px;padding-right:12px;--main-px:12px}
 
   /* Explore search bar tightens */
-  .explore-search{padding:8px 12px}
 }
 
 /* ============================================================
@@ -238,22 +202,15 @@ img,video{max-width:100%;height:auto}
   .brand small{display:none}               /* drop the subtitle, keep "IKA." */
   .brand .word{font-size:18px}
   .topbar{gap:6px;padding-left:calc(10px + var(--safe-l));padding-right:calc(10px + var(--safe-r))}
-  .tb-actions .icon-btn{width:34px;height:34px}
-  .prof-counts b{font-size:17px}
   .btn{padding:0 14px}
   .tab{padding:2px 1px 9px;font-size:10.5px;letter-spacing:1.2px}
 
   /* Bottom nav: drop labels at this width so icons don't crush together */
-  .botnav a small{display:none}
-  .botnav a{gap:0}
-  .botnav a.mid .plus{width:44px;height:36px}
 
   /* Tiniest phone: story cards shrink further */
   .story-card{width:72px}
-  .sc-nm{font-size:10.5px}
 
   /* Page header h1 doesn't dominate the screen */
-  .phead h1{font-size:clamp(20px,6.5vw,24px)}
 }
 
 /* ============================================================
@@ -267,15 +224,8 @@ img,video{max-width:100%;height:auto}
   .brand .mark{width:30px;height:30px;border-radius:9px}
   .brand .mark svg{width:16px;height:16px}
   .brand .word{font-size:19px}
-  .tb-actions .icon-btn{width:36px;height:36px}
 
   /* ---------- Page head (matches .m-head) ---------- */
-  .phead{
-    padding:0; margin-bottom:14px;
-    display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
-  }
-  .phead h1{font-family:var(--serif);font-weight:600;letter-spacing:-.5px;line-height:1.12}
-  .phead .sub{font-size:13px;color:var(--ink-soft);margin-top:3px}
 
   /* ---------- Stories / Highlights — compact thumbnail cards ---------- */
   .stories{
@@ -285,15 +235,10 @@ img,video{max-width:100%;height:auto}
   .stories::-webkit-scrollbar{display:none}
   .story-card{width:84px}
   .story-card:active{transform:scale(.95)}
-  .sc-thumb{border-radius:16px;padding:2.5px;box-shadow:0 6px 16px -9px rgba(11,19,29,.5)}
   .sc-cover{border-radius:13px}
-  .sc-nm{font-size:11px;left:8px;right:8px;bottom:7px}
-  .story-card.is-add .sc-nm{right:30px}
-  .sc-plus{width:22px;height:22px;bottom:7px;right:7px}
-  .sc-plus.lg{width:36px;height:36px}
 
   /* ---------- Post card (matches .m-post) ---------- */
-  .post-card{border-radius:var(--r-lg)}
+  .post-card{border-radius:var(--r-card)}
   .pc-head{padding:13px 14px 8px;gap:10px}
   .pc-line{font-size:14px}
   .pc-meta{font-size:11.5px;gap:6px}
@@ -312,15 +257,11 @@ img,video{max-width:100%;height:auto}
   .vnp-wave-layer{gap:2.5px}
 
   /* Repost embed tighter */
-  .post-repost{margin:0 14px 12px;padding:12px 13px;border-radius:12px}
+  .post-repost{margin:0 14px 12px;padding:12px 13px;border-radius:var(--r-card)}
   .rp-name{font-size:13px}
   .rp-body{font-size:13.5px;line-height:1.5}
 
   /* Stats row (.m-pstats) */
-  .pc-stats{padding:9px 14px 4px;font-size:12px;gap:7px}
-  .ps-heart{width:20px;height:20px}
-  .ps-heart .ico{width:11px;height:11px}
-  .ps-right{gap:11px}
 
   /* Action row (.m-pact) — labels stay visible per prototype */
   .pc-actions{padding:5px 6px}
@@ -335,18 +276,9 @@ img,video{max-width:100%;height:auto}
   .cmt-field{height:36px;padding:0 2px;font-size:13.5px}
 
   /* ---------- Q&A card (matches .m-qcard) ---------- */
-  .qna-card{padding:15px 16px;border-radius:var(--r)}
-  .qna-card > header{margin-bottom:10px;gap:9px}
-  .qna-name{font-size:13px}
-  .qna-sub{font-size:11px}
-  .qna-card h3{font-size:17px;line-height:1.3;letter-spacing:-.2px}
-  .qna-body{font-size:13px;margin-top:6px;line-height:1.5;-webkit-line-clamp:2}
-  .qna-tags{margin-top:10px;gap:6px}
-  .qna-tags a{font-size:10px;padding:0}
-  .qna-card footer{margin-top:11px;padding-top:11px;font-size:12px;gap:15px}
 
   /* ---------- Research card (matches .m-rcard) ---------- */
-  .r-card{border-radius:var(--r-lg)}
+  .r-card{border-radius:var(--r-card)}
   .r-cover{height:142px}
   .r-irc{top:11px;left:11px;font-size:10px;padding:3px 8px;border-radius:6px}
   .r-play{width:48px;height:48px}
@@ -357,102 +289,30 @@ img,video{max-width:100%;height:auto}
   .r-foot{margin-top:12px;padding-top:11px;font-size:12px;gap:14px}
 
   /* Metrics strip (matches .m-rd-metrics) */
-  .rd-metrics{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
-    background:var(--line-soft);border-radius:14px;
-    overflow:hidden;border:1px solid var(--line);
-  }
-  .rd-metrics .c{background:var(--card);padding:12px 6px;text-align:center}
-  .rd-metrics b{font-family:var(--serif);font-size:18px;display:block}
-  .rd-metrics small{font-size:9px;font-weight:700;letter-spacing:.3px}
 
   /* Source row (matches .m-src) */
   .src-row{
     display:flex;align-items:center;gap:11px;padding:10px 12px;
-    border:1px solid var(--line);border-radius:12px;background:var(--card-2);
+    border:1px solid var(--line);border-radius:var(--r-card);background:var(--card-2);
     margin-bottom:8px;
   }
   .src-row .src-ic{width:34px;height:34px;border-radius:9px;flex:none}
 
   /* ---------- Profile (matches .m-pcover/m-prow/m-pinfo) ---------- */
-  .prof-cover{height:150px;margin-bottom:-46px;border-radius:0 0 var(--r-lg) var(--r-lg)}
-  .prof-avatar{width:96px!important;height:96px!important;font-size:32px!important;border-width:4px!important}
-  .prof-head{padding:0 16px;flex-wrap:wrap;align-items:flex-end;gap:12px}
-  .prof-actions{margin-left:auto;padding-bottom:0;flex-wrap:wrap;gap:6px}
-  .prof-actions .btn{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
-  .prof-meta{padding:12px 16px 0}
-  .prof-meta h1{font-size:23px;line-height:1.15}
-  .prof-handle{font-size:13px;gap:9px;margin-top:3px}
-  .prof-bio{font-size:13.5px;margin-top:10px;line-height:1.5}
-  .prof-facts{gap:14px;font-size:12.5px;margin-top:11px}
 
   /* Counts strip — 4 cells with hairline dividers (matches .m-pcounts) */
-  .prof-counts{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-left:0;border-right:0;background:transparent;border-radius:0}
-  .prof-counts button{flex:none;padding:10px 14px 10px 0;margin-right:14px}
-  .prof-counts b{font-family:var(--serif);font-size:18px}
-  .prof-counts small{font-size:9.5px;letter-spacing:.4px}
 
   /* Profile sub-tabs (matches .m-ptabs) */
-  .prof-tabs{display:flex;border-bottom:1px solid var(--line);padding:0 12px;overflow-x:auto;scrollbar-width:none}
-  .prof-tabs::-webkit-scrollbar{display:none}
-  .prof-tabs button{flex:none;padding:11px 14px;font-size:13px}
 
   /* Profile grid (matches .m-pgrid) */
-  .prof-media-grid{grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}
 
-  /* ---------- Notifications (matches .m-nrow / .m-nbadge) ---------- */
-  .ntf-group{margin:14px 18px 7px;font-size:11px;letter-spacing:.5px}
-  .ntf-row{padding:12px 16px;gap:12px}
-  .ntf-row.unread::before{display:none}     /* unread dot consumes width; use bg tint only */
-  .ntf-row.unread{background:rgba(31,78,126,.05)}
-  .ntf-badge{width:21px;height:21px;border-width:2px}
-  .ntf-badge .ico{width:11px;height:11px}
-  .ntf-body p{font-size:13.5px;line-height:1.45}
-  .ntf-body p b{font-weight:600}
-  .ntf-snippet{font-size:12.5px;margin-top:5px;padding:7px 11px;border-radius:10px}
-  .ntf-body small{font-size:11px;margin-top:3px}
+  /* ---------- Notifications (matches .m-nrow / .m-nbadge) ---------- */     /* unread dot consumes width; use bg tint only */
 
-  /* ---------- Compose as a FULL-SCREEN sheet (prototype .m-cmp) ---------- */
-  .cm-overlay{padding:0;align-items:stretch;justify-content:stretch}
-  .cm-modal{
-    max-width:none;width:100%;height:100dvh;max-height:100dvh;border-radius:0;
-    display:flex;flex-direction:column;animation:sheet .3s cubic-bezier(.2,.8,.3,1);
-  }
-  .cm-modal .mbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .cm-top{padding-top:calc(16px + var(--safe-t))}
-  .cm-footbar{padding-bottom:calc(12px + var(--safe-b))}
-  .cm-publish{height:40px;padding:0 20px;font-size:14.5px}
-  .cm-tabs{padding:12px 16px;gap:6px;border-bottom:1px solid var(--line-soft)}
-  .cm-tab{letter-spacing:.2px;gap:6px}
-  .cm-author{margin-bottom:12px;gap:10px}
-  .cm-vis{font-size:11.5px;padding:4px 11px}
-  .cm-area{font-family:var(--serif);font-size:18px;min-height:150px;line-height:1.55}
-  .cm-area::placeholder{font-style:italic}
-  .cm-drop{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:26px 14px}
-  .cm-tools button{width:42px;height:42px}
+  /* Compose: the dialog is Tailwind now (components/ComposeModal.jsx) — full-screen on phones by its own classes. */
 
   /* ---------- Auth page (matches .m-auth gradient hero) ---------- */
-  .auth-page{display:flex;flex-direction:column;min-height:100vh}
-  .auth-left{
-    padding:64px 24px 30px;border-radius:0 0 28px 28px;min-height:auto;
-    background:linear-gradient(165deg,#16222f,#0a111a);
-  }
-  .auth-mark{width:44px;height:44px;border-radius:12px}
-  .auth-mark svg{width:28px;height:28px}
-  .auth-name{font-size:21px}
-  .auth-tag{font-size:10px;margin-top:2px}
-  .auth-hero{font-size:clamp(24px,7vw,30px);margin-top:26px;line-height:1.18}
-  .auth-sub{font-size:13.5px;margin-top:12px;line-height:1.55}
-  .auth-bullets{margin-top:22px;gap:10px}
-  .auth-bullets li{font-size:13px}
-  .auth-bullets li span{width:28px;height:28px;border-radius:7px}
-  .auth-right{padding:22px 22px 26px}
-  .auth-card{max-width:none}
-  .auth-tab{font-size:14px;padding:9px 0}
 
   /* ---------- Explore search bar (matches .m-cmp/m-cmp-vis density) ---------- */
-  .explore-search{padding:10px 14px;gap:10px;border-radius:13px}
-  .explore-search input{font-size:16px}
 
   /* ---------- Section labels ---------- */
   .section-label{margin:14px 0 10px;font-size:clamp(15px,4.4vw,18px)}
@@ -462,9 +322,7 @@ img,video{max-width:100%;height:auto}
    8 · LANDSCAPE PHONES — reclaim vertical space
    ============================================================ */
 @media(max-height:480px) and (orientation:landscape){
-  .prof-cover{height:120px;margin-bottom:-40px}
-  .modal,.cm-modal{max-height:96dvh}
-  .auth-left{min-height:auto}
+  .modal{max-height:96dvh}
 }
 
 /* ============================================================
@@ -483,14 +341,9 @@ img,video{max-width:100%;height:auto}
    per-surface polish to match the reference mobile design.
    ============================================================ */
 
-/* ---------- 10.0 · Base hooks (all sizes) ---------- */
-.topbar-menu{display:none}                                 /* hamburger → phones only (10.1) */
-.sidebar-head{display:none}                                /* drawer header → phones only (10.1) */
-.nav-scrim{display:none}                                   /* drawer backdrop → phones only (10.1) */
+/* ---------- 10.0 · Base hooks (all sizes) ---------- */                                 /* hamburger → phones only (10.1) */                                /* drawer header → phones only (10.1) */                                   /* drawer backdrop → phones only (10.1) */
 .rv-mtabbar{display:none}                                  /* phones only (10.2) */
 .cmt-reply{margin-left:34px;margin-top:8px}                /* replaces inline marginLeft:34 on reply rows */
-.ntf-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:18px}
-.ntf-toolbar .tabs{flex:1;min-width:0;margin-bottom:0}
 .rv-mute{position:absolute;top:62px;right:14px;z-index:6;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.42);backdrop-filter:blur(10px) saturate(140%);-webkit-backdrop-filter:blur(10px) saturate(140%);border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;transition:transform .16s ease,background .16s ease;box-shadow:0 4px 14px rgba(0,0,0,.28)}
 .rv-mute:hover{background:rgba(0,0,0,.6)}
 .rv-mute:active{transform:scale(.9)}
@@ -502,62 +355,37 @@ img,video{max-width:100%;height:auto}
 @media(max-width:720px){
 
   /* ----- Navigation: "More" sheet so every section is reachable ----- */
-  .topbar .icon-btn.tint{display:none}                     /* FAB is the single compose entry */
-  .tb-actions{gap:4px;margin-left:auto}
-  .botnav a{flex:1;width:auto;max-width:84px;min-width:0;position:relative;transition:color .15s}  /* equal cols → FAB dead-center */
-  .botnav a.mid{flex:0 0 auto;width:auto}
-  .botnav a:active{transform:scale(.93)}
-  .botnav a small{transition:opacity .15s}
+  .topbar .icon-btn.tint{display:none}                     /* FAB is the single compose entry */  /* equal cols → FAB dead-center */
   /* active-tab indicator riding the top edge of the bar */
-  .botnav a.active::after{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:0 0 3px 3px;background:var(--emerald)}
 
   /* Full sidebar as a slide-in LEFT DRAWER (hamburger + bottom "More" open it),
      so Reels / Research / Notifications / Activity / Saved / Settings + sign-out
      are all reachable on phones. */
-  .topbar-menu{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--ink-soft);flex:none;margin-left:-4px;background:transparent}
-  .topbar-menu:active{background:var(--card-2)}
   .sidebar{
-    display:flex;position:fixed;top:0;left:0;bottom:0;z-index:118;
+    display:flex;position:fixed;top:0;inset-inline-start:0;bottom:0;z-index:var(--z-sidebar,300);
     width:min(82vw,300px);height:100dvh;align-self:stretch;
     padding:calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b)) calc(14px + var(--safe-l));
-    background:var(--paper);border-right:1px solid var(--line);box-shadow:var(--shadow-lg);
+    background:var(--paper);border-inline-end:1px solid var(--line);box-shadow:var(--shadow-lg);
     transform:translateX(-100%);transition:transform .28s cubic-bezier(.2,.8,.3,1);
     overflow-y:auto;overscroll-behavior:contain;
   }
-  .sidebar.open{transform:none}
+  /* UI-W-012: in right-to-left the drawer lives on the right edge and slides in from it. */
+  :root[dir="rtl"] .sidebar{transform:translateX(100%)}
+  .sidebar.open,:root[dir="rtl"] .sidebar.open{transform:none}
   /* Drawer header: brand + close */
-  .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-  .sidebar-head .brand{display:flex;align-items:center;gap:10px;width:auto}
-  .sidebar-head .brand .word,.sidebar-head .brand small{display:block}
-  .sidebar-head .brand .word{font-size:19px}
   /* Re-show labels/text that the ≤1180 icon-only collapse hides — the drawer is full-width. */
-  .sidebar .nav-item{justify-content:flex-start;gap:13px;padding:12px;font-size:15px}
-  .sidebar .nav-item span,.sidebar .cta-compose span{display:inline}
   .sidebar .you-card .who{display:block}
-  .sidebar .side-section h5{display:block}
-  .nav-scrim{
-    display:block;position:fixed;inset:0;z-index:115;background:rgba(13,21,32,.5);
-    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-    opacity:0;visibility:hidden;pointer-events:none;
-    transition:opacity .25s ease,visibility 0s linear .25s;
-  }
-  .nav-scrim.open{
-    opacity:1;visibility:visible;pointer-events:auto;
-    transition:opacity .25s ease;
-  }
+  .sidebar .you-card{flex-direction:row;gap:10px;padding:10px}   /* undo the ≤1180 rail stack inside the full-width drawer */
 
   /* ----- Reels & Stories: operable, not a dead-end ----- */
   .reels-view{height:100dvh;--mreel-bar:64px}
-  .reels-view.is-story{--mreel-bar:0px}
   .rv-stage{height:100%;align-items:stretch;max-height:100dvh}
   .rv-card{width:100%;height:100%;max-height:100dvh}
   .rv-tab{padding:9px 8px;min-height:40px;display:flex;align-items:center}
-  .rvm-caption{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px}
   .rv-meta{right:76px;bottom:calc(var(--mreel-bar) + 8px + var(--safe-b));max-height:42vh;padding-left:calc(24px + var(--safe-l))}
   .rv-rail{bottom:calc(var(--mreel-bar) + 16px + var(--safe-b));right:calc(10px + var(--safe-r));gap:14px}
   .rv-seek{bottom:calc(var(--mreel-bar) + var(--safe-b));padding:10px 14px;z-index:4}
   .rv-progress{top:calc(58px + var(--safe-t));left:calc(14px + var(--safe-l));right:calc(14px + var(--safe-r))}
-  .rv-meta .rvm-author button.rvm-follow{padding:6px 16px;font-size:13px;min-height:34px}
   .rv-mute{top:calc(60px + var(--safe-t));right:calc(14px + var(--safe-r))}
   /* segmented tabs sit a touch tighter on phones */
   .rv-segs .rv-tab{padding:8px 16px;font-size:13.5px;min-height:38px}
@@ -572,21 +400,12 @@ img,video{max-width:100%;height:auto}
   .rv-mtabbar a.active{color:#fff}
   .rv-mtabbar a.mid{flex:0 0 auto}
   .rv-mtabbar a.mid .plus{width:44px;height:36px;border-radius:13px;background:var(--rubric);display:grid;place-items:center;color:#fff;margin-top:-10px;box-shadow:0 5px 14px rgba(0,33,71,.4)}
-  /* story-only: invisible left=prev / right=next tap zones (chevrons are hidden) */
-  .reels-view.is-story .rv-nav{display:flex;flex-direction:row;justify-content:space-between;position:absolute;inset:0;top:calc(70px + var(--safe-t));bottom:120px;left:0;right:0;transform:none;background:transparent;z-index:3;gap:0}
-  .reels-view.is-story .rv-nav button{flex:1;height:auto;width:auto;border-radius:0;background:transparent;color:transparent;opacity:0}
-  .reels-view.is-story .rv-progress{top:calc(12px + var(--safe-t))}
-  .watched-x{opacity:1;width:30px;height:30px;background:rgba(13,21,32,.82)}
 
   /* ----- Feed ----- */
-  .composer-bar{margin-bottom:14px;gap:10px}
-  .cb-fake{height:40px;font-size:14.5px;padding:0 15px}
-  .cb-row2{gap:2px;padding-top:9px}
   .post-media.count-3 .pm-cell,.post-media.count-4 .pm-cell{aspect-ratio:1/1}
   .post-media.count-3 .pm-cell:first-child{aspect-ratio:auto}
   .post-media.count-1 .pm-cell.pm-reel{height:auto;aspect-ratio:9/13;max-height:440px}
   /* Surface the "Who to follow" / trending rail on phones (it was hidden ≤1180). */
-  .main > .col-side{display:flex;position:static;top:auto;width:100%;margin-top:18px}
 
   /* ----- Post detail + Q&A comment composer / threads ----- */
   .card-pad > .cmt-box{position:sticky;bottom:calc(8px + var(--safe-b));z-index:5;background:var(--card);padding:8px 0;margin:0 -2px}
@@ -599,66 +418,27 @@ img,video{max-width:100%;height:auto}
   .cmt-name{flex-wrap:wrap}
 
   /* ----- Q&A detail ----- */
-  .qd-meta{gap:8px;margin-top:14px;padding-top:12px;font-size:12.5px}
-  .qd-meta .btn-sm,.ans-actions .btn-sm{height:38px;padding:0 12px;font-size:12.5px;border-radius:10px}
-  .ans-actions{gap:7px;margin-top:12px;padding-top:12px;row-gap:8px}
-  .ans-accept,.ans-post-btn{margin-left:0}                 /* reset desktop margin-left:auto on wrap */
-  .answer > header{gap:9px;margin-bottom:10px}
-  .ans-body{font-size:14.5px;line-height:1.6}
-  .ans-banner{font-size:11px;margin-bottom:10px;flex-wrap:wrap}
-  .ans-composer textarea{min-height:120px;font-size:16px}
   .section-label{margin:16px 0 10px}
 
-  /* ----- Research detail (repoint DEAD selectors to real classes) ----- */
-  .rd-metrics{grid-template-columns:1fr 1fr;gap:1px}       /* real cells are .rdm, not .c */
-  .rd-metrics .rdm{padding:13px 8px}
-  .rd-gallery{grid-template-columns:1fr;gap:10px}          /* real class, not .rd-figs */
-  .rd-figure-img{aspect-ratio:16/10}
-  .rd-author-bar .btn{min-height:36px}
+  /* ----- Research detail (repoint DEAD selectors to real classes) ----- */       /* real cells are .rdm, not .c */          /* real class, not .rd-figs */
   .r-owner-bar{gap:8px;padding:12px 16px}
   .r-owner-bar button{min-height:36px}
-  .back-btn{min-height:40px;padding:9px 14px;font-size:14px}
 
   /* ----- Profile & Settings ----- */
-  .prof-cover{margin-left:-14px;margin-right:-14px;border-radius:0}
-  .prof-counts{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-left:0;border-right:0;background:transparent;border-radius:0}
-  .prof-counts button{flex:none;padding:10px 14px 10px 0;margin-right:14px}
-  .set-toggle .btn-sm{flex:none}
   /* The settings shell/nav collapse used to live here at ≤720 while
      styles-user.css collapsed the grid at ≤780 — leaving 721–780px with a
      full-width vertical 18-button column stacked above the content. It now
      lives in warm/settings.css under the single ≤780 breakpoint. */
 
   /* ----- Discovery: Explore / Tag / Saved / Activity ----- */
-  .explore-search{height:50px;padding:0 12px;gap:10px}
-  .explore-search input{min-width:0}
-  .explore-search .kbd{min-height:34px;display:inline-flex;align-items:center;padding:7px 12px;font-size:12px}
-  .explore-grid > section{grid-column:1 / -1}
-  .explore-page .qna-card > header > .status,.hit-type-pill{display:none}
   .col-main > .tabs{position:sticky;top:calc(56px + var(--safe-t));z-index:5;background:var(--paper)}
   .tabs + .tabs{border-top:0;margin-top:8px}
-  .phead h1 em{font-family:var(--serif);font-style:italic;color:var(--brass);font-weight:600}
 
   /* ----- Notifications ----- */
-  .ntf-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.45}
-  .ntf-body .chips .chip{flex:none;padding:5px 10px;font-size:12px;line-height:1}
-  .ntf-row .icon-btn{width:34px;height:34px;flex:none;align-self:flex-start;margin-top:-2px;color:var(--muted)}
-  .ntf-tile{width:42px;height:42px;border-radius:50%}
 
   /* ----- Overlays & Auth ----- */
-  .auth-left{padding-top:calc(40px + var(--safe-t))}
-  .auth-hero br{display:none}
-  .auth-right{padding-bottom:calc(26px + var(--safe-b))}
-  .auth-social .btn{min-height:46px}
-  .auth-card .field.lg{height:48px;font-size:16px}
-  .cm-vis{padding:7px 13px;min-height:34px}
-  .cm-attach-row button{width:42px;height:42px}
-  .mhead .x{width:40px;height:40px;top:9px;right:10px}
-  .cm-tabs{scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
-  .cm-tab{letter-spacing:.2px;gap:6px}
   .se-tools{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
   .se-stage{max-height:calc(100dvh - 300px)}
-  .sv-poll-wrap{bottom:calc(88px + var(--safe-b))}
   .dlg-x{width:38px;height:38px}
 }
 
@@ -666,9 +446,8 @@ img,video{max-width:100%;height:auto}
    10.2 · SMALL PHONE  (≤600px) — sheets & safe-area CTAs
    ============================================================ */
 @media(max-width:600px){
-  .mfoot{padding-bottom:calc(14px + var(--safe-b));position:sticky;bottom:0;background:var(--card);z-index:2}
   .dlg-overlay{padding:0;align-items:flex-end}
-  .dlg{width:100%;max-width:none;border-radius:20px 20px 0 0;max-height:92dvh;animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
+  .dlg{width:100%;max-width:none;border-radius:var(--r-dialog) var(--r-dialog) 0 0;max-height:92dvh;animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
   .dlg-foot{padding-bottom:calc(16px + var(--safe-b))}
   .se-poll-card{max-height:calc(100dvh - var(--safe-t) - var(--safe-b) - 32px);overflow-y:auto}
 }
@@ -677,32 +456,13 @@ img,video{max-width:100%;height:auto}
    10.3 · COMPACT PHONE  (≤460px)
    ============================================================ */
 @media(max-width:460px){
-  .tb-actions{gap:2px}
-  .cb-quick{flex-direction:column;gap:5px;padding:8px 4px;font-size:11px}
-  .cb-quick span:last-child{display:block}
-  .cb-q-ico{width:34px;height:34px}
   .pc-actions{padding:5px 4px;gap:2px}
   .pca{padding:9px 4px;font-size:12.5px;gap:5px;min-height:40px}
   .pca span{white-space:nowrap}
   .cmt{gap:8px}
   h3.title{font-size:16.5px;flex-wrap:wrap;gap:6px}
-  .qd-head > header{flex-wrap:wrap;gap:9px;align-items:flex-start}
-  .qd-head > header > div:nth-child(2){flex:1 1 60%;min-width:0}
   .src-row .src-info b{font-size:13px}
-  .rd-metrics .rdm b{font-size:20px}
-  .phead .btn-primary{width:100%}
-  .rd-contrib{align-items:flex-start;gap:12px}
   .r-owner-bar .spacer{display:none}
-  .rvr > span{width:46px;height:46px}
-  .watched-grid{gap:10px}
-  .watched-play .ico{width:30px;height:30px}
-  .prof-actions{width:100%;margin-left:0;margin-top:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px}
-  .prof-actions::-webkit-scrollbar{display:none}
-  .set-avatar-row{flex-wrap:wrap;gap:12px}
-  .explore-reels{gap:6px}
-  .explore-reels   .qna-card .qna-name{flex-wrap:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ntf-row .ntf-avatar .avatar{width:38px;height:38px}
-  .ntf-page > .card{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}
   .se-edit-area{font-size:24px}
   .rv-top{gap:10px}
   .se-bar{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;gap:6px}
@@ -713,11 +473,7 @@ img,video{max-width:100%;height:auto}
    10.4 · TINY PHONE  (≤380px)
    ============================================================ */
 @media(max-width:380px){
-  .pc-stats{flex-wrap:wrap;row-gap:2px}
-  .ps-right{gap:10px;flex-wrap:wrap}
   .cmt-reply{margin-left:18px}
-  .ans-composer .flex.gap-8{flex-wrap:wrap;row-gap:10px}
-  .prof-counts{display:flex;overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-left:0;border-right:0;background:transparent;border-radius:0}
   .se-bar-btn.ghost span{display:none}
   .se-bar-btn.primary span{display:inline}
   .se-poll-grid{grid-template-columns:1fr}
@@ -726,17 +482,11 @@ img,video{max-width:100%;height:auto}
 /* ============================================================
    10.5 · MICRO-INTERACTIONS — tactile press feedback & accents
    ============================================================ */
-.ntf-row.static{cursor:default}
-.ntf-row.static:hover{background:transparent}
 @media(max-width:720px){
-  .btn:active,.chip:active,.tab:active,.set-item:active,.pca:active,.icon-btn:active,.cb-quick:active{transform:scale(.96)}
-  .post-card,.qna-card,.r-card{transition:transform .12s ease}
-  .post-card:active,.qna-card:active,.r-card:active{transform:scale(.99)}
-  .ntf-row{transition:background .12s}
-  .ntf-row:active{background:var(--card-2)}
+  .btn:active,.chip:active,.tab:active,.pca:active,.icon-btn:active{transform:scale(.96)}
+  .post-card,.r-card{transition:transform .12s ease}
+  .post-card:active,.r-card:active{transform:scale(.99)}   /* .qna-card: no press animation on touch (QNA hover rule) */
   .story-card:active{transform:scale(.95)}
-  .botnav a.mid .plus{transition:transform .15s}
-  .botnav a.mid:active .plus{transform:scale(.92)}
   /* in-reel glass-bar active indicator */
   .rv-mtabbar a{position:relative}
   .rv-mtabbar a.active::after{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:2.5px;border-radius:0 0 3px 3px;background:#fff}
@@ -748,24 +498,19 @@ img,video{max-width:100%;height:auto}
    ============================================================ */
 @media(max-width:720px){
   /* Momentum scroll + no rubber-band chaining on the main surfaces */
-  .col-main,.feed,.modal,.cm-modal,.dlg,.sidebar,.set-side{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  .col-main,.feed,.modal,.dlg,.sidebar{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 
   /* Bottom nav: livelier active state — icon lifts, label firms up */
-  .botnav a .ico{transition:transform .16s ease,color .16s ease}
-  .botnav a.active .ico{transform:translateY(-1px) scale(1.07)}
-  .botnav a.active small{font-weight:700}
-  .botnav a.mid .plus{box-shadow:0 7px 18px -6px rgba(0,33,71,.62),inset 0 1px 0 rgba(255,255,255,.28)}
 
   /* Comfortable reading rhythm for long bodies on phones */
-  .post-body,.ans-body,.rd-body,.qd-body,.prose{line-height:1.62}
+  .post-body,.ans-body,.prose{line-height:1.62}
 
   /* Press depth for primary actions that lacked it */
-  .btn-primary:active,.cta-compose:active,.rvm-follow:active{transform:scale(.97)}
+  .btn-primary:active{transform:scale(.97)}
 }
 
 /* Tiny phones: keep the reel rail counts from crowding the caption */
 @media(max-width:380px){
-  .rvr > span{width:44px;height:44px}
   .rv-rail{gap:13px}
   .rv-segs .rv-tab{padding:7px 13px}
 }
@@ -790,8 +535,6 @@ img,video{max-width:100%;height:auto}
   .col-main > .tabs{padding:9px 0;top:calc(56px + var(--safe-t))}
   .tabs + .tabs{margin-top:8px}
   /* notification toolbar already lays out as a flex pill row */
-  .ntf-tabs .tab .ico{opacity:.65}
-  .ntf-tabs .tab.on .ico{opacity:1}
 }
 
 /* ============================================================
@@ -803,31 +546,18 @@ img,video{max-width:100%;height:auto}
    ============================================================ */
 @media(max-width:720px){
   /* Page kicker a touch smaller above the title */
-  .phead-kicker{font-size:11px;letter-spacing:.14em;margin-bottom:8px}
 
   /* Controls: stack the switcher over the filters */
-  .list-toolbar{flex-direction:column;align-items:stretch;gap:11px;margin-bottom:16px}
   /* View switcher → full-width segmented control (4 equal, tappable cells) */
   .view-seg{width:100%}
   .vseg{flex:1;justify-content:center;padding:10px 6px}
   /* Filters → a sideways-scrolling pill row bleeding to the screen edges */
-  .list-toolbar .chips{
-    margin:0 -14px;padding:0 14px;
-    flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
-  }
-  .list-toolbar .chips::-webkit-scrollbar{display:none}
-  .list-toolbar .chips .chip{flex:none}
 
   /* ---- Compact rows (.qrow / .rrow): tighter ---- */
-  .qrow,.rrow{padding:13px 15px;gap:13px;border-radius:16px}
   .qrow-title,.rrow-title{font-size:16px;line-height:1.28}
-  .rrow-cover{width:54px;height:54px;border-radius:11px}
-  .qrow:hover,.rrow:hover{transform:none}        /* no lift on touch */
+  .rrow-cover{width:54px;height:54px;border-radius:11px}        /* no lift on touch */
 
   /* ---- Grouped: section heads sit closer, smaller serif ---- */
-  .lg-group{margin-bottom:22px}
-  .lg-head{gap:10px;margin-bottom:11px}
-  .lg-head h2{font-size:17px}
 
   /* ---- Grid masonry already collapses to 1 col ≤680 (content.css) ---- */
 }
@@ -835,14 +565,9 @@ img,video{max-width:100%;height:auto}
 /* When the compact right rail wraps to its own full-width line (≤680, where
    styles-content.css flips .qrow-right/.rrow-right to a row), set it off with
    a hairline so the badge ↔ metrics band reads as distinct from the title. */
-@media(max-width:680px){
-  .qrow-right,.rrow-right{margin-top:11px;padding-top:11px;border-top:1px solid var(--line-soft)}
-}
 
 @media(max-width:460px){
   .vseg{padding:10px 4px}
-  .qrow,.rrow{padding:12px 13px;gap:11px}
   .qrow-title,.rrow-title{font-size:15.5px}
   .rrow-cover{width:48px;height:48px}
-  .lg-head h2{font-size:16px}
 }

@@ -76,6 +76,29 @@ export const stories = {
   recordView(storyId){ return http.post(`/api/v1/stories/${storyId}/views`, {}) },
   viewers(storyId, pageSize = 50) { return http.get(`/api/v1/stories/${storyId}/views`, { pageSize }) },
 
+  /* ---- playback contract (backend docs/stories/STORY_PLAYBACK.md) ------------------------------------------------
+     Each call below degrades on a server without the contract: the callers (lib/storyData.js) treat a 404/405/501 as
+     "not available" and fall back to /by-author + the local seen record, so an older backend keeps working. */
+  tray()                       { return http.get('/api/v1/stories/tray') },
+  user(authorId)               { return http.get(`/api/v1/stories/users/${authorId}`) },
+  /** Batch "I watched these" — 1..50 ids, idempotent. */
+  markSeen(storyIds)           { return http.post('/api/v1/stories/seen', { storyIds }) },
+  markUserSeen(authorId)       { return http.post(`/api/v1/stories/users/${authorId}/seen`, {}) },
+  react(storyId, reaction)     { return http.put(`/api/v1/stories/${storyId}/reaction`, { reaction }) },
+  unreact(storyId)             { return http.del(`/api/v1/stories/${storyId}/reaction`) },
+  /** Reply → a direct message to the author. `clientNonce` makes a retry safe. */
+  reply(storyId, text, clientNonce) { return http.post(`/api/v1/stories/${storyId}/reply`, { text, clientNonce }) },
+  viewersPage(storyId, { limit = 30, cursor, q } = {}) { return http.get(`/api/v1/stories/${storyId}/viewers`, { limit, cursor, q }) },
+  insights(storyId)            { return http.get(`/api/v1/stories/${storyId}/insights`) },
+  /** Owner: { visibility?, replyPolicy?, allowSave? } */
+  patch(storyId, body)         { return http.patch(`/api/v1/stories/${storyId}`, body) },
+  muted()                      { return http.get('/api/v1/stories/muted') },
+  mute(authorId)               { return http.put(`/api/v1/stories/mute/${authorId}`, {}) },
+  unmute(authorId)             { return http.del(`/api/v1/stories/mute/${authorId}`) },
+  hiddenFrom()                 { return http.get('/api/v1/stories/hidden-from') },
+  hideFrom(userId)             { return http.put(`/api/v1/stories/hidden-from/${userId}`, {}) },
+  unhideFrom(userId)           { return http.del(`/api/v1/stories/hidden-from/${userId}`) },
+
   /* polls */
   getPoll(storyId)        { return http.get(`/api/v1/stories/${storyId}/poll`) },
   attachPoll(storyId, req){ return http.post(`/api/v1/stories/${storyId}/poll`, req) },

@@ -9,10 +9,12 @@ import { routes as users } from './users.js'
 import { routes as posts } from './posts.js'
 import { routes as moderation } from './moderation.js'
 import { routes as reels } from './reels.js'
+import { routes as stories } from './stories.js'
 import { routes as qna } from './qna.js'
 import { routes as research } from './research.js'
 import { routes as chat } from './chat.js'
 import { routes as platform } from './platform.js'
+import { routes as nsc } from './nsc.js'
 
 import { routes as extra } from './extra.js'
 
@@ -26,10 +28,12 @@ export const routes = [
      screening route must be reached first. It hands every clean story straight
      back to reels' handler; see the comment on storyCreateHandler(). */
   ...moderation,
+  ...stories,       // the playback contract, layered over reels' by-author handler (must not shadow it: distinct paths)
   ...reels,
   ...qna,
   ...research,
   ...chat,
+  ...nsc,        // notifications v2 · share · links (distinct paths — must not shadow platform's legacy /notifications)
   ...platform,
 
   ...extra,

@@ -47,7 +47,7 @@ export function AddSourceForm({ onAdd }) {
 
   return (
     <div style={{ display:'grid', gap:8 }}>
-      <div className="flex gap-8">
+      <div className="flex gap-2">
         <select className="field" style={{ maxWidth:150 }} value={type} onChange={e => setType(e.target.value)}>
           {SOURCE_TYPES.map(t => <option key={t} value={t}>{SOURCE_LABEL[t]}</option>)}
         </select>

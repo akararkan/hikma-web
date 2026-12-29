@@ -13,7 +13,7 @@
   --ink:#101a28;
   --ink-2:#232b3a;
   --ink-soft:#4d5768;
-  --muted:#9b948e;
+  --muted-ink:#9b948e;
   --paper:#ffffff;
   --paper-2:#f7f6f5;
   --card:#ffffff;
@@ -53,9 +53,9 @@
 
   /* Type — Latin first; Arabic-script (Arabic / Sorani-Kurdish) glyphs the
      primary lacks fall through to Amiri, then system Arabic. */
-  --sans:"IBM Plex Sans","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
   --serif:"Lora","Amiri",Georgia,"Noto Naskh Arabic","Geeza Pro",serif;
-  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --mono:"IBM Plex Mono","IBM Plex Sans Arabic",ui-monospace,monospace;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -75,24 +75,31 @@ html{
 /* Cascade smooth-scroll into every scroll container so JS scrollTo / anchor
    jumps animate inside modals, sidebar, editor, popovers, lists, etc. */
 body,
-.app,.sidebar,.main,
-.mbody,.modal,.overlay,
-.dlg,.dlg-overlay,
-.rte-wysiwyg,.rte-preview,.rte-popover,.rte-size-popover,
-.cm-tabs,.tabs,.auth-tabs,.chips,.stories,
-.feed-list,.qna-list,.r-list,.watched-grid,
-.msg-list,.mt-body{scroll-behavior:smooth}
+.app,
+.sidebar,
+.main,
+.modal,
+.overlay,
+.dlg,
+.dlg-overlay,
+.rte-wysiwyg,
+.rte-preview,
+.rte-popover,
+.rte-size-popover,
+.tabs,
+.chips,
+.stories,
+.feed-list,
+.qna-list,
+.r-list,
+.msg-list{scroll-behavior:smooth}
 
 /* iOS momentum + overscroll containment — prevents the inner scroll from
    yanking the outer page when you hit a boundary. */
-html,body,.sidebar,.mbody,.modal,.overlay,
-.dlg,.dlg-overlay,.rte-wysiwyg,.rte-preview,.rte-popover,
-.msg-list,.mt-body{
+html,body,.sidebar,.modal,.overlay,.dlg,.dlg-overlay,.rte-wysiwyg,.rte-preview,.rte-popover,.msg-list{
   -webkit-overflow-scrolling:touch;
 }
-.mbody,.modal,.overlay,.dlg,.dlg-overlay,
-.rte-popover,.rte-size-popover,
-.sidebar,.rte-wysiwyg{
+.modal,.overlay,.dlg,.dlg-overlay,.rte-popover,.rte-size-popover,.sidebar,.rte-wysiwyg{
   overscroll-behavior:contain;
 }
 
@@ -119,7 +126,7 @@ html,body,.sidebar,.mbody,.modal,.overlay,
 
 /* Performance hint: keep heavy card paints from re-rasterising the whole
    container on every scroll tick. */
-.post-card,.qna-card,.r-card,.dlg{contain:layout style}
+.post-card,.r-card,.dlg{contain:layout style}
 body{
   font-family:var(--sans);
   font-size:15px;
@@ -162,15 +169,15 @@ img{display:block;max-width:100%}
    simply clips away via overflow in thumbnail-sized slots, leaving the glyph. */
 .img-dead{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  background:var(--paper-2);color:var(--muted);
-  border:1px dashed var(--line);border-radius:10px;
+  background:var(--paper-2);color:var(--muted-ink);
+  border:1px dashed var(--line);border-radius:var(--r-card);
   min-height:48px;min-width:48px;overflow:hidden;text-align:center;padding:8px;
 }
 .img-dead .ico{width:20px;height:20px;opacity:.65;flex:none}
 .img-dead small{font-size:11.5px;line-height:1.2}
 /* Full-screen viewers: a 48px chip floating in a black void reads as a bug —
    give the dead slot a photo-like footprint there. */
-.lightbox .img-dead,.ch-lightbox .img-dead,.rd-lightbox .img-dead{min-width:260px;min-height:180px}
+.lightbox .img-dead,.ch-lightbox .img-dead{min-width:260px;min-height:180px}
 
 /* ---------- Verify badge ---------- */
 .verify{
@@ -179,7 +186,6 @@ img{display:block;max-width:100%}
   background:var(--brass);color:#fff;flex:none;
 }
 .verify .ico{width:11px;height:11px;stroke:#fff;stroke-width:2.4}
-.verify.scholar{background:var(--emerald)}
 
 /* ---------- Pills, chips, status ---------- */
 .pill{
@@ -188,7 +194,6 @@ img{display:block;max-width:100%}
   font-size:10.5px;font-weight:600;letter-spacing:1.3px;
   text-transform:uppercase;
 }
-.pill.scholar{color:#163e66}
 .pill.role{color:var(--rubric)}
 .pill.dot::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor}
 
@@ -201,7 +206,7 @@ img{display:block;max-width:100%}
 .status.published{color:var(--rubric)}
 .status.open{color:#4d5768}
 .status.answered{color:var(--rubric)}
-.status.closed,.status.draft{color:var(--muted)}
+.status.closed,.status.draft{color:var(--muted-ink)}
 .status.retracted{color:var(--rose);text-decoration:line-through;text-decoration-thickness:1px}
 
 /* ---------- Buttons ---------- */
@@ -222,9 +227,7 @@ img{display:block;max-width:100%}
 .btn-secondary:hover{background:var(--card-2);border-color:#c2c1bf}
 .btn-ghost{background:transparent;color:var(--ink-2)}
 .btn-ghost:hover{background:var(--card-2)}
-.btn-lg{height:48px;padding:0 24px;font-size:15px;border-radius:11px}
 .btn-sm{height:32px;padding:0 14px;font-size:13px;border-radius:8px}
-.btn-block{width:100%}
 
 .icon-btn{
   width:38px;height:38px;border-radius:50%;
@@ -254,19 +257,25 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 .field-label{
   display:block;font-size:11.5px;font-weight:600;
   letter-spacing:.4px;text-transform:uppercase;
-  color:var(--muted);margin-bottom:7px;
+  color:var(--muted-ink);margin-bottom:7px;
 }
 
 /* ---------- App shell ---------- */
 .app{
   min-height:100vh;
+  min-height:100dvh;            /* dynamic toolbar on phones; 100vh above is the fallback */
   display:grid;
   grid-template-columns:248px minmax(0,1fr);
+  /* UI-W-016: without explicit rows, a short page (the feed while it loads) let the implicit
+     auto rows split the min-height — the 56px top bar's row grew to ~320px and the content
+     started mid-screen, then jumped up when data arrived (CLS 0.29 on phones). Row 1 is the
+     bar's own height; all free space belongs to the content row. */
+  grid-template-rows:auto 1fr;
   background:var(--paper);
   transition:grid-template-columns .38s cubic-bezier(.22,.8,.24,1);
 }
 .topbar{
-  position:sticky;top:0;z-index:50;
+  position:sticky;top:0;z-index:var(--z-sticky,100);
   height:60px;display:flex;align-items:center;gap:18px;
   padding:0 22px 0 18px;
   background:rgba(255,255,255,.88);
@@ -285,18 +294,17 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 .brand .mark::after{content:none}
 .brand .mark svg:not(.brand-img){width:18px;height:18px;position:relative;stroke:var(--rubric);stroke-width:1.8;fill:none}
 /* When the real logo image is present, the mark becomes a clean round badge. */
-.brand-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .brand .mark:has(.brand-img){background:#fff;border-radius:50%;box-shadow:0 6px 16px -8px rgba(13,21,32,.32),0 0 0 1px rgba(13,21,32,.06)}
 .brand .mark:has(.brand-img)::after{display:none}
 .brand .word{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:-.2px;color:var(--ink)}
 .brand .word b{color:var(--rubric)}
 /* The N glyph leads the wordmark ("[N] Nibras", mobile-style):
    sized to the type beside it, inked by currentColor, no badge around it. */
-.word .brand-glyph,.auth-name .brand-glyph{height:1em;width:auto;vertical-align:-0.08em;margin-inline-end:.3em;display:inline-block}
-.brand small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;display:block;line-height:1;margin-top:2px}
+.word .brand-glyph{height:1em;width:auto;vertical-align:-0.08em;margin-inline-end:.3em;display:inline-block}
+.brand small{font-size:10.5px;font-weight:500;color:var(--muted-ink);letter-spacing:.5px;text-transform:uppercase;display:block;line-height:1;margin-top:2px}
 
 .tb-search{flex:1;max-width:460px;position:relative}
-.tb-search .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);width:18px;height:18px}
+.tb-search .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted-ink);width:18px;height:18px}
 .tb-search input{
   width:100%;height:40px;border-radius:11px;
   border:1px solid transparent;background:var(--card);
@@ -305,19 +313,9 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 }
 .tb-search input::placeholder{font-family:var(--serif);font-style:italic;color:#a9b2c0}
 .tb-search input:focus{outline:none;border-color:var(--rubric);box-shadow:none;background:#fff}
-
-.tb-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
-.sidebar-toggle{
-  width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;
-  margin-right:-6px;color:var(--ink-soft);background:transparent;
-  transition:background .18s ease,color .18s ease,transform .12s ease;
-}
-.sidebar-toggle:hover{background:var(--card-2);color:var(--ink)}
-.sidebar-toggle:active{transform:scale(.92)}
-.sidebar-toggle:focus-visible{outline:2px solid var(--rubric);outline-offset:2px}
-.sidebar-toggle .ico{width:19px;height:19px;transition:transform .38s cubic-bezier(.22,.8,.24,1)}
 /* chevron points left to collapse; rotates to point right to expand */
-.app.sidebar-collapsed .sidebar-toggle .ico{transform:rotate(180deg)}
+/* UI-W-012: in right-to-left the sidebar sits on the right, so the chevron mirrors
+   ("collapse" points right, "expand" points left). */
 .me-chip{
   display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;
   border-radius:999px;background:var(--card);border:1px solid var(--line);
@@ -340,71 +338,36 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
     border-color .2s ease;
 }
 .nav{display:flex;flex-direction:column;gap:2px}
-.nav-item{
-  display:flex;align-items:center;gap:13px;
-  padding:10px 12px;border-radius:11px;
-  color:var(--ink-2);font-weight:500;font-size:14.5px;
-  transition:.14s;width:100%;text-align:left;
-}
-.nav-item .ico{color:var(--ink-soft);width:20px;height:20px}
-.nav-item:hover{background:var(--card)}
-.nav-item.active{background:var(--wash);color:var(--rubric);font-weight:600}
-.nav-item.active .ico{color:var(--rubric)}
-.nav-item .badge{
-  margin-left:auto;min-width:22px;height:22px;padding:0 8px;
-  border-radius:999px;background:var(--rubric);color:#fff;
-  font-size:11px;font-weight:700;display:grid;place-items:center;
-}
-.nav-item.active .badge{background:var(--rubric);color:#fff}
-
-.side-section{margin-top:18px}
-.side-section h5{
-  font-size:11px;font-weight:600;letter-spacing:.5px;
-  text-transform:uppercase;color:var(--muted);
-  padding:0 12px;margin-bottom:8px;
-}
-
-.cta-compose{
-  margin:14px 4px 0;height:46px;border-radius:12px;
-  background:var(--rubric);
-  color:#fff;font-weight:600;font-size:14.5px;
-  display:flex;align-items:center;justify-content:center;gap:9px;
-  box-shadow:0 10px 22px -10px rgba(0,33,71,.4);
-  transition:.16s;
-}
-.cta-compose:hover{transform:translateY(-1px);box-shadow:0 14px 28px -12px rgba(0,33,71,.5)}
 
 .you-card{
   margin-top:auto;display:flex;align-items:center;gap:10px;
-  padding:10px;border-radius:12px;background:var(--card);
+  padding:10px;border-radius:var(--r-card);background:var(--card);
   border:1px solid var(--line);
 }
 .you-card .who{flex:1;min-width:0}
 .you-card .nm{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.you-card small{font-size:12px;color:var(--muted)}
+.you-card small{font-size:12px;color:var(--muted-ink)}
 
 /* main column */
 .main{min-width:0;padding:24px 28px 80px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
 .main.wide{grid-template-columns:minmax(0,1fr)}
 .main.center{grid-template-columns:minmax(0,720px);justify-content:center}
 .main > .col-main{min-width:0}
-.main > .col-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:16px}
 
 @media(max-width:1180px){
   .app{grid-template-columns:78px minmax(0,1fr)}
   .brand .word,.brand small{display:none}
   .brand{width:60px}
-  .nav-item span,.side-section h5,.cta-compose span,.you-card .who{display:none}
-  .nav-item{justify-content:center;padding:12px}
-  .cta-compose{padding:0}
+  .you-card .who{display:none}
+  /* UI-W-014: the 78px rail cannot fit avatar + gap + sign-out side by side (sign-out was
+     squeezed to 19px and clipped) — stack them so both stay whole and reachable. */
+  .you-card{flex-direction:column;gap:6px;padding:8px 4px}
   .main{grid-template-columns:minmax(0,1fr);padding:24px 24px 80px}
-  .main > .col-side{display:none}
   .main.center{grid-template-columns:minmax(0,720px)}
 }
 @media(max-width:720px){
   .app{grid-template-columns:1fr}
   .sidebar{display:none}
-  .sidebar-toggle{display:none}
   .main{padding:14px 14px 90px}
   .tb-search{display:none}
   .brand{width:auto}
@@ -412,33 +375,20 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 }
 
 @media(min-width:721px){
-  .app.sidebar-collapsed{grid-template-columns:0 minmax(0,1fr)}
-  .app.sidebar-collapsed .sidebar{
-    transform:translateX(-24px);opacity:0;pointer-events:none;
-    padding-left:0;padding-right:0;border-right-color:transparent;overflow:hidden;
-  }
   .sidebar > *{
     transition:opacity .2s ease .12s,transform .3s cubic-bezier(.22,.8,.24,1) .08s;
   }
-  .app.sidebar-collapsed .sidebar > *{
-    opacity:0;transform:translateX(-12px);
-    transition-delay:0s;
-  }
+  /* UI-W-012: collapse slides toward the sidebar's own edge in right-to-left too */
 }
 
 /* ---------- Page header ---------- */
-.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px;flex-wrap:wrap}
-.phead h1{font-family:var(--serif);font-size:32px;font-weight:600;letter-spacing:-.6px;color:var(--ink);line-height:1.1}
-.phead h1 em{font-style:italic;color:var(--rubric);font-weight:500}
-.phead-ar{font-family:'Amiri',serif;font-weight:400;font-size:.72em;color:var(--muted);margin-inline-start:14px;letter-spacing:0;vertical-align:2px}
-.phead .sub{color:var(--ink-soft);font-size:14.5px;margin-top:5px;max-width:520px}
 
 /* ---------- Tabs / chips ---------- */
 .tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:18px}
 .tab{
   padding:2px 1px 11px;font-weight:600;font-size:11.5px;
   letter-spacing:1.6px;text-transform:uppercase;
-  color:var(--muted);position:relative;
+  color:var(--muted-ink);position:relative;
   transition:.15s;border-bottom:2px solid transparent;margin-bottom:-1px;
 }
 .tab:hover{color:var(--ink)}
@@ -449,7 +399,7 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
   padding:1px 16px;border-radius:0;background:transparent;
   border:0;border-left:1px solid var(--line);
   font-weight:600;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;
-  color:var(--muted);transition:.15s;
+  color:var(--muted-ink);transition:.15s;
   display:inline-flex;align-items:center;gap:7px;
 }
 .chip:first-child{border-left:0;padding-left:1px}
@@ -465,8 +415,8 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 }
 .tag-input .tag-chips input:focus{outline:0}
 .tag-input .tag-suggest{
-  position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
-  background:var(--card);border:1px solid var(--line);border-radius:var(--r-md,10px);
+  position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:var(--z-dropdown,1000);
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   box-shadow:var(--shadow-sm);padding:4px;max-height:240px;overflow:auto;
 }
 .tag-input .tag-suggest-row{
@@ -477,48 +427,21 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 .tag-input .tag-suggest-row:hover{background:var(--card-2)}
 
 /* ---------- Card primitives ---------- */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:none}
 .card-pad{padding:18px 20px}
-.card-tight{padding:14px 16px}
 .card h3.title{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--emerald-deep);margin-bottom:12px;letter-spacing:-.2px}
 .card h3.title .ico{color:var(--rubric)}
 
 .rule{height:1px;background:var(--line-soft);margin:14px 0}
 
 /* ---------- Bottom nav (mobile, m-tab pattern) ---------- */
-.botnav{
-  position:fixed;bottom:0;left:0;right:0;z-index:60;
-  background:rgba(255,255,255,.96);
-  backdrop-filter:blur(16px) saturate(140%);
-  -webkit-backdrop-filter:blur(16px) saturate(140%);
-  border-top:1px solid var(--line);
-  display:none;align-items:center;justify-content:space-around;
-  padding:9px 8px 10px;
-}
-.botnav a{
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-  color:var(--muted);width:54px;padding:2px 0;
-  border-radius:10px;transition:.15s;background:transparent;
-}
-.botnav a .ico{width:24px;height:24px}
-.botnav a small{font-size:10px;font-weight:600;letter-spacing:.2px;line-height:1}
-.botnav a.active{color:var(--emerald)}
-.botnav a.active .ico{color:var(--emerald)}
-.botnav a.mid{margin-top:-2px;width:auto;padding:0}
-.botnav a.mid .plus{
-  width:48px;height:38px;border-radius:13px;display:grid;place-items:center;
-  background:var(--rubric);
-  color:#fff;box-shadow:0 7px 16px -7px rgba(0,33,71,.45);
-}
-.botnav a.mid .plus .ico{width:22px;height:22px;stroke-width:2.4}
-@media(max-width:720px){.botnav{display:flex}}
 
 /* ---------- Toast ---------- */
 .toast{
   position:fixed;bottom:96px;left:50%;
   transform:translateX(-50%) translateY(20px);
-  z-index:200;background:var(--ink);color:#f2f0f0;
-  padding:11px 18px;border-radius:11px;font-weight:500;font-size:13.5px;
+  z-index:var(--z-toast,1400);background:var(--ink);color:#f2f0f0;
+  padding:11px 18px;border-radius:var(--r-card);font-weight:500;font-size:13.5px;
   box-shadow:var(--shadow-lg);opacity:0;pointer-events:none;
   transition:.25s ease;display:flex;align-items:center;gap:9px;
 }
@@ -527,7 +450,7 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 
 /* ---------- Overlay / modal ---------- */
 .overlay{
-  position:fixed;inset:0;z-index:120;display:none;
+  position:fixed;inset:0;z-index:var(--z-modal,1300);display:none;
   background:rgba(13,21,32,.5);backdrop-filter:blur(6px);
   align-items:flex-start;justify-content:center;padding:48px 16px;overflow:auto;
 }
@@ -535,48 +458,25 @@ textarea.field{height:auto;min-height:120px;padding:10px 2px;resize:vertical;lin
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .modal{
   width:100%;max-width:600px;background:var(--card);
-  border-radius:var(--r-xl);box-shadow:var(--shadow-lg);
+  border-radius:var(--r-dialog);box-shadow:var(--shadow-lg);
   display:flex;flex-direction:column;                          /* sticky head/foot, scrolling body */
   max-height:calc(100dvh - 96px);                              /* 48px overlay padding above & below */
   overflow:hidden;
   animation:pop .25s cubic-bezier(.2,.8,.3,1);
-}
-.mhead,.mfoot{flex:none}                                       /* the body absorbs all the extra space */
+}                                       /* the body absorbs all the extra space */
 @keyframes pop{from{transform:translateY(16px) scale(.98);opacity:0}to{transform:none;opacity:1}}
-.mhead{
-  display:flex;align-items:center;justify-content:center;
-  padding:16px;border-bottom:1px solid var(--line);position:relative;
-}
-.mhead h3{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--emerald-deep)}
-.mhead .x{
-  position:absolute;right:12px;top:11px;
-  width:34px;height:34px;border-radius:50%;
-  background:var(--card-2);display:grid;place-items:center;color:var(--ink-soft);
-}
-.mhead .x:hover{background:var(--paper-2)}
-.mbody{
-  padding:18px 20px;
-  flex:1;overflow-y:auto;                                       /* scrolling middle column */
-  -webkit-overflow-scrolling:touch;
-  overscroll-behavior:contain;                                   /* page underneath stays still */
-  scroll-behavior:smooth;
-}
-.mfoot{display:flex;align-items:center;gap:12px;padding:14px 20px 18px;border-top:1px solid var(--line-soft)}
 
 /* ---------- Utility ---------- */
-.hidden{display:none!important}
+/* .hidden is Tailwind's utility now (an !important copy here would beat `sm:flex`). */
 .flex{display:flex}
-.flex-c{display:flex;align-items:center}
-.gap-6{gap:6px}.gap-8{gap:8px}.gap-10{gap:10px}.gap-12{gap:12px}.gap-16{gap:16px}
-.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.mt-20{margin-top:20px}
-.muted{color:var(--muted)}
+.gap-6{gap:6px}.gap-8{gap:8px}.gap-10{gap:10px}
+.mt-8{margin-top:8px}.mt-16{margin-top:16px}
+.muted{color:var(--muted-ink)}
 .font-serif{font-family:var(--serif)}
 .font-mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .text-xs{font-size:12px}
 .text-sm{font-size:13.5px}
-.text-md{font-size:14.5px}
 .text-lg{font-size:17px}
-.fw-6{font-weight:600}.fw-7{font-weight:700}
 
 /* rise-in for cards */
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}

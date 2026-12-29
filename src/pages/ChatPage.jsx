@@ -7,15 +7,29 @@
    so an optimistic send appears in the thread without a second
    copy of the state.
 
-   Desktop is list + thread side by side; ≤900px shows exactly
-   one pane (the thread when a :id is present). The root carries
-   `ch-thread-open` on mobile so the stylesheet can retire the
-   fixed .botnav and give the composer the bottom edge.
+   From 600px the list and the thread sit side by side (plus the
+   info panel as a third pane from 1200px); below 600px exactly
+   one pane shows (the thread when a :id is present) with a back
+   button. The shell, list header and bars are Tailwind/shadcn;
+   the timeline, composer and old panels are restyled in
+   styles/nibras/chat.css.
    ========================================================= */
 import React from 'react'
+import { SelectBar } from '../components/chat/SelectBar.jsx'
+import { notifMoment } from '../components/NotifAsk.jsx'
+import { tq } from '../lib/nscStrings.js'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Pills, EmptyState } from '../components/nibras/kit.jsx'
 import { Icon, MediaImage, showToast } from '../components/ui.jsx'
 import { Loader, ErrorState } from '../components/states.jsx'
+import { IconBtn, CountPill } from '../components/chat/chatUi.jsx'
+import { useMedia } from '../components/chat/useMedia.js'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useChat } from '../context/ChatContext.jsx'
@@ -35,6 +49,13 @@ import { ChatPrefsPanel } from '../components/chat/ChatPrefsPanel.jsx'
 import { SeenBySheet } from '../components/chat/SeenBySheet.jsx'
 import { useServerDraft } from '../components/chat/useServerDraft.js'
 import { PostComposer } from '../components/chat/PostComposer.jsx'
+import { LocationSheet } from '../components/chat/LocationSheet.jsx'
+import { JumpBar } from '../components/chat/JumpBar.jsx'
+import { EventsPanel } from '../components/chat/EventsPanel.jsx'
+import { mergeDrafts, OPEN_EVENT } from '../lib/chatExtras.js'
+import { PinDialog } from '../components/chat/PinDialog.jsx'
+import { useGroupSettings } from '../components/chat/useGroupSettings.js'
+import { attachAllowed } from '../lib/chatGroups.js'
 import { VideoPlayer } from '../components/chat/VideoPlayer.jsx'
 import { deleteIntentOf, leaveIntentOf, sendBlockReason, canSendIn } from '../components/chat/conversationActions.js'
 import { typingSentence, dominantActivity } from '../components/chat/activity.js'
@@ -43,7 +64,6 @@ import { maxId } from '../api/ids.js'
 import { chatError } from '../components/chat/chatErrors.js'
 import { isModerationError } from '../lib/moderation.js'
 
-const LIST_TABS = [['inbox', 'Inbox'], ['requests', 'Requests'], ['archived', 'Archived']]
 
 /* The chat shell can host exactly ONE end-edge panel at a time: on desktop
    they all occupy the same third column, and on mobile they are all
@@ -60,6 +80,8 @@ const LIST_TABS = [['inbox', 'Inbox'], ['requests', 'Requests'], ['archived', 'A
 const PANELS = {
   INFO: 'info', SEARCH: 'search', SEARCH_ALL: 'search-all',
   STARRED: 'starred', SCHEDULED: 'scheduled', PREFS: 'prefs',
+  /* Every pending send-later message across chats (GET /chat/scheduled), opened from the list header. */
+  SCHEDULED_ALL: 'scheduled-all',
 }
 
 /** "last seen 3h ago" from a presence record, or null while online/unknown. */
@@ -183,13 +205,8 @@ function MediaLightbox({ items, index, onClose }) {
 function ForwardPicker({ msg, onClose, onPick }) {
   const { conversations } = useChat()
   const [q, setQ] = React.useState('')
-  const boxRef = React.useRef(null)
-
-  React.useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const [chosen, setChosen] = React.useState([])
+  const MAX_TARGETS = 5          // the server forwards to at most five chats per action
 
   const needle = q.trim().toLowerCase()
   /* Forward re-evaluates FULL send permission against the target, so filtering
@@ -200,31 +217,45 @@ function ForwardPicker({ msg, onClose, onPick }) {
     canSendIn(c)
     && (!needle || (c.displayTitle || '').toLowerCase().includes(needle))
   ))
+  const toggle = (cid) => setChosen(prev => (prev.includes(cid) ? prev.filter(x => x !== cid)
+    : prev.length >= MAX_TARGETS ? (showToast(`You can forward to ${MAX_TARGETS} chats at a time`), prev) : [...prev, cid]))
+  /* A live location cannot be forwarded (the server answers 400 LIVE_LOCATION_NOT_FORWARDABLE). */
+  const liveLocation = !!msg?.location?.live && !!msg?.location?.sessionId
 
   return (
-    <div className="ch-fwd-overlay" role="dialog" aria-modal="true" aria-label="Forward message"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="ch-fwd" ref={boxRef}>
-        <div className="ch-fwd-head">
-          <h3>Forward to…</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" title="Close">
-            <Icon name="close" className="sm"/>
-          </button>
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent className="nb flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-3 sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Forward to…</DialogTitle>
+          <DialogDescription className="sr-only">Choose the conversations to forward this message to.</DialogDescription>
+        </DialogHeader>
+        {msg?.body && <p className="line-clamp-2 rounded-card bg-muted px-3 py-2 text-sm text-muted-foreground" dir="auto">{msg.body.slice(0, 140)}</p>}
+        {liveLocation && <p className="rounded-card bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">A live location can&apos;t be forwarded.</p>}
+        <Input className="h-10 rounded-pill bg-muted px-4" value={q} autoFocus
+          onChange={e => setQ(e.target.value)} placeholder="Search conversations…" aria-label="Search conversations"/>
+        <div className="-mx-2 min-h-24 flex-1 overflow-y-auto px-2">
+          {rows.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No conversations to forward to.</p>}
+          {rows.map(c => {
+            const on = chosen.includes(c.id)
+            return (
+              <button key={c.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(c.id)}
+                className={cn('flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring', on && 'bg-accent')}>
+                <span aria-hidden="true"
+                  className={cn('grid size-5 flex-none place-items-center rounded-full border border-input [&_.ico]:size-3.5', on && 'border-primary bg-primary text-primary-foreground')}>
+                  {on && <Icon name="check"/>}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" dir="auto">{c.displayTitle}</span>
+                {c.isGroup && <span className="flex-none rounded-pill bg-muted px-2 py-0.5 text-xs text-muted-foreground">Group</span>}
+              </button>
+            )
+          })}
         </div>
-        {msg?.body && <p className="ch-fwd-snip" dir="auto">{msg.body.slice(0, 140)}</p>}
-        <input className="field ch-fwd-q" value={q} autoFocus
-          onChange={e => setQ(e.target.value)} placeholder="Search conversations…"/>
-        <div className="ch-fwd-list">
-          {rows.length === 0 && <p className="ch-fwd-empty">No conversations to forward to.</p>}
-          {rows.map(c => (
-            <button key={c.id} className="ch-fwd-row" onClick={() => onPick(c.id)}>
-              <span className="ch-fwd-nm" dir="auto">{c.displayTitle}</span>
-              {c.isGroup && <span className="pill">Group</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+        <DialogFooter className="flex-row items-center justify-between sm:justify-between">
+          <span className="text-sm text-muted-foreground">{chosen.length ? `${chosen.length} selected` : `Pick up to ${MAX_TARGETS}`}</span>
+          <Button type="button" disabled={!chosen.length || liveLocation} onClick={() => onPick(chosen)}>Forward</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -251,14 +282,24 @@ export function ChatPage() {
   const [panel, setPanel] = React.useState(null)             // one of PANELS, or null
   const [newChatOpen, setNewChatOpen] = React.useState(false)
   const [pendingJump, setPendingJump] = React.useState(null)
-  const [forwarding, setForwarding] = React.useState(null)   // message awaiting a target
+  const [forwarding, setForwarding] = React.useState(null)   // message awaiting a target ({ …msg, ids } when several are selected)
+  const [selection, setSelection] = React.useState(null)      // select mode (brief §18.5): null = off, otherwise a Set of message ids
   const [seenFor, setSeenFor] = React.useState(null)         // message whose readers we're showing
   const [viewer, setViewer] = React.useState(null)           // { items, index } for the lightbox
   const [addingPeople, setAddingPeople] = React.useState(false)
   const [pinBarOpen, setPinBarOpen] = React.useState(true)
   /* The poll / location / contact composer is NOT part of `panel`: it may sit
      over an already open panel without evicting it. */
-  const [extrasOpen, setExtrasOpen] = React.useState(false)   // poll / location / contact composer
+  const [extrasOpen, setExtrasOpen] = React.useState(false)   // poll / contact composer
+  const [extrasKind, setExtrasKind] = React.useState('POLL')
+  const [locOpen, setLocOpen] = React.useState(false)           // send location / share live location
+  const [pinning, setPinning] = React.useState(null)           // message awaiting a pin duration (groups)
+  /* Group events dialog: null (closed) | { eventId?: string, create?: boolean }. */
+  const [eventsFor, setEventsFor] = React.useState(null)
+  /* Cross-chat send-later queue for the list-header panel. */
+  const [allScheduled, setAllScheduled] = React.useState([])
+  /* Every server draft (GET /chat/drafts) — "Draft: …" on inbox rows, restored on any device. */
+  const [serverDrafts, setServerDrafts] = React.useState([])
 
   const infoOpen = panel === PANELS.INFO
 
@@ -490,6 +531,8 @@ export function ChatPage() {
   /* Why you can't post, in the backend's own precedence order. `null` = you
      can. Shared with the forward picker so the two can never disagree. */
   const lockedReason = React.useMemo(() => sendBlockReason(convo), [convo])
+  /* Group v2 permissions for ME (media / polls greyed in the attach menu). A DM resolves to "everything allowed". */
+  const group = useGroupSettings(convo?.id, !!convo?.isGroup)
 
   const isStaff = convo?.myRole === 'OWNER' || convo?.myRole === 'ADMIN'
   const canModerate = !!convo?.isGroup && isStaff
@@ -684,6 +727,67 @@ export function ChatPage() {
   const toggleScheduled = React.useCallback(() => togglePanel(PANELS.SCHEDULED), [togglePanel])
   const togglePrefs = React.useCallback(() => togglePanel(PANELS.PREFS), [togglePanel])
 
+  /* ---- BF1 additions: cross-chat scheduled, server drafts, saved messages, group events ---- */
+  const loadAllScheduled = React.useCallback(() => {
+    api.chat.scheduled.all().then(setAllScheduled).catch(() => setAllScheduled([]))
+  }, [])
+  const toggleScheduledAll = React.useCallback(() => {
+    setPanel(p => {
+      const next = p === PANELS.SCHEDULED_ALL ? null : PANELS.SCHEDULED_ALL
+      if (next) loadAllScheduled()
+      return next
+    })
+  }, [loadAllScheduled])
+  const cancelAnyScheduled = React.useCallback(async (sid) => {
+    try { await api.chat.scheduled.cancel(sid); setAllScheduled(rows => rows.filter(r => r.id !== sid)) }
+    catch (e) { showToast(chatError(e, "Couldn't cancel it"), 'err') }
+  }, [])
+  const editAnyScheduled = React.useCallback(async (row, change) => {
+    try {
+      const next = await api.chat.scheduled.reschedule(row, change)
+      setAllScheduled(rows => rows.map(r => (r.id === row.id ? next : r)))
+      showToast('Rescheduled')
+      return true
+    } catch (e) {
+      showToast(chatError(e, "Couldn't reschedule it"), 'err')
+      loadAllScheduled()
+      return false
+    }
+  }, [loadAllScheduled])
+
+  /* Server drafts are re-read when the open conversation changes (a send clears that row server-side). */
+  React.useEffect(() => {
+    let alive = true
+    api.chat.drafts.all().then(rows => { if (alive) setServerDrafts(rows) }).catch(() => {})
+    return () => { alive = false }
+  }, [id])
+  /* The open thread's box is this device's newest truth — it always wins over the server copy. */
+  const openConvoId = convo?.id || null
+  const draftsByConvo = React.useMemo(() => mergeDrafts(
+    openConvoId && draft ? new Map([[openConvoId, { body: draft, updatedAt: Number.MAX_SAFE_INTEGER }]]) : new Map(),
+    serverDrafts,
+  ), [serverDrafts, openConvoId, draft])
+
+  /* "Saved messages" is created on first open, never just by visiting the inbox. */
+  const openSaved = React.useCallback(async () => {
+    try {
+      const saved = await api.chat.saved()
+      if (saved?.id) { upsertConvo(saved); navigate(`/chat/${saved.id}`) }
+    } catch (e) { showToast(chatError(e, "Couldn't open Saved messages"), 'err') }
+  }, [navigate, upsertConvo])
+
+  /* A timeline "View event" link (MessageBubble) asks for an event of the open group. */
+  React.useEffect(() => {
+    const onOpen = (e) => {
+      const d = e.detail || {}
+      if (!convo?.isGroup || (d.conversationId && String(d.conversationId) !== String(convo.id))) return
+      setEventsFor({ eventId: d.eventId || null })
+    }
+    window.addEventListener(OPEN_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_EVENT, onOpen)
+  }, [convo?.id, convo?.isGroup])
+  React.useEffect(() => { setEventsFor(null) }, [id])
+
   /* "Delete for everyone" is irreversible for the whole room, so it confirms;
      "delete for me" only hides a row on this account and is undone by nothing
      more dramatic than scrolling, so it does not. Same verb on the wire, two
@@ -700,6 +804,45 @@ export function ChatPage() {
     })
     if (ok) thread.deleteMessage(mid, 'everyone')
   }, [thread])
+
+  /* ---- select mode (brief §18.5) ---- */
+  const selectedMsgs = React.useMemo(() => (selection ? thread.messages.filter(m => selection.has(String(m.id))) : []), [selection, thread.messages])
+  const toggleSelect = React.useCallback((m) => setSelection(prev => {
+    if (!prev) return prev
+    const next = new Set(prev); const k = String(m.id)
+    if (next.has(k)) next.delete(k); else next.add(k)
+    return next
+  }), [])
+  const exitSelect = React.useCallback(() => setSelection(null), [])
+  React.useEffect(() => { setSelection(null) }, [convo?.id])           // never carry a selection into another chat
+  React.useEffect(() => {                                              // Esc leaves select mode from anywhere (the focused row may have left the DOM)
+    if (selection === null) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); setSelection(null) } }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selection])
+  const forwardable = (m) => !m.deleted && !m.pending && !m.failed && !m.isSystem && !(m.media || []).some(x => x.viewOnce) && !m.location?.live
+  const selectForward = () => {
+    const ok = selectedMsgs.filter(forwardable)
+    if (!ok.length) { showToast(tq('ch.sel.not_forwardable'), 'err'); return }
+    if (ok.length < selectedMsgs.length) showToast(tq('ch.sel.not_forwardable'))
+    setForwarding({ ...ok[0], ids: ok.map(m => m.id) })
+  }
+  const selectCopy = async () => {
+    const text = selectedMsgs.filter(m => !m.deleted && (m.body || '').trim()).map(m => m.body).join('\n')
+    try { await navigator.clipboard.writeText(text); showToast(tq('ch.sel.copied')); exitSelect() } catch { showToast('Could not copy', 'err') }
+  }
+  const selectDelete = async () => {
+    const mine = selectedMsgs.every(m => String(m.senderId) === String(myId) || canModerate)
+    if (mine) {
+      const ok = await uiConfirm({ title: 'Delete for everyone?', message: 'This removes the selected messages for every member of the conversation.', danger: true, confirmLabel: 'Delete for everyone' })
+      if (!ok) return
+      for (const m of selectedMsgs) thread.deleteMessage(m.id, 'everyone')
+    } else {
+      for (const m of selectedMsgs) thread.deleteMessage(m.id, 'me')     // someone else's words can only be hidden on this account
+    }
+    exitSelect()
+  }
 
   /* Queue a send-later message. The composer keeps its draft until the row is
      accepted, so a rejected schedule (a past time, a lost connection) never
@@ -767,99 +910,60 @@ export function ChatPage() {
     document.body.classList.toggle('chat-thread-open', threadOpen)
     return () => document.body.classList.remove('chat-thread-open')
   }, [threadOpen])
-  const rootCls = 'main wide ch-main'
-    + (threadOpen ? ' ch-thread-open' : '')
-    + (infoOpen ? ' ch-info-open' : '')
+  /* The info panel is a real third pane from 1200px and a side sheet below that. */
+  const wide = useMedia('(min-width: 75rem)')
+  const listTabs = [
+    { value: 'inbox', label: 'Inbox' },
+    { value: 'requests', label: 'Requests', count: requestCount },
+    { value: 'archived', label: 'Archived', count: archived.length },
+  ]
 
   return (
-    <div className={rootCls}>
-      <aside className="ch-pane ch-pane-list">
-        <header className="ch-list-head">
-          <div className="ch-list-title">
-            <h1>Mes<em>sages</em></h1>
-            <div className="ch-list-tools">
-              <button className="icon-btn" onClick={toggleStarred}
-                aria-label="Starred messages" title="Starred messages"
-                aria-pressed={panel === PANELS.STARRED}>
-                <Icon name="star"/>
-              </button>
-              <button className="icon-btn" onClick={togglePrefs}
-                aria-label="Chat privacy" title="Chat privacy"
-                aria-pressed={panel === PANELS.PREFS}>
-                <Icon name="lock"/>
-              </button>
-              {/* Messages as a standalone window. `noopener` is not optional:
-                  without it the popup keeps a live `window.opener` handle back
-                  into this document. */}
-              <button className="icon-btn ch-popout" onClick={openInNewTab}
-                aria-label="Open messages in a new tab" title="Open in a new tab">
-                <Icon name="external"/>
-              </button>
-              <button className="icon-btn tint" onClick={() => setNewChatOpen(true)}
-                aria-label="New message" title="New message">
-                <Icon name="compose"/>
-              </button>
-            </div>
+    /* `.nb` (the reset new markup needs) sits on each ported part, not on the root: the timeline, the composer and the
+       old panels below are restyled, not rewritten, and keep the browser defaults their markup was written for.
+       Exactly as tall as the window (minus the phone top bar and bottom tabs below 600px): the page never scrolls,
+       only the conversation list and the thread do. One pane on phones, two from 600px, three with the info panel. */
+    <div className={cn(
+      'nb-chat relative grid w-full grid-cols-1 overflow-hidden bg-background text-foreground',
+      'h-[calc(100dvh-7.25rem-env(safe-area-inset-bottom))] sm:h-dvh',
+      'sm:grid-cols-[clamp(15rem,38%,22rem)_minmax(0,1fr)] md:grid-cols-[clamp(20.5rem,36%,22rem)_minmax(0,1fr)]',
+      infoOpen && convo && 'lg:grid-cols-[clamp(16rem,28%,22rem)_minmax(0,1fr)_clamp(18rem,26%,22rem)]')}>
+      <aside className={cn('nb min-h-0 min-w-0 flex-col border-border bg-background sm:flex sm:border-e', threadOpen ? 'hidden' : 'flex')} aria-label="Conversations">
+        <header className="flex-none px-4 pt-3">
+          <div className="flex min-h-12 items-center gap-1">
+            <h1 className="min-w-0 flex-1 truncate text-2xl font-bold leading-tight text-foreground">Messages</h1>
+            {/* The secondary tools live in one menu so the title never gets squeezed on a narrow list. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconBtn icon="more" label="More"/>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuItem onSelect={toggleStarred}><Icon name="star" className="size-4"/>Starred messages</DropdownMenuItem>
+                <DropdownMenuItem onSelect={toggleScheduledAll}><Icon name="clock" className="size-4"/>Scheduled messages</DropdownMenuItem>
+                <DropdownMenuItem onSelect={toggleSearchAll}><Icon name="search" className="size-4"/>Search all messages</DropdownMenuItem>
+                <DropdownMenuItem onSelect={togglePrefs}><Icon name="lock" className="size-4"/>Chat privacy</DropdownMenuItem>
+                {/* Messages as a standalone window (`noopener` is set in openInNewTab). */}
+                <DropdownMenuItem onSelect={openInNewTab} className="max-sm:hidden"><Icon name="external" className="size-4"/>Open in a new tab</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <IconBtn icon="compose" label="New message" tone="primary" onClick={() => setNewChatOpen(true)}/>
           </div>
-          {/* This field filters conversation TITLES on the client and nothing
-              else. Message text is not reachable from anywhere else in the
-              app either — chat is excluded from the site-wide /search
-              endpoint because it is membership-scoped — so the trailing
-              button is the product's only door to cross-conversation message
-              search, and the only one that does not require a conversation to
-              already be open.
-
-              It rides inside the pill rather than joining .ch-list-tools
-              because that row is calibrated for exactly five 32px controls
-              against the masthead (chat-extras.css §4): a sixth pushes
-              "Messages" out of its box on the narrower rail below 1180px.
-              `.ch-search-clear` is borrowed for its GEOMETRY — it is the
-              vocabulary's only 26px trailing-button metric — not for its
-              "clear" meaning. */}
-          <div className="ch-list-search">
-            <Icon name="search" className="sm"/>
-            <input className="field" value={query} onChange={e => setQuery(e.target.value)}
+          {/* This field filters conversation TITLES on the client and nothing else. Message text is searched from
+              the trailing button (and from the menu above): the only door to cross-conversation message search. */}
+          <div className="relative mt-2">
+            <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground [&_.ico]:size-4"><Icon name="search"/></span>
+            <Input className="h-10 rounded-pill border-transparent bg-muted pe-20 ps-10 text-sm shadow-none placeholder:text-placeholder"
+              value={query} onChange={e => setQuery(e.target.value)}
               placeholder="Search conversations…" aria-label="Search conversations"
-              /* Escape clears before it bubbles — a filtered rail with no way
-                 out except select-all-delete is a small daily paper cut. */
+              /* Escape clears before it bubbles. */
               onKeyDown={e => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery('') } }}/>
-            {/* The trailing message-search toggle LOOKS like a clear button
-                (it borrowed .ch-search-clear for its geometry) — so while a
-                query is live, give the pill a real ×, ahead of it. */}
-            {query && (
-              <button className="icon-btn ch-search-clear" onClick={() => setQuery('')}
-                aria-label="Clear search" title="Clear search">
-                <Icon name="close" className="sm"/>
-              </button>
-            )}
-            <button className="icon-btn ch-search-clear" onClick={toggleSearchAll}
-              aria-label="Search all messages" title="Search all messages"
-              aria-pressed={panel === PANELS.SEARCH_ALL}>
-              <Icon name="message" className="sm"/>
-            </button>
+            <span className="absolute end-1 top-1/2 flex -translate-y-1/2 items-center">
+              {query && <IconBtn icon="close" label="Clear search" onClick={() => setQuery('')} className="size-8 sm:size-8 [&_.ico]:size-4"/>}
+              <IconBtn icon="message" label="Search all messages" onClick={toggleSearchAll}
+                aria-pressed={panel === PANELS.SEARCH_ALL} className="size-8 text-muted-foreground sm:size-8 [&_.ico]:size-4"/>
+            </span>
           </div>
-          <div className="tabs ch-list-tabs" role="tablist"
-            /* role=tablist announces the ARIA tabs pattern; these are the
-               arrow keys that pattern promises (they cycle, so the physical
-               direction stays serviceable in RTL too). */
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-              e.preventDefault()
-              const keys = LIST_TABS.map(([k]) => k)
-              const step = e.key === 'ArrowRight' ? 1 : keys.length - 1
-              const next = keys[(keys.indexOf(view) + step) % keys.length]
-              onViewChange(next)
-              e.currentTarget.querySelectorAll('[role="tab"]')[keys.indexOf(next)]?.focus()
-            }}>
-            {LIST_TABS.map(([key, label]) => (
-              <button key={key} role="tab" aria-selected={view === key}
-                className={'tab' + (view === key ? ' on' : '')}
-                onClick={() => onViewChange(key)}>
-                {label}
-                {key === 'requests' && requestCount > 0 && <span className="badge">{requestCount}</span>}
-              </button>
-            ))}
-          </div>
+          <Pills className="mt-3 px-0" label="Conversation folders" items={listTabs} value={view} onChange={onViewChange}/>
         </header>
 
         {/* New followers ride above the inbox only — a follow is an invitation
@@ -882,6 +986,8 @@ export function ChatPage() {
             hasMore={view === 'archived' ? archivedHasMore : inboxHasMore}
             loadingMore={inboxLoadingMore}
             onLoadMore={view === 'archived' ? loadMoreArchived : loadMoreInbox}
+            savedEntry={view === 'inbox' ? { onOpen: openSaved } : null}
+            drafts={view === 'inbox' ? draftsByConvo : null}
             emptyHint={view === 'archived'
               ? 'Nothing archived yet.'
               : 'Start a conversation and it will live here.'}
@@ -893,7 +999,8 @@ export function ChatPage() {
       </aside>
 
       <section
-        className="ch-pane ch-pane-thread"
+        className={cn('nb-chat-thread relative min-h-0 min-w-0 flex-col bg-chat-wallpaper sm:flex', threadOpen ? 'flex' : 'hidden')}
+        aria-label="Conversation"
         /* Pane-wide dropzone. The transcript is the biggest thing on screen,
            and a file dropped on it used to NAVIGATE THE BROWSER AWAY (only
            the composer strip had handlers). Dropped files ride the same
@@ -922,19 +1029,14 @@ export function ChatPage() {
         }}
       >
         {dropVeil && threadOpen && (
-          <div className="ch-dropveil" aria-hidden="true">
-            <Icon name="paperclip"/> Drop to attach
+          <div className="nb pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-card border-2 border-dashed border-primary bg-background/85 text-lg font-semibold text-primary backdrop-blur-sm dark:border-accent-foreground dark:text-accent-foreground" aria-hidden="true">
+            <span className="flex items-center gap-2 [&_.ico]:size-6"><Icon name="paperclip"/> Drop to attach</span>
           </div>
         )}
         {!threadOpen ? (
-          <div className="ch-blank">
-            <div className="ch-blank-mark"><Icon name="chat" className="lg"/></div>
-            <h2 className="ch-blank-title">Your <em>conversations</em></h2>
-            <p className="ch-blank-sub">Pick a conversation to read it, or start a new one.</p>
-            <button className="btn btn-primary" onClick={() => setNewChatOpen(true)}>
-              <Icon name="compose" className="xs"/>New message
-            </button>
-          </div>
+          <EmptyState className="nb m-auto" icon="chat" title="Your conversations"
+            text="Pick a conversation to read it, or start a new one."
+            action={<Button onClick={() => setNewChatOpen(true)}><Icon name="compose" className="size-4"/>New message</Button>}/>
         ) : loadErr ? (
           <ErrorState
             message={loadErr?.code === 'NOT_A_MEMBER'
@@ -964,8 +1066,10 @@ export function ChatPage() {
                 behaving. `role="status"` so it is announced once, not on
                 every re-render. */}
             {netBanner && (
-              <div className={'ch-netbar ' + netBanner.cls} role="status">
-                <Icon name={netBanner.icon} className="sm"/>
+              <div role="status"
+                className={cn('nb flex flex-none items-center justify-center gap-2 px-4 py-1.5 text-footnote font-medium [&_.ico]:size-4',
+                  netBanner.cls === 'ok' ? 'bg-success-soft text-success' : netBanner.cls === 'off' ? 'bg-danger-soft text-danger' : 'bg-info-soft text-info')}>
+                <Icon name={netBanner.icon}/>
                 <span>{netBanner.text}</span>
               </div>
             )}
@@ -973,35 +1077,29 @@ export function ChatPage() {
                 the ARIA button role has presentational children, so a nested
                 control is pruned from the accessibility tree entirely. */}
             {!!thread.pinned?.length && pinBarOpen && (
-              <div className="ch-pinbar">
+              <div className="nb flex flex-none items-center gap-1 border-b border-border bg-background/90 ps-2 pe-1 backdrop-blur sm:ps-4 sm:pe-2">
                 <button
                   type="button"
-                  className="ch-pinbar-main"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => onJump(thread.pinned[0].id, convo.id)}
                 >
-                  <Icon name="pin" className="pin-ico"/>
-                  <span className="ch-pinbar-body">
-                    <span className="ch-pinbar-label">Pinned</span>
-                    <span className="ch-pinbar-text" dir="auto">
+                  <span className="flex-none border-s-2 border-primary ps-2 text-primary dark:border-accent-foreground dark:text-accent-foreground [&_.ico]:size-4"><Icon name="pin"/></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-primary dark:text-accent-foreground">Pinned</span>
+                    <span className="block truncate text-sm text-muted-foreground" dir="auto">
                       {thread.pinned[0].body
                         || { IMAGE:'Photo', VIDEO:'Video', VOICE:'Voice message', FILE:'File' }[thread.pinned[0].media?.[0]?.kind]
                         || 'Message'}
                     </span>
                   </span>
-                  {thread.pinned.length > 1 && (
-                    <span className="ch-pinbar-count">+{thread.pinned.length - 1}</span>
-                  )}
+                  {thread.pinned.length > 1 && <CountPill n={`+${thread.pinned.length - 1}`} muted/>}
                 </button>
-                <button
-                  type="button"
-                  className="ch-pinbar-x"
-                  onClick={() => setPinBarOpen(false)}
-                  aria-label="Hide the pinned bar"
-                  title="Hide"
-                >
-                  <Icon name="close" className="sm"/>
-                </button>
+                <IconBtn icon="close" label="Hide the pinned bar" onClick={() => setPinBarOpen(false)} className="[&_.ico]:size-4"/>
               </div>
+            )}
+            {selection !== null && (
+              <SelectBar count={selection.size} onClose={exitSelect} onForward={selectForward} onCopy={selectCopy} onDelete={selectDelete}
+                canCopy={selectedMsgs.some(m => !m.deleted && (m.body || '').trim())}/>
             )}
             <MessageList
               conversationId={convo.id}
@@ -1014,6 +1112,8 @@ export function ChatPage() {
               onReload={thread.reload}
               myId={myId}
               isGroup={!!convo.isGroup}
+              canMentionEveryone={!!group.perms.mentionEveryone}
+              memberCount={convo.memberCount || 0}
               canModerate={canModerate}
               canPin={canPin}
               pinnedIds={pinnedIds}
@@ -1027,7 +1127,12 @@ export function ChatPage() {
               onEdit={(m) => { setReplyTo(null); setEditing(m) }}
               onDelete={onDeleteMessage}
               onForward={(m) => setForwarding(m)}
-              onPin={(m) => thread.pinMessage(m.id ?? m)}
+              selecting={selection !== null}
+              selectedIds={selection || undefined}
+              onToggleSelect={toggleSelect}
+              onSelect={(m) => setSelection(new Set([String(m.id)]))}
+              onExitSelect={exitSelect}
+              onPin={(m) => (convo.isGroup ? setPinning(m) : thread.pinMessage(m.id ?? m))}
               onUnpin={(m) => thread.unpinMessage(m.id ?? m)}
               onReact={(m, emoji) => thread.toggleReaction(m.id ?? m, emoji)}
               onStar={(m) => thread.toggleStar(m.id ?? m)}
@@ -1047,6 +1152,7 @@ export function ChatPage() {
               onOpenMedia={(items, index) => setViewer({ items, index })}
               onPoll={thread.applyPoll}
             />
+            <JumpBar conversationId={convo.id} convo={convo} onJump={(mid) => onJump(mid, id)}/>
             <Composer
               conversationId={convo.id}
               disabled={!!lockedReason}
@@ -1071,17 +1177,17 @@ export function ChatPage() {
                 draftSent()
                 setReplyTo(null); setDraft('')
                 return p.then(
-                  (v) => { setRefused(null); return v },
+                  (v) => { setRefused(null); notifMoment('message'); return v },
                   (e) => { takeRefusal(e, { body, reply }); throw e },
                 )
               }}
-              onSendFiles={({ files, body, durationMs, waveform, onProgress, signal }) => {
+              onSendFiles={({ files, body, durationMs, waveform, voice, onProgress, signal, viewOnce }) => {
                 /* Returned now, so the composer can hold its attachment tray
                    until the server has actually taken the upload — a refused
                    multipart send is rolled back in R2 and the files must go up
                    again from here. */
                 const reply = replyTo
-                const p = thread.sendFiles({ files, body, durationMs, waveform, onProgress, signal, replyToId: reply?.id ?? null })
+                const p = thread.sendFiles({ files, body, durationMs, waveform, voice, onProgress, signal, viewOnce, replyToId: reply?.id ?? null })
                 draftSent()
                 setReplyTo(null); setDraft('')
                 return p.then(
@@ -1115,7 +1221,14 @@ export function ChatPage() {
               onTyping={(isTyping, activity) => sendTyping(convo.id, isTyping, activity)}
               onSchedule={onSchedule}
               onOpenScheduled={toggleScheduled}
-              onExtras={() => setExtrasOpen(true)}
+              onExtras={(kind) => {
+                if (kind === 'EVENT') { setEventsFor({ create: true }); return }
+                setExtrasKind(kind || 'POLL'); setExtrasOpen(true)
+              }}
+              allowViewOnce={!convo.isSaved && (convo.myStatus || 'ACTIVE') === 'ACTIVE' && !lockedReason}
+              onLocation={() => setLocOpen(true)}
+              allowed={attachAllowed(convo.isGroup ? group.perms : null)}
+              isGroup={!!convo.isGroup}
               scheduledCount={(thread.scheduled || []).length}
               disappearingSeconds={convo.disappearingSeconds || 0}
               /* Slow mode throttles NON-admins only; the owner and admins are
@@ -1127,18 +1240,31 @@ export function ChatPage() {
         )}
       </section>
 
-      {infoOpen && convo && (
-        <ConversationInfo
-          convo={convo}
-          myId={myId}
-          pinned={thread.pinned}
-          onClose={() => setPanel(null)}
-          onJumpTo={(mid) => { setPanel(null); onJump(mid, convo.id) }}
-          onAddMembers={() => setAddingPeople(true)}
-          onOpenMedia={(items, index) => setViewer({ items, index })}
-          onLeave={onLeaveOrDelete}
-        />
-      )}
+      {infoOpen && convo && (() => {
+        const info = (
+          <ConversationInfo
+            convo={convo}
+            myId={myId}
+            pinned={thread.pinned}
+            onClose={() => setPanel(null)}
+            onJumpTo={(mid) => { setPanel(null); onJump(mid, convo.id) }}
+            onAddMembers={() => setAddingPeople(true)}
+            onOpenEvents={convo.isGroup ? () => setEventsFor({}) : undefined}
+            onOpenMedia={(items, index) => setViewer({ items, index })}
+            onLeave={onLeaveOrDelete}
+          />
+        )
+        /* Third pane from 1200px; below that the same panel rides in a side sheet over the thread. */
+        return wide ? info : (
+          <Sheet open onOpenChange={(o) => { if (!o) setPanel(null) }}>
+            <SheetContent side="right" showCloseButton={false} className="nb-chat w-full gap-0 p-0 sm:max-w-sm">
+              <SheetTitle className="sr-only">Conversation details</SheetTitle>
+              <SheetDescription className="sr-only">Members, media and settings of this conversation.</SheetDescription>
+              {info}
+            </SheetContent>
+          </Sheet>
+        )
+      })()}
 
       {(panel === PANELS.SEARCH || panel === PANELS.SEARCH_ALL) && (
         <ChatSearchPanel
@@ -1177,17 +1303,55 @@ export function ChatPage() {
         />
       )}
 
+      {panel === PANELS.SCHEDULED_ALL && (
+        <ScheduledPanel
+          title="Scheduled — all chats"
+          rows={allScheduled}
+          convoTitle={(row) => getConvo(row.conversationId)?.displayTitle || ''}
+          onOpenConversation={(cid) => { setPanel(null); navigate(`/chat/${cid}`) }}
+          onClose={() => setPanel(null)}
+          onCancel={cancelAnyScheduled}
+          onEdit={editAnyScheduled}
+        />
+      )}
+
+      {eventsFor && convo?.isGroup && (
+        <EventsPanel
+          conversationId={convo.id}
+          focusEventId={eventsFor.eventId || null}
+          startCreating={!!eventsFor.create}
+          onClose={() => setEventsFor(null)}
+        />
+      )}
+
       {panel === PANELS.PREFS && <ChatPrefsPanel onClose={() => setPanel(null)}/>}
 
       {extrasOpen && convo && (
         <PostComposer
           conversationId={convo.id}
           replyToId={replyTo?.id ?? null}
+          initialKind={extrasKind}
           onClose={() => setExtrasOpen(false)}
           /* The send already happened inside the modal, so the thread is
              brought level by the same `message.new` echo every other send
              uses — there is no optimistic bubble to reconcile. */
           onSent={() => { setReplyTo(null); setExtrasOpen(false) }}
+        />
+      )}
+
+      {locOpen && convo && (
+        <LocationSheet
+          conversation={convo}
+          replyToId={replyTo?.id ?? null}
+          onClose={() => setLocOpen(false)}
+          onSent={() => setReplyTo(null)}
+        />
+      )}
+
+      {pinning && (
+        <PinDialog
+          onClose={() => setPinning(null)}
+          onPick={(hours) => { const m = pinning; setPinning(null); thread.pinMessage(m.id ?? m, hours) }}
         />
       )}
 
@@ -1224,9 +1388,22 @@ export function ChatPage() {
         <ForwardPicker
           msg={forwarding}
           onClose={() => setForwarding(null)}
-          onPick={async (targetId) => {
+          onPick={async (targetIds) => {
+            const ids = forwarding.ids || [forwarding.id]            // select mode may forward several messages, oldest first
             setForwarding(null)
-            try { await thread.forwardMessage(forwarding.id, targetId) }
+            try {
+              for (const id of ids) {
+                if (targetIds.length === 1) await thread.forwardMessage(id, targetIds[0])
+                else {
+                  /* One refusal never stops the others — report each failure by chat name. */
+                  const rows = await api.chatGroups.forwardMany(id, targetIds, api.chat.newNonce())
+                  const bad = rows.filter(r => !r.ok)
+                  if (!bad.length) showToast(`Forwarded to ${rows.length} chats`)
+                  else showToast(`Forwarded to ${rows.length - bad.length} of ${rows.length} chats — ${bad.length} could not be sent`, 'err')
+                }
+              }
+              if (forwarding.ids) setSelection(null)
+            }
             catch (e) {
               /* The store rethrows moderation refusals precisely so the surface
                  can say them (useThread drops pending + throws). There is no

@@ -1,0 +1,22 @@
+--- a/src/styles/styles-responsive.css
++++ b/src/styles/styles-responsive.css
+@@ -534,6 +541,7 @@
+   .sidebar .nav-item{justify-content:flex-start;gap:13px;padding:12px;font-size:15px}
+   .sidebar .nav-item span,.sidebar .cta-compose span{display:inline}
+   .sidebar .you-card .who{display:block}
++  .sidebar .you-card{flex-direction:row;gap:10px;padding:10px}   /* undo the ≤1180 rail stack inside the full-width drawer */
+   .sidebar .side-section h5{display:block}
+   .nav-scrim{
+     display:block;position:fixed;inset:0;z-index:115;background:rgba(13,21,32,.5);
+--- a/src/styles/styles.css
++++ b/src/styles/styles.css
+@@ -395,6 +405,9 @@
+   .brand .word,.brand small{display:none}
+   .brand{width:60px}
+   .nav-item span,.side-section h5,.cta-compose span,.you-card .who{display:none}
++  /* UI-W-014: the 78px rail cannot fit avatar + gap + sign-out side by side (sign-out was
++     squeezed to 19px and clipped) — stack them so both stay whole and reachable. */
++  .you-card{flex-direction:column;gap:6px;padding:8px 4px}
+   .nav-item{justify-content:center;padding:12px}
+   .cta-compose{padding:0}
+   .main{grid-template-columns:minmax(0,1fr);padding:24px 24px 80px}

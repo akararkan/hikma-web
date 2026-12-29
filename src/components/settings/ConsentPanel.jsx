@@ -19,9 +19,10 @@
    Permissions API exists we only READ them and show a chip.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Link } from 'react-router-dom'
 import { Icon, showToast } from '../ui.jsx'
-import { EmptyState, Loader, ErrorState } from '../states.jsx'
+import { EmptyState, Loader, ErrorState } from './shared.jsx'
 import { api } from '../../api/index.js'
 import { SetCard, ToggleRow, ControlRow, SeeAlso, useWriteStatus, fmtWhen, humanEnum } from './shared.jsx'
 
@@ -157,11 +158,11 @@ function PermissionsCard({ onRecorded }) {
             <ControlRow key={scope} title={title}
               desc="Recorded by an earlier version of the app. Nothing reads this permission any more — you can withdraw it."
               status={statusOf(scope)}>
-              <button type="button" className="btn btn-secondary btn-sm"
+              <Button type="button" variant="outline" size="sm"
                 disabled={!states[scope] || statusOf(scope) === 'saving'}
                 onClick={() => write(scope, false)}>
                 {states[scope] ? 'Withdraw' : 'Withdrawn'}
-              </button>
+              </Button>
             </ControlRow>
           ))}
           {/* Withdrawing the retired MARKETING grant changes no mail — the five
@@ -179,10 +180,9 @@ function PermissionsCard({ onRecorded }) {
           <div className="stx-note info">
             <Icon name="info"/>
             <span>
-              Contact matching also records itself: uploading your address book grants it and
-              deleting the upload withdraws it. Turning it off here records your withdrawal, but it
-              does not delete hashes you have already uploaded — for that use
-              {' '}<Link to="/settings/discovery#contact-matching">Delete uploaded contacts</Link>
+              Contact matching also records itself. Turning it off here records your withdrawal, but it
+              does not delete contact numbers Nibras already stored — for that use
+              {' '}<Link to="/settings/discovery#contacts-discoverability">Disconnect and delete contacts</Link>
               {' '}in the Discovery tab.
             </span>
           </div>
@@ -268,17 +268,17 @@ function ConsentHistoryCard({ stamp }) {
                         {ev.granted ? 'Granted' : 'Withdrawn'}
                       </span>
                     </td>
-                    <td className="muted">{ev.appVersion || '—'}</td>
+                    <td className="text-muted-foreground">{ev.appVersion || '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           {hasMore && (
-            <div className="set-actions" style={{ marginTop: 12 }}>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={loadMore}>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={loadMore}>
                 {busy ? 'Loading…' : 'Load more'}
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -290,7 +290,7 @@ function ConsentHistoryCard({ stamp }) {
 export function ConsentPanel() {
   const [stamp, setStamp] = React.useState(0)
   return (
-    <div className="set-stack">
+    <div className="flex min-w-0 flex-col gap-7">
       <PermissionsCard onRecorded={() => setStamp(s => s + 1)}/>
       <ConsentHistoryCard stamp={stamp}/>
     </div>

@@ -1,0 +1,29 @@
+--- a/src/styles/warm/settings.css
++++ b/src/styles/warm/settings.css
+@@ -279,13 +279,25 @@
+    reaching for, so it sits inside the content column's width.
+    ========================================================= */
+ .vg-banner{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--safe-b));max-width:520px;margin:0 auto;
+-  z-index:3000;padding:12px 14px;display:flex;align-items:center;gap:10px;
++  /* UI-W-013: on the shared scale (§7.2) — above the page, top bar (50) and bottom nav (60),
++     but BELOW the phone drawer (118) and dialogs. At 3000 it covered an open drawer's sign-out. */
++  z-index:var(--z-sticky);padding:12px 14px;display:flex;align-items:center;gap:10px;
+   box-shadow:0 18px 40px -18px rgba(13,21,32,.45)}
+ .vg-banner-txt{flex:1;line-height:1.4}
+ @media(max-width:720px){
+   /* above the bottom tab bar, not on it */
+   .vg-banner{left:10px;right:10px;bottom:calc(72px + var(--safe-b))}
+ }
++/* UI-W-010: while the banner floats, the end of the page must be able to scroll
++   clear of it — otherwise the last post's actions sit under the banner and
++   cannot be reached until it is dismissed. Extra bottom room only while it exists. */
++:root:has(.vg-banner) .main{padding-bottom:120px}
++/* UI-W-019: keyboard focus must not land under the floating banner either (WCAG 2.4.11) */
++:root:has(.vg-banner){scroll-padding-bottom:96px}
++@media(max-width:720px){
++  :root:has(.vg-banner) .main{padding-bottom:calc(176px + var(--safe-b))}
++  :root:has(.vg-banner){scroll-padding-bottom:calc(160px + var(--safe-b))}
++}
+ 
+ /* =========================================================
+    Overview tab — status tiles

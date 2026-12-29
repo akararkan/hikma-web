@@ -63,18 +63,9 @@ export const auth = {
     return storeAuth(res)
   },
 
-  /** Register — splits a full name into fname/lname when needed. */
-  async register({ fname, lname, full, handle, username, email, password }) {
-    if ((!fname || !lname) && full) {
-      const parts = full.trim().split(/\s+/)
-      fname = fname || parts[0] || ''
-      lname = lname || parts.slice(1).join(' ') || parts[0] || ''
-    }
-    const res = await http.post('/api/v1/auth/register', {
-      fname, lname, username: username || handle, email, password,
-    })
-    return storeAuth(res)
-  },
+  /** Keep the session a finished phone sign-up (POST /signup/complete) answered with — the same AuthResponse, stored the same way
+   *  as a sign-in. → { token, user, expiresIn }. */
+  adopt(res) { return storeAuth(res) },
 
   /** Rotate tokens (cookie or stored refresh token). */
   async refresh() {

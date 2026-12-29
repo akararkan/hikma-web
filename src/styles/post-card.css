@@ -1,0 +1,191 @@
+/* =============================================================
+   POST CARD — the text-safe layout contract          (2026-12-23)
+
+   Loaded LAST (see main.jsx). This file owns how the post card lays its
+   text out; colours, borders and the media plate stay where they were
+   (styles-feed.css, warm/feed.css, warm/dark.css).
+
+   Why it exists: on narrow cards the action row was wider than the card and
+   the card's clip hid the end of it; a long or unbroken name pushed the
+   header past the edge; the line clamp showed a sliver of the next line;
+   and "See more" was decided by counting characters. Every rule below is
+   one line of the contract in docs/WEB_TEXT_SAFE.md:
+
+     1  a flex or grid child that can hold text may shrink   (min-inline-size:0)
+     2  body text wraps, keeps the author's line breaks, never breaks the box
+     3  one-line labels end in an ellipsis on a box that can shrink
+     4  fixed things (avatar, seal, menu, icons) never shrink  (flex:0 0 auto)
+     5  nothing has a pixel width; text sizes are rem, so they follow the
+        reader's text size
+     6  compact layouts answer to the CARD's width (a container query), not
+        the screen's — the same card sits in the feed, a profile, a search
+        result and an embed
+     7  direction is logical (inline-start/end) and per paragraph
+
+   Values come from the generated tokens (styles/tokens.css). Where an older
+   sheet still sets the same property under a viewport media query, the rule
+   here wins on purpose: it is declared for every width and adapts by
+   container instead.
+   ============================================================= */
+
+/* The card is the container every compact rule below measures. */
+.post-card{container-type:inline-size;container-name:post-card}
+
+/* ---------- 1 · header: avatar | name + meta | menu ---------- */
+.pc-head{display:flex;flex-direction:row;align-items:center;gap:var(--space-sm2);min-inline-size:0}
+.pc-head > *{flex:0 0 auto}
+.pc-head > .pc-who{flex:1 1 0;min-inline-size:0}
+
+/* Name: one line, ellipsis. The seal never shrinks and never wraps away from the name. */
+.pc-line{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:var(--space-xs2);min-inline-size:0;
+  font-size:calc(14.5rem / 16)}
+/* The name carries dir="auto" in the markup: an Arabic name is cut at ITS end (the left), not through its first word. */
+.pc-line > .pc-name,.pc-line > b{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:inherit}
+.pc-line > .verify{flex:0 0 auto}
+
+/* Meta: "@handle · time · audience" on ONE line (the app's author row). The handle gives way first, then the time;
+   the dots and the audience mark never shrink. Anything after that group (the author's own "being checked" chip) may
+   drop to a second line. */
+.pc-meta{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:var(--space-sm);row-gap:var(--space-xxs);min-inline-size:0;
+  font-size:calc(12rem / 16);color:var(--muted-ink)}
+.pc-meta > *{flex:0 1 auto;min-inline-size:0;max-inline-size:100%}
+.pc-meta-main{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:var(--space-xs2)}
+.pc-meta-main > *{flex:0 0 auto}
+/* Real times are short ("3h", "12 Mar"), so the handle is what gives way — down to a recognisable stub, never to
+   nothing. Only past that point (an unusually long time string) does the time take an ellipsis too. */
+.pc-meta-main > .pc-handle{flex:0 100 auto;min-inline-size:min(8ch,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit}
+.pc-meta-main > .pc-time{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(11.5rem / 16)}
+.pc-meta-main > .pc-audience{display:inline-flex;align-items:center}
+.pc-meta-main > .pc-audience .ico{inline-size:.8125rem;block-size:.8125rem}
+
+/* The trailing column is only the menu now (time and audience moved into the meta line, as in the app). */
+.pc-side{display:flex;flex-direction:row;align-items:center;gap:var(--space-xs2)}
+
+/* ---------- 2 · body text ---------- */
+/* .pc-body is the padded wrapper (font, colour and :dir() rules from the older sheets land on it and are inherited);
+   .post-text is the text box inside it. The wrapper's bottom padding is OUTSIDE the clamped box — a clamp on a padded
+   box shows the top of the next line in that padding. */
+.pc-body{min-inline-size:0;font-size:calc(15rem / 16)}
+.pc-body:dir(rtl){font-size:calc(18rem / 16)}
+
+.post-text{
+  display:block;min-inline-size:0;max-inline-size:100%;
+  white-space:pre-wrap;                 /* the author's line breaks and spacing */
+  word-break:normal;                    /* never break-all (splits ordinary words), never keep-all (Arabic script) */
+  /* `break-word`, not `anywhere`: with unicode-bidi:plaintext, Chromium aligns the wrapped lines of an RTL paragraph
+     to the wrong edge under `anywhere` (see styles-richtext.css). `break-word` wraps a long word or address the same
+     way; the difference — `anywhere` also lowers the box's min-content width — is covered here by min-inline-size:0
+     on every flex/grid ancestor instead (rule 1). tests/visual/post-card-overflow.mjs checks both halves. */
+  overflow-wrap:break-word;
+  unicode-bidi:plaintext;               /* each paragraph takes the direction of its own first strong letter … */
+  text-align:start;                     /* … and hugs that direction's start edge */
+  overflow-y:clip;                      /* stacked combining marks cannot paint over the element above or below */
+  overflow-clip-margin:.2em;
+}
+.post-text--clamped{
+  display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:var(--post-text-lines,var(--clamp-post));line-clamp:var(--post-text-lines,var(--clamp-post));
+  overflow:hidden;overflow-clip-margin:0px;
+}
+
+/* A link: worded without its scheme, one line, cut with an ellipsis by CSS — the full address stays in the page (copy,
+   find-in-page) and in href/title. It is an inline box that can be at most as wide as the text column, so it cannot
+   push anything. Always left-to-right: an address reads the same inside an Arabic sentence. */
+.post-link{
+  display:inline-block;max-inline-size:min(100%,36ch);vertical-align:bottom;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:var(--blue);font-weight:var(--font-weight-callout);text-decoration:underline;text-decoration-thickness:from-font;text-underline-offset:.15em;
+  direction:ltr;unicode-bidi:isolate;
+}
+.post-link:hover{color:var(--rubric)}
+
+/* "See more": a real button under the text, at the text's start edge. ≥ 24px target without moving anything. */
+.post-text__more{
+  display:inline-flex;align-items:center;min-block-size:1.5rem;
+  margin-block-start:var(--space-xxs);padding:0;border:0;background:none;
+  color:var(--blue);font:inherit;font-family:var(--sans);font-size:calc(13.5rem / 16);font-weight:600;line-height:1.3;cursor:pointer;
+  white-space:nowrap;
+}
+.post-text__more:hover{text-decoration:underline}
+
+/* ---------- 3 · location: one line, ellipsis ---------- */
+.pc-loc{display:flex;flex-direction:row;align-items:center;gap:var(--space-xs);min-inline-size:0;font-size:calc(10.5rem / 16)}
+.pc-loc > .ico{flex:0 0 auto}
+.pc-loc > .pc-loc-text{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 4 · action row ---------- */
+/* One row when it fits. It may WRAP as the last resort (three eight-figure counts on a 320px card), which is always
+   better than a button cut off behind the card's edge. */
+.pc-actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--space-xxs) var(--space-xs);
+  padding:var(--space-sm) var(--space-sm2);min-inline-size:0}
+.pc-actions > *{flex:0 0 auto;min-inline-size:0}
+/* Every action is a 44px target (2.75rem) in both axes — a bare icon (repost) is as easy to hit as a labelled one. */
+.pca{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:var(--space-xs2);
+  block-size:auto;min-block-size:2.75rem;min-inline-size:2.75rem;padding:0 var(--space-md);font-size:calc(13.5rem / 16);white-space:nowrap}
+.pca .ico{flex:0 0 auto}
+/* Save sits at the end of the row; when the views count is there it owns the push and Save follows it (warm/feed.css). */
+.pca-end{margin-left:0;margin-inline-start:auto}
+.pc-views{white-space:nowrap;font-size:calc(13rem / 16);padding-block:0;min-block-size:2.75rem}
+
+/* Narrow CARD: the word leaves, the icon and the button's accessible name (aria-label) stay. */
+@container post-card (max-inline-size: 30rem){
+  .pca-label{display:none}
+  .pca{padding-inline:var(--space-sm);gap:var(--space-xs)}
+  .pc-actions{padding-inline:var(--space-xs2);column-gap:var(--space-xxs)}
+  .pc-views{padding-inline:var(--space-xs);gap:var(--space-xs)}
+  .pc-actions:has(.pc-views) .pca-end{margin-inline-start:var(--space-xxs)}
+}
+@container post-card (max-inline-size: 20rem){
+  .pca{padding-inline:var(--space-xs2)}
+  .pc-actions{padding-inline:var(--space-xs)}
+}
+
+/* Sections 5–7 are scoped to the card: .cmt-*, .sc-* and .fc-* are also used on the question, research and post
+   pages, which this file does not own. */
+
+/* ---------- 5 · reactions line, social context, featured comment ---------- */
+.post-card .pc-rx{max-inline-size:calc(100% - 2 * var(--space-lg));min-inline-size:0;text-align:start;font-size:calc(12.5rem / 16)}
+.post-card .pc-rx > .ico{flex:0 0 auto}
+.post-card .pc-rx > span{min-inline-size:0;overflow-wrap:break-word}
+.post-card .sc-bar{min-inline-size:0;font-size:calc(13rem / 16)}
+.post-card .sc-bar.is-footer{font-size:calc(12.5rem / 16)}
+.post-card .sc-text{overflow-wrap:break-word}
+.post-card .fc-row{min-inline-size:0}
+.post-card .fc-bubble{flex:1 1 0;min-inline-size:0}
+.post-card .fc-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(12.5rem / 16)}
+.post-card .fc-text{font-size:calc(14rem / 16)}
+/* "<first name> commented · 2 h": a name with no space in it must wrap rather than run out of the bubble. */
+.post-card .fc-meta{display:block;min-inline-size:0;overflow-wrap:anywhere;font-size:calc(11.5rem / 16)}
+
+/* ---------- 6 · comment thread under the card ---------- */
+.post-card .cmt{display:flex;flex-direction:row;min-inline-size:0}
+.post-card .cmt > :first-child{flex:0 0 auto}
+.post-card .cmt-col{flex:1 1 0;min-inline-size:0}
+/* nowrap: the name is the part that gives way (ellipsis); the seal stays beside it instead of dropping to its own line */
+.post-card .cmt-name{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;min-inline-size:0;font-size:calc(13.5rem / 16)}
+.post-card .cmt-name > b{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.post-card .cmt-name > .verify{flex:0 0 auto}
+.post-card .cmt-bubble p{font-size:calc(13.5rem / 16)}
+.post-card .cmt-meta{flex-wrap:wrap;row-gap:var(--space-xxs);font-size:calc(11.5rem / 16)}
+.post-card .pc-comments .cmt-box{min-inline-size:0}
+.post-card .pc-comments .cmt-box > :first-child{flex:1 1 0;min-inline-size:0}
+
+/* ---------- 7 · the quoted original inside a repost ---------- */
+.post-card .post-repost{min-inline-size:0}
+.post-card .rp-head{display:flex;flex-direction:row;align-items:center;min-inline-size:0}
+.post-card .rp-head > *{flex:0 0 auto}
+.post-card .rp-head > .rp-name{flex:0 1 auto;min-inline-size:0;font-size:calc(13.5rem / 16)}
+.post-card .rp-head > .rp-handle{flex:0 2 auto;min-inline-size:0;font-size:calc(12.5rem / 16)}
+.post-card .rp-time{margin-left:0;margin-inline-start:auto;font-size:calc(12rem / 16)}
+/* .rp-body is the wrapper now; the clamp lives on the .post-text inside it (3 lines, no "See more": the whole quote
+   opens the original). */
+.post-card .rp-body{display:block;min-inline-size:0;overflow:visible;-webkit-line-clamp:unset;line-clamp:unset;font-size:calc(14rem / 16)}
+
+@container post-card (max-inline-size: 30rem){
+  .post-card .rp-head > .rp-name{font-size:calc(13rem / 16)}
+  .post-card .rp-body{font-size:calc(13.5rem / 16)}
+}
+@container post-card (min-inline-size: 30.0625rem){
+  .post-card .cmt-meta{font-size:calc(12rem / 16)}
+}

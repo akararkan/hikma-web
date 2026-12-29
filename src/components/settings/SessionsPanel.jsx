@@ -15,9 +15,10 @@
    sending the literal "undefined" and 400-ing.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { EmptyState, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { EmptyState, ErrorState } from './shared.jsx'
 import { api, session } from '../../api/index.js'
 import { LOGIN_METHOD_LABELS, LOGIN_OUTCOME_LABELS, NOTEWORTHY_LOGIN_METHODS } from '../../api/security.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -48,13 +49,13 @@ function TrustPicker({ onTrust }) {
   const [days, setDays] = React.useState(30)
   return (
     <>
-      <select className="field" style={{ width: 'auto', minWidth: 104 }} aria-label="How long to trust this device"
+      <select className="nbs-select" style={{ width: 'auto', minWidth: 104 }} aria-label="How long to trust this device"
         value={days} onChange={e => setDays(+e.target.value)}>
         <option value={7}>7 days</option>
         <option value={30}>30 days</option>
         <option value={90}>90 days</option>
       </select>
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => onTrust(days)}>Trust</button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => onTrust(days)}>Trust</Button>
     </>
   )
 }
@@ -153,14 +154,14 @@ export function SessionsPanel() {
                   <b>{row.deviceName || row.platform || (row.createdAt ? 'Session from ' + fmtWhen(row.createdAt) : 'Unknown device')}</b>
                   {small && <small title={small}>{small}</small>}
                 </div>
-                <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {row.trusted && <span className="stx-chip ok"><Icon name="check"/>Trusted</span>}
                   {current ? (
                     <span className="stx-chip info"><Icon name="dot"/>This device</span>
                   ) : row.sid ? (
                     <>
                       {!row.trusted && <TrustPicker onTrust={(days) => trust(row, i, days)}/>}
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => revoke(row, i)}>Sign out</button>
+                      <Button type="button" variant="outline" size="sm" onClick={() => revoke(row, i)}>Sign out</Button>
                     </>
                   ) : null /* both endpoints are /security/sessions/{sid}/… — see the note below the list */}
                 </div>
@@ -179,10 +180,10 @@ export function SessionsPanel() {
           {/* The bulk revoke lives on the Security tab too, but this is the screen
               someone lands on after a suspicious sign-in — and while per-session
               sign-out is unavailable it is the only action that works here. */}
-          <div className="set-actions" style={{ marginTop: 12 }}>
-            <button type="button" className="btn btn-danger btn-sm" onClick={signOutEverywhere}>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+            <Button type="button" variant="outline" size="sm" className="border-destructive/40 text-danger hover:bg-danger-soft hover:text-danger dark:border-destructive/50" onClick={signOutEverywhere}>
               <Icon name="logout" className="xs"/>Sign out everywhere
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -275,10 +276,10 @@ export function LoginHistoryPanel() {
             </table>
           </div>
           {hasMore && (
-            <div className="set-actions" style={{ marginTop: 12 }}>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={loadMore}>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={loadMore}>
                 {busy ? 'Loading…' : 'Load more'}
-              </button>
+              </Button>
             </div>
           )}
         </>

@@ -37,15 +37,23 @@
         silent no-op for those cases, so the checkbox is disabled rather
         than promising a training row that will never appear.
 
+   LAYOUT (Tailwind + shadcn/ui, docs/web/PORT_GUIDE.md). A desktop-first
+   console inside the app shell: page header with the four tabs as round pills,
+   the queue as a table from 900 px and stacked rows below it, filters as round
+   pills/selects, a per-row menu, the evidence in a side sheet, confirmations
+   as alert dialogs. Presentation only — every call below is the one that was
+   always made.
+
    Single decisions deliberately need NO step-up (per the controller's own design
    note: they are the everyday act). Bulk does, so it runs through the same
    challenge dialog the settings panels use.
    ========================================================= */
 import React from 'react'
 import { Icon, MediaImage, showToast } from '../components/ui.jsx'
-import { Loader } from '../components/states.jsx'
-import { uiConfirm } from '../components/Dialog.jsx'
-import { runStepUp, parseServerDate, fmtWhen, humanEnum } from '../components/settings/shared.jsx'
+import { runStepUp, parseServerDate, fmtWhen, humanEnum, copyText, Pick } from '../components/settings/shared.jsx'
+/* The settings confirm/prompt pair: same promise contract as components/Dialog.jsx, drawn as a shadcn
+   AlertDialog (confirm) and Dialog/Drawer (the step-up prompt). The host is mounted at the end of the page. */
+import { uiConfirm, SettingsDialogHost, useMinWidth } from '../components/settings/dialogs.jsx'
 import {
   api, MODERATION_STATUSES, MODERATED_ENTITY_TYPES, MODERATION_LABELS,
   entityTypeName, isRedactedText, isRedactedType, isImageCase,
@@ -56,6 +64,18 @@ import { ENTITY_LABEL } from '../lib/moderation.js'
    error and step-up handling, exactly as this page owns the queue's. */
 import { ModerationPolicyPanel } from '../components/admin/ModerationPolicyPanel.jsx'
 import { ModerationModelPanel } from '../components/admin/ModerationModelPanel.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Page, PageHeader, Pills, EmptyState } from '../components/nibras/kit.jsx'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/admin/table.jsx'
+import {
+  Panel, SubTitle, Chip, Note, Hint, Kpis, Kpi, Bars, Bar, ScoreMeter, Tick, PickBox, Toolbar, Spacer, TogglePill,
+  StoredText, Mono, EmptyLine, RefusedCard, FailCard as KitFailCard, TableSkeleton, PanelSkeleton, FOCUS, INPUT_H,
+} from '../components/admin/kit.jsx'
 
 /* ---------------------------------------------------------
    Formatters. Deliberately tiny and local: every one of them
@@ -128,130 +148,199 @@ const errorCopy = (e) => (isDenied(e) ? 'This account may no longer have moderat
  *  which is a different fix from "you are on the wrong page", and worth saying. */
 function DeniedCard({ error }) {
   return (
-    <div className="card card-pad" style={{ borderColor: 'var(--danger)', marginBottom: 16 }}>
-      <h3 className="title" style={{ color: 'var(--danger)' }}><Icon name="lock" className="sm"/>Refused by the server</h3>
-      <p className="text-sm">
+    <RefusedCard>
+      <p>
         The moderation endpoints answered <b>HTTP {error?.status || '403'}</b>. This route is gated to platform
         administrators, so the usual cause is a session that expired or an account whose role changed since this tab
         was opened — not a bad request.
       </p>
-      <p className="muted text-sm" style={{ marginTop: 6 }}>
-        Sign in again and reload. Nothing was decided, re-scored or written.
-      </p>
-    </div>
+      <p>Sign in again and reload. Nothing was decided, re-scored or written.</p>
+    </RefusedCard>
   )
 }
 
 /** A failure that is NOT a rights problem. The reader is a moderator debugging
  *  their own queue, so the server's own message and code stay visible. */
 function FailCard({ error, onRetry }) {
-  return (
-    <div className="card card-pad" style={{ marginBottom: 16 }}>
-      <h3 className="title"><Icon name="alert" className="sm"/>Could not load</h3>
-      <p className="text-sm">{errorCopy(error)}</p>
-      <p className="muted text-xs" style={{ marginTop: 4 }}>
-        {error?.status ? `HTTP ${error.status}` : 'No response'}{error?.code ? ` · ${error.code}` : ''}
-      </p>
-      {onRetry && <button type="button" className="btn btn-secondary btn-sm mt-12" onClick={onRetry}><Icon name="refresh" className="xs"/>Try again</button>}
-    </div>
-  )
+  return <KitFailCard message={errorCopy(error)} status={error?.status} code={error?.code} onRetry={onRetry}/>
 }
 
 /* =========================================================
    QUEUE — one row
+   The same parts are laid out twice: as table cells from 900 px and as a
+   stacked row below it. Only one of the two is ever mounted.
    ========================================================= */
 
-/**
- * The row is a <div>, not a <button>, even though .mdq-row carries button
- * resets: a queue row has to hold a real checkbox for bulk selection, and a
- * checkbox inside a button is invalid HTML that browsers resolve by swallowing
- * the click. So the checkbox is its own control and the middle column is the
- * button that opens the case.
- */
-function QueueRow({ row, now, selected, picked, onOpen, onPick, filterStatus }) {
+/** The chips that say what the case is and why it exists. */
+function RowChips({ row, filterStatus }) {
+  return (
+    <>
+      <span className="text-xs font-bold uppercase text-link">{kindOf(row.entityType, row.entityLabel)}</span>
+      {/* Only shown when it disagrees with the active filter — which is
+          exactly what happens the moment you decide a case without
+          re-reading the list, and the row would otherwise look untouched. */}
+      {row.status && row.status !== filterStatus && (
+        <Chip tone={STATUS_TONE[row.status] || 'plain'}>{humanEnum(row.status)}</Chip>
+      )}
+      {row.reasonCode && <Chip tone={REASON_TONE[row.reasonCode] || 'plain'}>{humanEnum(row.reasonCode)}</Chip>}
+      {row.slaBreached && <Chip tone="err" icon="clock">SLA</Chip>}
+      {row.blocklistHit && <Chip tone="err" className="max-w-48 truncate">“{row.blocklistHit}”</Chip>}
+    </>
+  )
+}
+
+/** User text, so dir="auto" — a queue is the one place an Arabic body and
+ *  a Latin one sit in the same column. An IMAGE case's preview is the
+ *  image URL itself, so show the picture: this queue exists to put eyes
+ *  on it. A dead thumbnail is a verdict hint, not a failure — the asset
+ *  was already deleted, and the right decision is a no-op approve. */
+function RowPreview({ row }) {
+  const redacted = isRedactedText(row.preview) || isRedactedType(row.entityType)
+  if (isImageCase(row.entityType)) {
+    return (
+      <span className="mt-1.5 block">
+        <MediaImage src={row.preview} alt="" loading="lazy" deadLabel="Image gone — already deleted"
+          className="h-14 max-w-32 rounded-sm object-cover"/>
+      </span>
+    )
+  }
+  return (
+    <span dir="auto" className={cn('mt-1 line-clamp-2 block text-sm leading-normal [overflow-wrap:anywhere]', redacted ? 'italic text-muted-foreground' : 'text-foreground')}>
+      {row.preview || 'No stored preview for this case.'}
+    </span>
+  )
+}
+
+function RowAge({ row, now, className }) {
   const waited = parseServerDate(row.submittedAt)
   const due = parseServerDate(row.holdDeadline)
   const overdue = due ? now - due.getTime() : null
-  const redacted = isRedactedText(row.preview) || isRedactedType(row.entityType)
-  const imageCase = isImageCase(row.entityType)
-  const topScore = Number(row.topScore || 0)
-
   return (
-    <div className={'mdq-row' + (selected ? ' on' : '')}>
-      <input
-        type="checkbox" className="stx-tick" checked={picked} onChange={e => onPick(row.caseId, e.target.checked)}
-        aria-label={`Select this ${kindOf(row.entityType, row.entityLabel)} case for a bulk decision`}
-      />
+    <span className={cn('flex flex-wrap gap-x-2.5 gap-y-0.5 text-footnote text-muted-foreground', className)}>
+      {waited && <span title={fmtWhen(row.submittedAt)}>waiting {fmtDur(now - waited.getTime())}</span>}
+      {overdue != null && (
+        overdue > 0
+          ? <span className="font-medium text-danger">hold ended {fmtDur(overdue)} ago</span>
+          : <span>hold ends in {fmtDur(-overdue)}</span>
+      )}
+    </span>
+  )
+}
 
-      {/* Inline reset only: .mdq-row-main is a layout class (min-width:0) and the
-          button chrome would otherwise plate the whole row. */}
-      <button
-        type="button" className="mdq-row-main" onClick={() => onOpen(row.caseId)}
-        aria-current={selected ? 'true' : undefined}
-        aria-label={`Open the evidence for this ${kindOf(row.entityType, row.entityLabel)} case`}
-        style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer' }}
-      >
-        <div className="mdq-ref">
-          <span className="mdq-kind">{kindOf(row.entityType, row.entityLabel)}</span>
-          {/* Only shown when it disagrees with the active filter — which is
-              exactly what happens the moment you decide a case without
-              re-reading the list, and the row would otherwise look untouched. */}
-          {row.status && row.status !== filterStatus && (
-            <span className={'stx-chip ' + (STATUS_TONE[row.status] || 'plain')}>{humanEnum(row.status)}</span>
-          )}
-          {row.reasonCode && <span className={'stx-chip ' + (REASON_TONE[row.reasonCode] || 'plain')}>{humanEnum(row.reasonCode)}</span>}
-          {row.slaBreached && <span className="stx-chip err"><Icon name="clock" className="xs"/>SLA</span>}
-          {row.blocklistHit && <span className="stx-chip err">“{row.blocklistHit}”</span>}
-        </div>
+function RowFacts({ row, className }) {
+  if (!(row.authorPriorRejections > 0) && !row.modelVersion && !row.entityRef) return null
+  return (
+    <span className={cn('flex flex-wrap gap-x-2.5 gap-y-0.5 text-footnote text-muted-foreground', className)}>
+      {row.authorPriorRejections > 0 && (
+        <span>author has {count(row.authorPriorRejections)} prior rejection{row.authorPriorRejections === 1 ? '' : 's'}</span>
+      )}
+      {row.modelVersion && <span>{row.modelVersion}</span>}
+      {row.entityRef && <span title={row.entityRef}>ref {String(row.entityRef).slice(0, 8)}</span>}
+    </span>
+  )
+}
 
-        {/* User text, so dir="auto" — a queue is the one place an Arabic body and
-            a Latin one sit in the same column. An IMAGE case's preview is the
-            image URL itself, so show the picture: this queue exists to put eyes
-            on it. A dead thumbnail is a verdict hint, not a failure — the asset
-            was already deleted, and the right decision is a no-op approve. */}
-        {imageCase
-          ? <span style={{ display: 'block', marginTop: 4 }}>
-              <MediaImage src={row.preview} alt="" loading="lazy" deadLabel="Image gone — already deleted"
-                style={{ height: 56, maxWidth: 120, objectFit: 'cover', borderRadius: 8 }}/>
-            </span>
-          : <p className={'mdq-prev' + (redacted ? ' mdq-redacted' : '')} dir="auto">
-              {row.preview || 'No stored preview for this case.'}
-            </p>}
+function RowScore({ row }) {
+  const topScore = Number(row.topScore || 0)
+  return (
+    <ScoreMeter value={score2(topScore)} width={pctW(topScore)} tone={listFill(topScore) || 'band'}
+      title={`Highest score across every scored field: ${topScore}`}/>
+  )
+}
 
-        <div className="mdq-meta">
-          {waited && <span title={fmtWhen(row.submittedAt)}>waiting {fmtDur(now - waited.getTime())}</span>}
-          {overdue != null && (
-            overdue > 0
-              ? <span style={{ color: 'var(--warn)' }}>hold ended {fmtDur(overdue)} ago</span>
-              : <span>hold ends in {fmtDur(-overdue)}</span>
-          )}
-          {row.authorPriorRejections > 0 && (
-            <span>author has {count(row.authorPriorRejections)} prior rejection{row.authorPriorRejections === 1 ? '' : 's'}</span>
-          )}
-          {row.modelVersion && <span>{row.modelVersion}</span>}
-          {row.entityRef && <span title={row.entityRef}>ref {String(row.entityRef).slice(0, 8)}</span>}
-        </div>
+/** The row's own menu. It carries no decision: a single decision is taken in
+ *  the evidence panel, where the reason and the training flag live. */
+function RowMenu({ row, picked, onOpen, onPick }) {
+  const kind = kindOf(row.entityType, row.entityLabel)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="max-md:size-11 [&_.ico]:size-5"
+          aria-label={`More actions for this ${kind} case`}>
+          <Icon name="more"/>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuItem className="max-md:min-h-11" onSelect={() => onOpen(row.caseId)}>
+          <Icon name="doc"/>Open the evidence
+        </DropdownMenuItem>
+        <DropdownMenuItem className="max-md:min-h-11" onSelect={() => onPick(row.caseId, !picked)}>
+          <Icon name={picked ? 'close' : 'check'}/>{picked ? 'Remove from the selection' : 'Select for a bulk decision'}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator/>
+        <DropdownMenuItem className="max-md:min-h-11" onSelect={() => copyText(String(row.caseId), 'Case id copied')}>
+          <Icon name="copy"/>Copy the case id
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/**
+ * The row is NOT one big button: it has to hold a real checkbox for bulk
+ * selection and a menu, and a control inside a button is invalid HTML that
+ * browsers resolve by swallowing the click. So the checkbox and the menu are
+ * their own controls and the case column is the button that opens the case.
+ */
+const OPEN_BTN = cn('block w-full min-w-0 rounded-sm text-start', FOCUS)
+
+function QueueTableRow({ row, now, selected, picked, onOpen, onPick, filterStatus }) {
+  const kind = kindOf(row.entityType, row.entityLabel)
+  return (
+    <TableRow data-nb-row="" tabIndex={-1} data-state={selected ? 'selected' : undefined} className="outline-none focus-visible:bg-muted/50">
+      <TableCell className="w-12 px-1.5 align-top">
+        <PickBox checked={picked} onChange={(on) => onPick(row.caseId, on)} label={`Select this ${kind} case for a bulk decision`}/>
+      </TableCell>
+      <TableCell className="align-top">
+        <button type="button" className={OPEN_BTN} onClick={() => onOpen(row.caseId)}
+          aria-current={selected ? 'true' : undefined} aria-label={`Open the evidence for this ${kind} case`}>
+          <span className="flex flex-wrap items-center gap-2"><RowChips row={row} filterStatus={filterStatus}/></span>
+          <RowPreview row={row}/>
+          <RowFacts row={row} className="mt-1"/>
+        </button>
+      </TableCell>
+      <TableCell className="w-44 align-top"><RowAge row={row} now={now} className="flex-col pt-0.5"/></TableCell>
+      <TableCell className="w-40 align-top">
+        <span className="flex flex-col items-start gap-1.5 pt-0.5">
+          <RowScore row={row}/>
+          {row.topLabel && <Chip>{row.topLabel}</Chip>}
+        </span>
+      </TableCell>
+      <TableCell className="w-12 px-1.5 align-top"><RowMenu row={row} picked={picked} onOpen={onOpen} onPick={onPick}/></TableCell>
+    </TableRow>
+  )
+}
+
+function QueueStackedRow({ row, now, selected, picked, onOpen, onPick, filterStatus }) {
+  const kind = kindOf(row.entityType, row.entityLabel)
+  return (
+    <li data-nb-row="" tabIndex={-1}
+      className={cn('flex items-start gap-1 border-b border-separator px-1 py-2 outline-none last:border-b-0 focus-visible:bg-muted/50', selected && 'bg-accent/60')}>
+      <PickBox checked={picked} onChange={(on) => onPick(row.caseId, on)} label={`Select this ${kind} case for a bulk decision`}/>
+      <button type="button" className={cn(OPEN_BTN, 'flex-1 py-1.5')} onClick={() => onOpen(row.caseId)}
+        aria-current={selected ? 'true' : undefined} aria-label={`Open the evidence for this ${kind} case`}>
+        <span className="flex flex-wrap items-center gap-2"><RowChips row={row} filterStatus={filterStatus}/></span>
+        <RowPreview row={row}/>
+        <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <RowScore row={row}/>
+          {row.topLabel && <Chip>{row.topLabel}</Chip>}
+        </span>
+        <RowAge row={row} now={now} className="mt-1.5"/>
+        <RowFacts row={row} className="mt-0.5"/>
       </button>
-
-      <div className="mdq-row-side">
-        <div className="mdq-score">
-          <span className="mdq-score-n" title={`Highest score across every scored field: ${topScore}`}>{score2(topScore)}</span>
-          <span className="mdq-score-bar" aria-hidden="true">
-            <span className={'mdq-score-fill ' + listFill(topScore)} style={{ width: pctW(topScore) }}/>
-          </span>
-        </div>
-        {row.topLabel && <span className="stx-chip plain">{row.topLabel}</span>}
-      </div>
-    </div>
+      <RowMenu row={row} picked={picked} onOpen={onOpen} onPick={onPick}/>
+    </li>
   )
 }
 
 /* =========================================================
-   QUEUE — the evidence panel
+   QUEUE — the evidence panel (the content of the side sheet)
    The reason this screen exists: every scored FIELD, every head, against the
    band that actually applied to this entity type.
    ========================================================= */
-function CaseDetail({ caseId, onDecided, onClose }) {
+const FIELD = 'flex flex-col gap-2 border-t border-separator pt-3'
+
+function CaseDetail({ caseId, onDecided }) {
   const [data, setData] = React.useState(null)
   const [error, setError] = React.useState(null)
   const [busy, setBusy] = React.useState('')
@@ -330,264 +419,270 @@ function CaseDetail({ caseId, onDecided, onClose }) {
     }
   }
 
+  const teachTitle = imageCase
+    ? 'The server ignores teachModel for image cases — there is no image retraining loop, and a URL must never enter the text training set.'
+    : redacted ? 'The server ignores teachModel for chat cases.' : 'Promote this text into the labelled training set.'
+
   return (
-    <div className="card card-pad mdq-detail">
-      <div className="mdq-bar" style={{ paddingTop: 0, borderBottom: 0 }}>
-        <h3 className="title" style={{ margin: 0 }}>
-          <Icon name="doc" className="sm"/>{summary ? kindOf(summary.entityType, summary.entityLabel) : 'Case'}
-        </h3>
-        {summary?.status && <span className={'stx-chip ' + (STATUS_TONE[summary.status] || 'plain')}>{humanEnum(summary.status)}</span>}
-        <span className="mdq-bar-sp"/>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}><Icon name="close" className="xs"/>Close</button>
-      </div>
+    <>
+      <SheetHeader className="flex-row items-center gap-2 border-b border-separator py-2 ps-4 pe-2">
+        <span className="grid size-5 flex-none place-items-center text-muted-foreground [&_.ico]:size-[1.125rem]"><Icon name="doc"/></span>
+        <SheetTitle className="min-w-0 flex-1 truncate text-lg first-letter:uppercase">
+          {summary ? kindOf(summary.entityType, summary.entityLabel) : 'Case'}
+        </SheetTitle>
+        {summary?.status && <Chip tone={STATUS_TONE[summary.status] || 'plain'}>{humanEnum(summary.status)}</Chip>}
+        <SheetClose asChild>
+          <Button type="button" variant="ghost" size="icon-lg" className="size-11 flex-none [&_.ico]:size-5" aria-label="Close the evidence panel">
+            <Icon name="close"/>
+          </Button>
+        </SheetClose>
+      </SheetHeader>
+      <SheetDescription className="sr-only">Every scored field of this case, each classifier head against its band, and the decision.</SheetDescription>
 
-      {/* A missing case is 400 MODERATION_CASE_NOT_FOUND, never a 404 — so the
-          "it's gone" branch has to live in the error handler, not in a status
-          check. It is a routine outcome here: a case can be deleted with its
-          content while the list page is still on screen. */}
-      {error && (error.code === 'MODERATION_CASE_NOT_FOUND'
-        ? <p className="stx-note warn"><Icon name="alert"/>This case no longer exists — it was decided and cleaned up, or its content was deleted. Refresh the queue.</p>
-        : isDenied(error) ? <DeniedCard error={error}/> : <FailCard error={error} onRetry={() => setTick(t => t + 1)}/>)}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+        {/* A missing case is 400 MODERATION_CASE_NOT_FOUND, never a 404 — so the
+            "it's gone" branch has to live in the error handler, not in a status
+            check. It is a routine outcome here: a case can be deleted with its
+            content while the list page is still on screen. */}
+        {error && (error.code === 'MODERATION_CASE_NOT_FOUND'
+          ? <Note tone="warn">This case no longer exists — it was decided and cleaned up, or its content was deleted. Refresh the queue.</Note>
+          : isDenied(error) ? <DeniedCard error={error}/> : <FailCard error={error} onRetry={() => setTick(t => t + 1)}/>)}
 
-      {!data && !error && <Loader label="Loading the evidence…"/>}
-
-      {data && (
-        <>
-          {/* The band that applied, stated before any bar is drawn — a score
-              means nothing without it. Note the casing asymmetry in one payload:
-              summary.entityType is UPPERCASE, thresholds.entityType is the
-              lowercase key(). Both are shown as the plain noun instead. */}
-          <div className="mdq-meta" style={{ marginTop: 2 }}>
-            {/* The payload ships the six TEXT bands even for an image case
-                (thresholdView is generic) — but they never applied to it, so
-                naming them here would be a lie about how it was decided. */}
-            {!imageCase && <span>bands for <b>{kindOf(th?.entityType)}</b></span>}
-            {th?.holdMs != null && !imageCase && <span>hold ceiling {fmtDur(th.holdMs)}</span>}
-            {th?.fallback && <span>fallback {humanEnum(th.fallback)}</span>}
-            {summary?.submittedAt && <span>submitted {fmtWhen(summary.submittedAt)}</span>}
-            {summary?.decidedAt && <span>decided {fmtWhen(summary.decidedAt)}</span>}
+        {!data && !error && (
+          <div role="status" aria-label="Loading the evidence…" aria-busy="true" className="flex flex-col gap-3">
+            <Skeleton className="h-3.5 w-3/5"/>
+            <Skeleton className="h-3.5 w-11/12"/>
+            <Skeleton className="mt-2 h-20 rounded-md"/>
+            {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-3"/>)}
           </div>
-          {imageCase ? (
-            <p className="mdq-hint" style={{ marginTop: 6 }}>
-              An image case: it scored inside the <b>image.review–image.block</b> band (Policy tab), published
-              immediately, and is live right now. <b>Approve</b> closes the case and changes nothing.{' '}
-              <b>Reject deletes the whole media asset — every rendition, irreversibly</b> — and notifies the author;
-              the post or story that embedded it keeps its text.
-            </p>
-          ) : (
-            <p className="mdq-hint" style={{ marginTop: 6 }}>
-              A head at or above its <b>low</b> edge sends the field to review (amber); at or above <b>high</b> it is a
-              reject (red). Everything below both is inside the band and reads as approve.
-            </p>
-          )}
+        )}
 
-          {redacted && (
-            <p className="stx-note info" role="note">
-              <Icon name="eyeoff"/>
-              Message bodies are withheld from staff by design. The scores, labels and thresholds below are the whole
-              evidence for this case — that is deliberate, so a private message can be judged without being read.
-            </p>
-          )}
+        {data && (
+          <>
+            {/* The band that applied, stated before any bar is drawn — a score
+                means nothing without it. Note the casing asymmetry in one payload:
+                summary.entityType is UPPERCASE, thresholds.entityType is the
+                lowercase key(). Both are shown as the plain noun instead. */}
+            <Hint as="div" className="flex flex-wrap gap-x-3 gap-y-0.5">
+              {/* The payload ships the six TEXT bands even for an image case
+                  (thresholdView is generic) — but they never applied to it, so
+                  naming them here would be a lie about how it was decided. */}
+              {!imageCase && <span>bands for <b>{kindOf(th?.entityType)}</b></span>}
+              {th?.holdMs != null && !imageCase && <span>hold ceiling {fmtDur(th.holdMs)}</span>}
+              {th?.fallback && <span>fallback {humanEnum(th.fallback)}</span>}
+              {summary?.submittedAt && <span>submitted {fmtWhen(summary.submittedAt)}</span>}
+              {summary?.decidedAt && <span>decided {fmtWhen(summary.decidedAt)}</span>}
+            </Hint>
+            {imageCase ? (
+              <Hint>
+                An image case: it scored inside the <b>image.review–image.block</b> band (Policy tab), published
+                immediately, and is live right now. <b>Approve</b> closes the case and changes nothing.{' '}
+                <b>Reject deletes the whole media asset — every rendition, irreversibly</b> — and notifies the author;
+                the post or story that embedded it keeps its text.
+              </Hint>
+            ) : (
+              <Hint>
+                A head at or above its <b>low</b> edge sends the field to review (blue); at or above <b>high</b> it is a
+                reject (red). Everything below both is inside the band and reads as approve.
+              </Hint>
+            )}
 
-          {rescored && (
-            <p className={'stx-note ' + (rescored.gone ? 'warn' : 'info')}>
-              <Icon name="refresh"/>
-              {rescored.gone
-                ? 'Re-score found no case row — it has already been removed.'
-                : <>Re-scored against the current thresholds: <b>{humanEnum(rescored.status) || 'unchanged'}</b>. A case still inside its hold window comes back <b>Pending</b> unchanged — that is not a failure.</>}
-            </p>
-          )}
+            {redacted && (
+              <Note tone="info" icon="eyeoff" role="note">
+                Message bodies are withheld from staff by design. The scores, labels and thresholds below are the whole
+                evidence for this case — that is deliberate, so a private message can be judged without being read.
+              </Note>
+            )}
 
-          {(data.fields || []).length === 0 && (
-            <p className="mdq-empty">This case has no stored fields. Nothing was scored — decide on the summary alone.</p>
-          )}
+            {rescored && (
+              <Note tone={rescored.gone ? 'warn' : 'info'} icon="refresh">
+                {rescored.gone
+                  ? 'Re-score found no case row — it has already been removed.'
+                  : <>Re-scored against the current thresholds: <b>{humanEnum(rescored.status) || 'unchanged'}</b>. A case still inside its hold window comes back <b>Pending</b> unchanged — that is not a failure.</>}
+              </Note>
+            )}
 
-          {(data.fields || []).map((f, i) => {
-            /* IMAGE case: one field named `image` whose `text` is the asset URL
-               and whose scores are keyed `nsfw`/`normal` — none of the six text
-               labels below apply, so it gets its own renderer. `scores` is {}
-               exactly when the scorer was down (reasonCode MODEL_UNAVAILABLE):
-               this image is live and NO model ever saw it. */
-            if (imageCase) {
-              const iScores = f.scores || {}
-              const unscored = Object.keys(iScores).length === 0
-              const url = /^(https?:)?\//i.test(String(f.text || '')) ? f.text : null
-              return (
-                <div className="mdq-field" key={f.fieldName ? `${f.fieldName}-${i}` : i}>
-                  <div className="mdq-field-h">
-                    <span className="mdq-field-n">{f.fieldName || 'image'}</span>
-                    {f.verdict && <span className={'stx-chip ' + (VERDICT_TONE[f.verdict] || 'plain')}>{humanEnum(f.verdict)}</span>}
-                    {f.topLabel && !unscored && <span className="stx-chip plain">{f.topLabel} {score2(f.topScore)}</span>}
-                  </div>
-                  <MediaImage src={url} alt="The image under review" deadLabel="This image no longer loads"
-                    style={{ maxWidth: '100%', maxHeight: 320, borderRadius: 10, marginTop: 8 }}/>
-                  {url && (
-                    <p className="mdq-hint" style={{ marginTop: 6 }}>
-                      <a href={url} target="_blank" rel="noreferrer">Open full size in a new tab</a> — the case stores
-                      this URL, not a copy. A dead link means the asset was already deleted; approve it as a no-op.
-                    </p>
-                  )}
-                  {unscored ? (
-                    <p className="mdq-hint" style={{ marginTop: 8 }}>
-                      <Icon name="alert" className="xs"/> No scores exist for this image — the scorer was unreachable
-                      and the fail-open policy published it unscreened. Your eyes are the first check it has had.
-                    </p>
-                  ) : (
-                    <div className="mdq-labels" style={{ marginTop: 8 }}>
-                      {['nsfw', 'normal'].map(label => {
-                        const raw = iScores[label]
-                        const known = raw != null
-                        const v = known ? Number(raw) : 0
-                        return (
-                          <React.Fragment key={label}>
-                            <span className="mdq-label-n">{label}</span>
-                            {/* No band tint: the image cut points are settings
-                                keys the payload does not carry, and tinting
-                                against a guessed 0.60 would misstate a retuned
-                                gate. The row is here BECAUSE it was in-band. */}
-                            <span className="mdq-label-bar" aria-hidden="true">
-                              {known && <span className="mdq-label-fill" style={{ width: pctW(v) }}/>}
-                            </span>
-                            <span className="mdq-label-v"><b>{known ? score2(v) : '—'}</b></span>
-                          </React.Fragment>
-                        )
-                      })}
+            {(data.fields || []).length === 0 && (
+              <EmptyLine>This case has no stored fields. Nothing was scored — decide on the summary alone.</EmptyLine>
+            )}
+
+            {(data.fields || []).map((f, i) => {
+              /* IMAGE case: one field named `image` whose `text` is the asset URL
+                 and whose scores are keyed `nsfw`/`normal` — none of the six text
+                 labels below apply, so it gets its own renderer. `scores` is {}
+                 exactly when the scorer was down (reasonCode MODEL_UNAVAILABLE):
+                 this image is live and NO model ever saw it. */
+              if (imageCase) {
+                const iScores = f.scores || {}
+                const unscored = Object.keys(iScores).length === 0
+                const url = /^(https?:)?\//i.test(String(f.text || '')) ? f.text : null
+                return (
+                  <div className={FIELD} key={f.fieldName ? `${f.fieldName}-${i}` : i}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Mono>{f.fieldName || 'image'}</Mono>
+                      {f.verdict && <Chip tone={VERDICT_TONE[f.verdict] || 'plain'}>{humanEnum(f.verdict)}</Chip>}
+                      {f.topLabel && !unscored && <Chip>{f.topLabel} {score2(f.topScore)}</Chip>}
                     </div>
-                  )}
-                </div>
-              )
-            }
-            const isRedacted = isRedactedText(f.text)
-            const scores = f.scores || {}
-            const unreadable = Object.keys(scores).length === 0
-            /* Which heads actually crossed, spelled out — the band is the point
-               of the screen and a colour alone is not a record of a decision. */
-            const crossed = MODERATION_LABELS
-              .map(label => {
-                const raw = scores[label]
-                if (raw == null) return null
-                const v = Number(raw)
-                const b = bands[label] || {}
-                const high = Number(b.high), low = Number(b.low)
-                if (Number.isFinite(high) && v >= high) return `${label} ${score2(v)} ≥ high ${score2(high)}`
-                if (Number.isFinite(low) && v >= low) return `${label} ${score2(v)} ≥ low ${score2(low)}`
-                return null
-              })
-              .filter(Boolean)
+                    <MediaImage src={url} alt="The image under review" deadLabel="This image no longer loads"
+                      className="max-h-80 max-w-full self-start rounded-md"/>
+                    {url && (
+                      <Hint>
+                        <a href={url} target="_blank" rel="noreferrer" className={cn('rounded-sm font-semibold text-link hover:underline', FOCUS)}>Open full size in a new tab</a> — the case stores
+                        this URL, not a copy. A dead link means the asset was already deleted; approve it as a no-op.
+                      </Hint>
+                    )}
+                    {unscored ? (
+                      <Hint>
+                        <Icon name="alert"/>No scores exist for this image — the scorer was unreachable
+                        and the fail-open policy published it unscreened. Your eyes are the first check it has had.
+                      </Hint>
+                    ) : (
+                      <Bars>
+                        {['nsfw', 'normal'].map(label => {
+                          const raw = iScores[label]
+                          const known = raw != null
+                          const v = known ? Number(raw) : 0
+                          /* No band tint: the image cut points are settings
+                             keys the payload does not carry, and tinting
+                             against a guessed 0.60 would misstate a retuned
+                             gate. The row is here BECAUSE it was in-band. */
+                          return (
+                            <Bar key={label} label={label} width={known ? pctW(v) : null}>
+                              <b>{known ? score2(v) : '—'}</b>
+                            </Bar>
+                          )
+                        })}
+                      </Bars>
+                    )}
+                  </div>
+                )
+              }
+              const isRedacted = isRedactedText(f.text)
+              const scores = f.scores || {}
+              const unreadable = Object.keys(scores).length === 0
+              /* Which heads actually crossed, spelled out — the band is the point
+                 of the screen and a colour alone is not a record of a decision. */
+              const crossed = MODERATION_LABELS
+                .map(label => {
+                  const raw = scores[label]
+                  if (raw == null) return null
+                  const v = Number(raw)
+                  const b = bands[label] || {}
+                  const high = Number(b.high), low = Number(b.low)
+                  if (Number.isFinite(high) && v >= high) return `${label} ${score2(v)} ≥ high ${score2(high)}`
+                  if (Number.isFinite(low) && v >= low) return `${label} ${score2(v)} ≥ low ${score2(low)}`
+                  return null
+                })
+                .filter(Boolean)
 
-            return (
-              <div className="mdq-field" key={f.fieldName ? `${f.fieldName}-${i}` : i}>
-                <div className="mdq-field-h">
-                  <span className="mdq-field-n">{f.fieldName || 'field'}</span>
-                  {f.verdict && <span className={'stx-chip ' + (VERDICT_TONE[f.verdict] || 'plain')}>{humanEnum(f.verdict)}</span>}
-                  {f.blocklistHit && <span className="stx-chip err">blocklist “{f.blocklistHit}”</span>}
-                  {f.topLabel && <span className="stx-chip plain">{f.topLabel} {score2(f.topScore)}</span>}
-                </div>
+              return (
+                <div className={FIELD} key={f.fieldName ? `${f.fieldName}-${i}` : i}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Mono>{f.fieldName || 'field'}</Mono>
+                    {f.verdict && <Chip tone={VERDICT_TONE[f.verdict] || 'plain'}>{humanEnum(f.verdict)}</Chip>}
+                    {f.blocklistHit && <Chip tone="err">blocklist “{f.blocklistHit}”</Chip>}
+                    {f.topLabel && <Chip>{f.topLabel} {score2(f.topScore)}</Chip>}
+                  </div>
 
-                <p className={'mdq-text' + (isRedacted ? ' mdq-redacted' : '')} dir="auto">
-                  {f.text || '(empty)'}
-                </p>
+                  <StoredText redacted={isRedacted}>{f.text || '(empty)'}</StoredText>
 
-                {unreadable ? (
-                  <p className="mdq-hint" style={{ marginTop: 8 }}>
-                    <Icon name="alert" className="xs"/> The stored score blob for this field was missing or malformed.
-                    An empty map means <b>we could not read it</b> — not that every head scored zero.
-                  </p>
-                ) : (
-                  <>
-                    <div className="mdq-labels">
-                      {MODERATION_LABELS.map(label => {
-                        const raw = scores[label]
-                        const known = raw != null
-                        const v = known ? Number(raw) : 0
-                        const b = bands[label] || {}
-                        const low = Number(b.low), high = Number(b.high)
-                        const over = known && Number.isFinite(high) && v >= high
-                        const inBand = known && !over && Number.isFinite(low) && v >= low
-                        return (
-                          <React.Fragment key={label}>
-                            <span className="mdq-label-n">{label}</span>
-                            <span className="mdq-label-bar" aria-hidden="true">
-                              {known && <span className={'mdq-label-fill' + (over ? ' over' : inBand ? ' band' : '')} style={{ width: pctW(v) }}/>}
-                            </span>
-                            <span className="mdq-label-v">
+                  {unreadable ? (
+                    <Hint>
+                      <Icon name="alert"/>The stored score blob for this field was missing or malformed.
+                      An empty map means <b>we could not read it</b> — not that every head scored zero.
+                    </Hint>
+                  ) : (
+                    <>
+                      <Bars>
+                        {MODERATION_LABELS.map(label => {
+                          const raw = scores[label]
+                          const known = raw != null
+                          const v = known ? Number(raw) : 0
+                          const b = bands[label] || {}
+                          const low = Number(b.low), high = Number(b.high)
+                          const over = known && Number.isFinite(high) && v >= high
+                          const inBand = known && !over && Number.isFinite(low) && v >= low
+                          return (
+                            <Bar key={label} label={label} width={known ? pctW(v) : null} tone={over ? 'over' : inBand ? 'band' : ''}>
                               {/* An absent head is not a zero — the model did not
                                   report it, so it renders as an em dash. */}
                               <b>{known ? score2(v) : '—'}</b>{' '}
-                              <span className="muted">
+                              <span className="text-muted-foreground">
                                 / {Number.isFinite(low) ? score2(low) : '—'}–{Number.isFinite(high) ? score2(high) : '—'}
                               </span>
-                            </span>
-                          </React.Fragment>
-                        )
-                      })}
-                    </div>
-                    <p className="mdq-hint" style={{ marginTop: 7 }}>
-                      {crossed.length
-                        ? <>Crossed: {crossed.join(' · ')}</>
-                        : 'No head reached its review edge on this field.'}
-                    </p>
-                  </>
-                )}
-              </div>
-            )
-          })}
+                            </Bar>
+                          )
+                        })}
+                      </Bars>
+                      <Hint>
+                        {crossed.length
+                          ? <>Crossed: {crossed.join(' · ')}</>
+                          : 'No head reached its review edge on this field.'}
+                      </Hint>
+                    </>
+                  )}
+                </div>
+              )
+            })}
 
-          {/* ---------- the decision ---------- */}
-          <div className="mdq-acts">
-            <input
-              className="field" style={{ flex: '1 1 200px' }} maxLength={500}
-              placeholder="Reason (optional, 500 characters)" aria-label="Reason for this decision"
-              value={reason} onChange={e => setReason(e.target.value)}
-            />
-            <label className="flex-c gap-8 text-sm" style={{ cursor: (redacted || imageCase) ? 'default' : 'pointer' }}
-              title={imageCase
-                ? 'The server ignores teachModel for image cases — there is no image retraining loop, and a URL must never enter the text training set.'
-                : redacted ? 'The server ignores teachModel for chat cases.' : 'Promote this text into the labelled training set.'}>
-              <input type="checkbox" className="stx-tick" checked={teach && !redacted && !imageCase} disabled={redacted || imageCase}
-                onChange={e => setTeach(e.target.checked)}/>
-              <span className={(redacted || imageCase) ? 'muted' : undefined}>Teach the model</span>
-            </label>
-            <button type="button" className="btn btn-primary btn-sm" disabled={!!busy} onClick={() => decide('APPROVE')}>
-              <Icon name="check" className="xs"/>{busy === 'APPROVE' ? 'Approving…' : 'Approve'}
-            </button>
-            <button type="button" className="btn btn-danger btn-sm" disabled={!!busy} onClick={() => decide('REJECT')}>
-              <Icon name="close" className="xs"/>{busy === 'REJECT' ? 'Rejecting…' : 'Reject'}
-            </button>
-            <span className="mdq-bar-sp"/>
+            <div className="border-t border-separator pt-3">
+              {imageCase ? (
+                <Hint>
+                  <b>Reject is irreversible for an image</b>: the whole media asset — original and every rendition — goes
+                  to the delete queue, and no re-decision can bring the bytes back. Approve is always safe (the image is
+                  already public), including on a dead link, where it is the correct no-op close.
+                </Hint>
+              ) : (
+                <Hint>
+                  A decision really applies: rejecting un-publishes the content and approving re-publishes it, because the
+                  server clears the applied/notified stamps and re-runs the applier. Deciding an already-decided case is
+                  allowed and silent, so a mistake here is fixed by deciding again — not by an undo.
+                  {redacted && ' Training promotion is off for chat cases: the server accepts the flag and ignores it.'}
+                </Hint>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* ---------- the decision ---------- */}
+      {data && (
+        <div className="flex flex-none flex-col gap-2 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <Input className={INPUT_H} maxLength={500}
+            placeholder="Reason (optional, 500 characters)" aria-label="Reason for this decision"
+            value={reason} onChange={e => setReason(e.target.value)}/>
+          <Toolbar>
+            <Tick label="Teach the model" title={teachTitle}
+              checked={teach && !redacted && !imageCase} disabled={redacted || imageCase} onChange={setTeach}/>
+            <Spacer/>
             {/* Disabled, not hidden, for image cases: the endpoint answers but
                 deliberately returns the status unchanged (re-scoring would push
                 the URL through the TEXT model, which would score it clean and
                 quietly auto-approve a flagged image). */}
-            <button type="button" className="btn btn-secondary btn-sm" disabled={!!busy || imageCase} onClick={rescore}
+            <Button type="button" variant="outline" className="max-sm:h-11" disabled={!!busy || imageCase} onClick={rescore}
               title={imageCase ? 'Image cases cannot be re-scored — only a human decides them.' : undefined}>
-              <Icon name="refresh" className="xs"/>{busy === 'rescore' ? 'Re-scoring…' : 'Re-score'}
-            </button>
+              <Icon name="refresh"/>{busy === 'rescore' ? 'Re-scoring…' : 'Re-score'}
+            </Button>
+          </Toolbar>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" className="h-11 sm:h-10" disabled={!!busy} onClick={() => decide('APPROVE')}>
+              <Icon name="check"/>{busy === 'APPROVE' ? 'Approving…' : 'Approve'}
+            </Button>
+            <Button type="button" variant="destructive" className="h-11 sm:h-10" disabled={!!busy} onClick={() => decide('REJECT')}>
+              <Icon name="close"/>{busy === 'REJECT' ? 'Rejecting…' : 'Reject'}
+            </Button>
           </div>
-
-          {imageCase ? (
-            <p className="mdq-hint" style={{ marginTop: 8 }}>
-              <b>Reject is irreversible for an image</b>: the whole media asset — original and every rendition — goes
-              to the delete queue, and no re-decision can bring the bytes back. Approve is always safe (the image is
-              already public), including on a dead link, where it is the correct no-op close.
-            </p>
-          ) : (
-            <p className="mdq-hint" style={{ marginTop: 8 }}>
-              A decision really applies: rejecting un-publishes the content and approving re-publishes it, because the
-              server clears the applied/notified stamps and re-runs the applier. Deciding an already-decided case is
-              allowed and silent, so a mistake here is fixed by deciding again — not by an undo.
-              {redacted && ' Training promotion is off for chat cases: the server accepts the flag and ignores it.'}
-            </p>
-          )}
-        </>
+        </div>
       )}
-    </div>
+    </>
   )
 }
 
 /* =========================================================
    QUEUE tab
    ========================================================= */
+const PILL_SELECT = 'w-auto rounded-pill'
+
 function QueueTab({ filters, setFilters, onCounts }) {
   const [data, setData] = React.useState(null)
   const [error, setError] = React.useState(null)
@@ -599,6 +694,9 @@ function QueueTab({ filters, setFilters, onCounts }) {
   const [bulkBusy, setBulkBusy] = React.useState(false)
   const [bulkErrors, setBulkErrors] = React.useState(null)
   const [now, setNow] = React.useState(() => Date.now())
+  /* A table from 900 px, stacked rows below it. Decided in script, not in CSS,
+     so a hundred-row page is not mounted twice (thumbnails included). */
+  const asTable = useMinWidth(900)
 
   /* Filter changes are fast and the responses are not ordered, so a stale
      answer can land after a newer one. The sequence number is a ref because it
@@ -718,188 +816,177 @@ function QueueTab({ filters, setFilters, onCounts }) {
 
   const totalPages = data?.totalPages || 0
   const page = data?.page ?? filters.page
+  const rowProps = (row) => ({
+    row, now, filterStatus: filters.status,
+    selected: selected === row.caseId, picked: picked.has(row.caseId),
+    onOpen: setSelected, onPick: pick,
+  })
 
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {/* ---------- filters ---------- */}
-      <div className="mdq-bar">
-        <select className="field" aria-label="Case status" value={filters.status}
-          onChange={e => patch({ status: e.target.value })}>
-          {MODERATION_STATUSES.map(s => <option key={s} value={s}>{humanEnum(s)}</option>)}
-        </select>
+      <Pills label="Case status" className="px-0 pb-0" value={filters.status} onChange={(status) => patch({ status })}
+        items={MODERATION_STATUSES.map(s => ({ value: s, label: humanEnum(s) }))}/>
 
+      <Toolbar>
         {/* Disabled, not merely ignored: the server's filter chain drops
             entityType whenever slaBreached is set, and a select that still
             looked active would be describing a query that never ran. */}
-        <select className="field" aria-label="Content type" value={filters.entityType}
-          disabled={filters.slaBreached} onChange={e => patch({ entityType: e.target.value })}>
-          <option value="">All content types</option>
-          {MODERATED_ENTITY_TYPES.map(t => <option key={t} value={t}>{ENTITY_LABEL[t] || t}</option>)}
-        </select>
+        <Pick ariaLabel="Content type" className={PILL_SELECT} value={filters.entityType} disabled={filters.slaBreached}
+          onChange={(entityType) => patch({ entityType })}
+          options={[['', 'All content types'], ...MODERATED_ENTITY_TYPES.map(t => [t, ENTITY_LABEL[t] || t])]}/>
 
-        <label className="flex-c gap-8 text-sm" style={{ cursor: 'pointer' }}>
-          <input type="checkbox" className="stx-tick" checked={filters.slaBreached}
-            onChange={e => patch({ slaBreached: e.target.checked })}/>
+        <TogglePill pressed={filters.slaBreached} onChange={(slaBreached) => patch({ slaBreached })} icon="clock">
           Past the hold ceiling
-        </label>
+        </TogglePill>
 
-        <select className="field" aria-label="Sort order" value={filters.sort}
-          onChange={e => patch({ sort: e.target.value })}>
-          <option value="risk">Highest score first</option>
-          <option value="oldest">Oldest first</option>
-        </select>
+        <Pick ariaLabel="Sort order" className={PILL_SELECT} value={filters.sort} onChange={(sort) => patch({ sort })}
+          options={[['risk', 'Highest score first'], ['oldest', 'Oldest first']]}/>
 
-        <select className="field" aria-label="Cases per page" value={filters.pageSize}
-          onChange={e => patch({ pageSize: Number(e.target.value) })}>
-          {[25, 50, 100].map(n => <option key={n} value={n}>{n} per page</option>)}
-        </select>
+        <Pick ariaLabel="Cases per page" className={PILL_SELECT} value={filters.pageSize}
+          onChange={(v) => patch({ pageSize: Number(v) })}
+          options={[25, 50, 100].map(n => [n, `${n} per page`])}/>
 
-        <span className="mdq-bar-sp"/>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={load} disabled={loading}>
-          <Icon name="refresh" className="xs"/>{loading ? 'Loading…' : 'Refresh'}
-        </button>
-      </div>
+        <Spacer/>
+        <Button type="button" variant="outline" className="max-sm:h-11" onClick={load} disabled={loading}>
+          <Icon name="refresh"/>{loading ? 'Loading…' : 'Refresh'}
+        </Button>
+      </Toolbar>
 
       {filters.slaBreached && (
-        <p className="mdq-hint" style={{ marginTop: 8 }}>
+        <Hint>
           The breach filter is not composable with the content type — the server drops the type whenever it is set, so
           this view is <b>every</b> type that ran past its hold ceiling.
-        </p>
+        </Hint>
       )}
 
       {counts && (
-        <p className="mdq-hint" style={{ marginTop: 8 }}>
+        <Hint>
           Table-wide totals (not this filter): <b>{count(counts.inReview)}</b> in review ·{' '}
           <b>{count(counts.pending)}</b> pending · <b>{count(counts.slaBreached)}</b> past the ceiling.
-        </p>
+        </Hint>
       )}
 
       {/* ---------- bulk bar ---------- */}
       {picked.size > 0 && (
-        <div className="mdq-bar">
-          <b>{picked.size} selected</b>
-          <input className="field" style={{ flex: '1 1 180px' }} maxLength={500}
-            placeholder="Reason for all (optional)" aria-label="Reason for the bulk decision"
-            value={bulkReason} onChange={e => setBulkReason(e.target.value)}/>
-          <label className="flex-c gap-8 text-sm" style={{ cursor: 'pointer' }}>
-            <input type="checkbox" className="stx-tick" checked={bulkTeach} onChange={e => setBulkTeach(e.target.checked)}/>
-            Teach the model
-          </label>
-          <button type="button" className="btn btn-primary btn-sm" disabled={bulkBusy || picked.size > 100} onClick={() => bulk('APPROVE')}>
-            <Icon name="check" className="xs"/>Approve
-          </button>
-          <button type="button" className="btn btn-danger btn-sm" disabled={bulkBusy || picked.size > 100} onClick={() => bulk('REJECT')}>
-            <Icon name="close" className="xs"/>Reject
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={bulkBusy} onClick={() => setPicked(new Set())}>Clear</button>
-          <span className="mdq-bar-sp"/>
-          <span className="mdq-hint"><Icon name="shield" className="xs"/> Bulk decisions ask for your password.</span>
+        <div role="group" aria-label="Bulk decision" className="flex flex-col gap-2 rounded-card border border-border bg-accent/40 p-3">
+          <Toolbar>
+            <b className="text-sm font-semibold text-foreground">{picked.size} selected</b>
+            <Input className={cn(INPUT_H, 'min-w-44 flex-1 bg-background')} maxLength={500}
+              placeholder="Reason for all (optional)" aria-label="Reason for the bulk decision"
+              value={bulkReason} onChange={e => setBulkReason(e.target.value)}/>
+            <Tick label="Teach the model" checked={bulkTeach} onChange={setBulkTeach}/>
+          </Toolbar>
+          <Toolbar>
+            <Button type="button" className="max-sm:h-11" disabled={bulkBusy || picked.size > 100} onClick={() => bulk('APPROVE')}>
+              <Icon name="check"/>Approve
+            </Button>
+            <Button type="button" variant="destructive" className="max-sm:h-11" disabled={bulkBusy || picked.size > 100} onClick={() => bulk('REJECT')}>
+              <Icon name="close"/>Reject
+            </Button>
+            <Button type="button" variant="ghost" className="max-sm:h-11" disabled={bulkBusy} onClick={() => setPicked(new Set())}>Clear</Button>
+            <Spacer/>
+            <Hint as="span"><Icon name="shield"/>Bulk decisions ask for your password.</Hint>
+          </Toolbar>
         </div>
       )}
 
       {picked.size > 100 && (
-        <p className="stx-note warn"><Icon name="alert"/>
+        <Note tone="warn">
           The server takes at most 100 case ids in one batch. Deselect {picked.size - 100} before deciding.
-        </p>
+        </Note>
       )}
       {picked.size > 0 && bulkTeach && redactedPicks > 0 && (
-        <p className="stx-note info"><Icon name="eyeoff"/>
+        <Note tone="info" icon="eyeoff">
           {redactedPicks} selected case{redactedPicks === 1 ? '' : 's'} on this page {redactedPicks === 1 ? 'is a chat case' : 'are chat cases'} —
           the server ignores training promotion for those and still reports success.
-        </p>
+        </Note>
       )}
       {picked.size > 0 && imagePicks > 0 && (
-        <p className="stx-note warn"><Icon name="image"/>
+        <Note tone="err" icon="image">
           {imagePicks} selected case{imagePicks === 1 ? ' is an image' : 's are images'} on this page. Rejecting an
           image case <b>permanently deletes the media asset</b> — there is no un-reject that restores the bytes
           {bulkTeach ? ' — and training promotion is silently skipped for image cases' : ''}.
-        </p>
+        </Note>
       )}
       {bulkErrors && (
-        <div className="stx-note err">
-          <Icon name="alert"/>
-          <div>
-            {bulkErrors.length} case{bulkErrors.length === 1 ? '' : 's'} could not be decided. The server sends these as
-            raw exception messages, not error codes, so they are shown as written:
-            {bulkErrors.map(r => (
-              <div key={r.caseId}>{String(r.caseId).slice(0, 8)} — {r.error || 'no message'}</div>
-            ))}
-          </div>
-        </div>
+        <Note tone="err">
+          {bulkErrors.length} case{bulkErrors.length === 1 ? '' : 's'} could not be decided. The server sends these as
+          raw exception messages, not error codes, so they are shown as written:
+          {bulkErrors.map(r => (
+            <div key={r.caseId}>{String(r.caseId).slice(0, 8)} — {r.error || 'no message'}</div>
+          ))}
+        </Note>
       )}
 
-      {/* ---------- list + evidence ---------- */}
+      {/* ---------- list ---------- */}
       {isDenied(error) && <DeniedCard error={error}/>}
       {error && !isDenied(error) && <FailCard error={error} onRetry={load}/>}
 
-      {/* auto-fit collapses the empty track, so with nothing selected the queue
-          spans the full width and the split appears only when it is needed —
-          no media query, which an inline style could not carry anyway. */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 18, alignItems: 'start', marginTop: 14 }}>
-        <div className="card card-pad">
-          <div className="mdq-bar" style={{ paddingTop: 0 }}>
-            <label className="flex-c gap-8 text-sm" style={{ cursor: rows.length ? 'pointer' : 'default' }}>
-              <input type="checkbox" className="stx-tick" checked={allPicked} disabled={!rows.length}
-                onChange={togglePage} aria-label="Select every case on this page"/>
-              Select page
-            </label>
-            <span className="mdq-bar-sp"/>
-            <span className="mdq-hint">
-              {count(data?.totalElements)} case{data?.totalElements === 1 ? '' : 's'} match this filter
-            </span>
-          </div>
-
-          {loading && !rows.length && <Loader label="Reading the queue…"/>}
-
-          {!loading && !rows.length && !error && (
-            <div className="mdq-empty">
-              <Icon name="checks" className="lg"/>
-              <p style={{ marginTop: 8 }}>
-                Nothing {filters.status === 'IN_REVIEW' ? 'is waiting for a human' : `is ${humanEnum(filters.status).toLowerCase()}`}
-                {filters.slaBreached ? ' past its hold ceiling' : ''}
-                {filters.entityType && !filters.slaBreached ? ` under ${ENTITY_LABEL[filters.entityType] || filters.entityType}` : ''}.
-              </p>
-              <p className="text-xs" style={{ marginTop: 4 }}>An empty queue is the normal state — almost everything clears automatically in under a second.</p>
-            </div>
-          )}
-
-          {rows.length > 0 && (
-            <div className="mdq-list">
-              {rows.map(row => (
-                <QueueRow
-                  key={row.caseId} row={row} now={now}
-                  selected={selected === row.caseId}
-                  picked={picked.has(row.caseId)}
-                  filterStatus={filters.status}
-                  onOpen={setSelected} onPick={pick}
-                />
-              ))}
-            </div>
-          )}
-
-          {totalPages > 1 && (
-            <div className="mdq-bar" style={{ borderBottom: 0 }}>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={page <= 0 || loading}
-                onClick={() => setFilters(f => ({ ...f, page: Math.max(0, page - 1) }))}>
-                <Icon name="chevleft" className="xs"/>Previous
-              </button>
-              <span className="mdq-hint">Page {page + 1} of {totalPages}</span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={page + 1 >= totalPages || loading}
-                onClick={() => setFilters(f => ({ ...f, page: page + 1 }))}>
-                Next<Icon name="chevright" className="xs"/>
-              </button>
-            </div>
-          )}
+      {/* With nothing loaded and an error on screen, an empty "0 cases" frame under it would only be noise. */}
+      {!(error && !rows.length) && (
+      <section aria-label="Cases" aria-busy={loading || undefined} className="min-w-0 overflow-hidden rounded-card border border-border bg-card text-card-foreground">
+        <div className="flex min-h-12 items-center gap-1 border-b border-separator ps-1.5 pe-4">
+          <PickBox checked={allPicked} disabled={!rows.length} onChange={togglePage} label="Select every case on this page"/>
+          <span className="text-sm text-foreground">Select page</span>
+          <Spacer/>
+          <Hint as="span">{count(data?.totalElements)} case{data?.totalElements === 1 ? '' : 's'} match this filter</Hint>
         </div>
 
-        {selected && (
-          <CaseDetail
-            key={selected} caseId={selected}
-            onDecided={patchRow} onClose={() => setSelected(null)}
-          />
+        {loading && !rows.length && <TableSkeleton rows={6} label="Reading the queue…"/>}
+
+        {!loading && !rows.length && !error && (
+          <EmptyState icon="checks" className="py-12"
+            title={`Nothing ${filters.status === 'IN_REVIEW' ? 'is waiting for a human' : `is ${humanEnum(filters.status).toLowerCase()}`}${
+              filters.slaBreached ? ' past its hold ceiling' : ''}${
+              filters.entityType && !filters.slaBreached ? ` under ${ENTITY_LABEL[filters.entityType] || filters.entityType}` : ''}.`}
+            text="An empty queue is the normal state — almost everything clears automatically in under a second."/>
         )}
-      </div>
-    </>
+
+        {rows.length > 0 && (asTable ? (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-12 px-1.5"><span className="sr-only">Select</span></TableHead>
+                <TableHead>Case</TableHead>
+                <TableHead className="w-44">Waiting</TableHead>
+                <TableHead className="w-40">Top score</TableHead>
+                <TableHead className="w-12 px-1.5"><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(row => <QueueTableRow key={row.caseId} {...rowProps(row)}/>)}
+            </TableBody>
+          </Table>
+        ) : (
+          <ul>
+            {rows.map(row => <QueueStackedRow key={row.caseId} {...rowProps(row)}/>)}
+          </ul>
+        ))}
+
+        {totalPages > 1 && (
+          <nav aria-label="Queue pages" className="flex items-center justify-between gap-2 border-t border-separator px-3 py-2">
+            <Button type="button" variant="outline" className="max-sm:h-11 rtl:[&_.ico]:-scale-x-100" disabled={page <= 0 || loading}
+              onClick={() => setFilters(f => ({ ...f, page: Math.max(0, page - 1) }))}>
+              <Icon name="chevleft"/>Previous
+            </Button>
+            <Hint as="span">Page {page + 1} of {totalPages}</Hint>
+            <Button type="button" variant="outline" className="max-sm:h-11 rtl:[&_.ico]:-scale-x-100" disabled={page + 1 >= totalPages || loading}
+              onClick={() => setFilters(f => ({ ...f, page: page + 1 }))}>
+              Next<Icon name="chevright"/>
+            </Button>
+          </nav>
+        )}
+      </section>
+      )}
+
+      {/* ---------- evidence, in a side sheet ---------- */}
+      <Sheet open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null) }}>
+        <SheetContent side="right" showCloseButton={false} className="w-full gap-0 sm:max-w-xl">
+          {selected && <CaseDetail key={selected} caseId={selected} onDecided={patchRow}/>}
+        </SheetContent>
+      </Sheet>
+    </div>
   )
 }
 
@@ -910,15 +997,6 @@ function QueueTab({ filters, setFilters, onCounts }) {
    not "is this piece of content allowed".
    ========================================================= */
 const WINDOWS = [[1, 'Last hour'], [6, 'Last 6 hours'], [24, 'Last 24 hours'], [168, 'Last 7 days'], [720, 'Last 30 days']]
-
-function Kpi({ value, label, tone = '', title }) {
-  return (
-    <div className={'mdq-kpi ' + tone} title={title}>
-      <div className="mdq-kpi-v">{value}</div>
-      <div className="mdq-kpi-k">{label}</div>
-    </div>
-  )
-}
 
 function MetricsTab() {
   const [win, setWin] = React.useState(24)
@@ -939,7 +1017,7 @@ function MetricsTab() {
 
   if (isDenied(error)) return <DeniedCard error={error}/>
   if (error) return <FailCard error={error} onRetry={() => setTick(t => t + 1)}/>
-  if (loading && !m) return <Loader label="Reading the ops board…"/>
+  if (loading && !m) return <div className="flex flex-col gap-4"><PanelSkeleton label="Reading the ops board…"/><PanelSkeleton/></div>
   if (!m) return null
 
   const queue = m.queue || {}
@@ -951,73 +1029,69 @@ function MetricsTab() {
   const sla = m.sla || []
   const byType = Object.entries(volume.byEntityType || {}).filter(([, statuses]) => Object.keys(statuses || {}).length > 0)
   const idleTypes = Object.keys(volume.byEntityType || {}).length - byType.length
+  /* The status columns of the volume table: the enum's order first, then
+     anything the wire names that the enum has not been taught yet. */
+  const seenStatuses = new Set(byType.flatMap(([, statuses]) => Object.keys(statuses)))
+  const statusCols = [...MODERATION_STATUSES.filter(s => seenStatuses.has(s)), ...[...seenStatuses].filter(s => !MODERATION_STATUSES.includes(s))]
 
   return (
-    <>
-      <div className="mdq-bar">
-        <select className="field" aria-label="Reporting window" value={win} onChange={e => setWin(Number(e.target.value))}>
-          {WINDOWS.map(([h, label]) => <option key={h} value={h}>{label}</option>)}
-        </select>
-        <span className="mdq-bar-sp"/>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTick(t => t + 1)} disabled={loading}>
-          <Icon name="refresh" className="xs"/>{loading ? 'Loading…' : 'Refresh'}
-        </button>
-      </div>
+    <div className="flex flex-col gap-4">
+      <Toolbar>
+        <Pick ariaLabel="Reporting window" className={PILL_SELECT} value={win} onChange={(v) => setWin(Number(v))} options={WINDOWS}/>
+        <Spacer/>
+        <Button type="button" variant="outline" className="max-sm:h-11" onClick={() => setTick(t => t + 1)} disabled={loading}>
+          <Icon name="refresh"/>{loading ? 'Loading…' : 'Refresh'}
+        </Button>
+      </Toolbar>
 
       {/* The server's own switch, surfaced rather than smoothed over: with
           moderation off, every tile below is a record of a machine that is not
           running. */}
       {m.enabled === false && (
-        <p className="stx-note warn"><Icon name="alert"/>
-          <span>
-            <b>Automated moderation is switched off.</b> Nothing is being scored — only the keyword blocklist is
-            enforced. Every number below is history from before it was disabled.
-          </span>
-        </p>
+        <Note tone="warn">
+          <b>Automated moderation is switched off.</b> Nothing is being scored — only the keyword blocklist is
+          enforced. Every number below is history from before it was disabled.
+        </Note>
       )}
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="hourglass" className="sm"/>Queue</h3>
-        <div className="mdq-kpis">
+      <Panel icon="hourglass" title="Queue">
+        <Kpis>
           <Kpi value={count(queue.inReview)} label="Waiting for a human" tone={queue.inReview > 0 ? 'warn' : 'good'}/>
           <Kpi value={count(queue.pending)} label="Still being scored"/>
           <Kpi value={count(queue.slaBreached)} label="Past the hold ceiling" tone={queue.slaBreached > 0 ? 'bad' : 'good'}/>
           <Kpi value={count(volume.submitted)} label="Submitted in this window"/>
-        </div>
-        <p className="mdq-hint" style={{ marginTop: 10 }}>
+        </Kpis>
+        <Hint>
           The three queue tiles are <b>live table-wide counts</b> and ignore the window — only “submitted” is windowed.
-        </p>
-      </div>
+        </Hint>
+      </Panel>
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="trending" className="sm"/>Where the decisions came from</h3>
-        <div className="mdq-kpis">
+      <Panel icon="trending" title="Where the decisions came from">
+        <Kpis>
           <Kpi value={pct1(bands.autoDecidedPercent)} label="Decided without a human"
             tone={Number(bands.autoDecidedPercent) >= 95 ? 'good' : Number(bands.autoDecidedPercent) >= 80 ? '' : 'warn'}/>
           <Kpi value={count(bands.autoApproved)} label="Auto-approved"/>
           <Kpi value={count(bands.autoRejected)} label="Auto-rejected"/>
           <Kpi value={count(bands.sentToReview)} label="Sent to review"/>
           <Kpi value={count(bands.decidedByHuman)} label="Decided by a human"/>
-        </div>
-        <p className="mdq-hint" style={{ marginTop: 10 }}>
+        </Kpis>
+        <Hint>
           These count outcomes inside the window, so a quiet hour makes the percentage swing on a handful of cases.
           Read it next to the volume, never on its own.
-        </p>
-      </div>
+        </Hint>
+      </Panel>
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="sparkle" className="sm"/>Model</h3>
-        <div className="mdq-bar" style={{ paddingTop: 0 }}>
-          <span className={'stx-chip ' + (model.inferenceUp ? 'ok' : 'err')}>
-            <Icon name={model.inferenceUp ? 'check' : 'close'} className="xs"/>
+      <Panel icon="sparkle" title="Model">
+        <Toolbar>
+          <Chip tone={model.inferenceUp ? 'ok' : 'err'} icon={model.inferenceUp ? 'check' : 'close'}>
             {model.inferenceUp ? 'Inference up' : 'Inference down'}
-          </span>
-          <span className={'stx-chip ' + (model.circuit === 'OPEN' ? 'err' : 'ok')}>Circuit {humanEnum(model.circuit) || 'unknown'}</span>
-          <span className={'stx-chip ' + (model.trainingUp ? 'ok' : 'plain')}>{model.trainingUp ? 'Training service up' : 'Training service unreachable'}</span>
-          {model.registryInSync === false && <span className="stx-chip warn">Registry out of sync</span>}
-        </div>
+          </Chip>
+          <Chip tone={model.circuit === 'OPEN' ? 'err' : 'ok'}>Circuit {humanEnum(model.circuit) || 'unknown'}</Chip>
+          <Chip tone={model.trainingUp ? 'ok' : 'plain'}>{model.trainingUp ? 'Training service up' : 'Training service unreachable'}</Chip>
+          {model.registryInSync === false && <Chip tone="warn">Registry out of sync</Chip>}
+        </Toolbar>
 
-        <div className="mdq-kpis">
+        <Kpis>
           {/* residentVersion is dropped from the payload when null, so an absent
               key means "the container never told us", not "version none". */}
           <Kpi value={model.residentVersion || '—'} label="Version the container is serving"
@@ -1031,24 +1105,24 @@ function MetricsTab() {
           <Kpi value={count(model.calls)} label="Inference calls"/>
           <Kpi value={count(model.failures)} label="Failures" tone={model.failures > 0 ? 'warn' : 'good'}/>
           <Kpi value={`${count(model.avgLatencyMs)} ms`} label="Average latency"/>
-        </div>
+        </Kpis>
 
         {model.registryInSync === false && (
-          <p className="stx-note warn"><Icon name="alert"/>
+          <Note tone="warn">
             The container is serving a different model than the registry's ACTIVE row. Until they agree, the scores on
             this board and the version stamped on new cases describe two different classifiers.
-          </p>
+          </Note>
         )}
         {/* Server text, shown verbatim — the reader is debugging a container. */}
-        {model.inferenceError && <p className="stx-note err"><Icon name="alert"/>{model.inferenceError}</p>}
+        {model.inferenceError && <Note tone="err">{model.inferenceError}</Note>}
         {model.lastError && model.lastError !== model.inferenceError && (
-          <p className="stx-note warn"><Icon name="clock"/>Last error seen: {model.lastError}</p>
+          <Note tone="warn" icon="clock">Last error seen: {model.lastError}</Note>
         )}
         {model.activeVersion && (
-          <p className="mdq-hint" style={{ marginTop: 10 }}>
+          <Hint>
             ACTIVE <b>{model.activeVersion.version}</b> · macro-F1 {model.activeVersion.macroF1 == null ? '—' : Number(model.activeVersion.macroF1).toFixed(3)} ·
             trained on {count(model.activeVersion.trainingExamples)} examples · promoted {fmtWhen(model.activeVersion.promotedAt)}
-          </p>
+          </Hint>
         )}
 
         {/* ---- the IMAGE scorer, riding the same model block ----
@@ -1059,127 +1133,121 @@ function MetricsTab() {
             and pile into the queue flagged MODEL_UNAVAILABLE. */}
         {model.imageInferenceUp !== undefined && (
           <>
-            <div className="mdq-bar" style={{ marginTop: 14 }}>
-              <b className="text-sm">Image screening</b>
-              <span className={'stx-chip ' + (model.imageInferenceUp ? 'ok' : 'err')}>
-                <Icon name={model.imageInferenceUp ? 'check' : 'close'} className="xs"/>
+            <SubTitle>Image screening</SubTitle>
+            <Toolbar>
+              <Chip tone={model.imageInferenceUp ? 'ok' : 'err'} icon={model.imageInferenceUp ? 'check' : 'close'}>
                 {model.imageInferenceUp ? 'Scorer up' : 'Scorer down'}
-              </span>
-              <span className={'stx-chip ' + (model.imageCircuit === 'OPEN' ? 'err' : 'ok')}>Circuit {humanEnum(model.imageCircuit) || 'unknown'}</span>
-              {model.imageModelVersion && <span className="stx-chip plain">{model.imageModelVersion}</span>}
-            </div>
-            <div className="mdq-kpis">
+              </Chip>
+              <Chip tone={model.imageCircuit === 'OPEN' ? 'err' : 'ok'}>Circuit {humanEnum(model.imageCircuit) || 'unknown'}</Chip>
+              {model.imageModelVersion && <Chip>{model.imageModelVersion}</Chip>}
+            </Toolbar>
+            <Kpis>
               <Kpi value={count(model.imageCalls)} label="Images scored"/>
               <Kpi value={count(model.imageFailures)} label="Failures" tone={model.imageFailures > 0 ? 'warn' : 'good'}/>
               <Kpi value={`${count(model.imageAvgLatencyMs)} ms`} label="Average latency"/>
-            </div>
-            {model.imageInferenceError && <p className="stx-note err"><Icon name="alert"/>{model.imageInferenceError}</p>}
+            </Kpis>
+            {model.imageInferenceError && <Note tone="err">{model.imageInferenceError}</Note>}
             {!model.imageInferenceUp && (
-              <p className="mdq-hint" style={{ marginTop: 8 }}>
+              <Hint>
                 While the scorer is down, uploads follow the <code>image.fallback</code> policy — the default publishes
                 them unscreened and files queue cases flagged <b>MODEL_UNAVAILABLE</b>. Work that backlog newest-first
                 once the container is back.
-              </p>
+              </Hint>
             )}
           </>
         )}
-      </div>
+      </Panel>
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="book" className="sm"/>Training data</h3>
-        <div className="mdq-kpis">
+      <Panel icon="book" title="Training data">
+        <Kpis>
           <Kpi value={count(dataset.examples)} label="Labelled examples"/>
           <Kpi value={count(dataset.untrained)} label="Not yet in a trained version" tone={dataset.untrained > 0 ? 'warn' : ''}/>
           <Kpi value={count(dataset.goldenCases)} label="Golden regression cases"/>
-        </div>
-        <p className="mdq-hint" style={{ marginTop: 10 }}>
+        </Kpis>
+        <Hint>
           Examples only reach the classifier through a retrain — adding one changes nothing until then. The Model tab
           is where a run is started; the blocklist is the instant lever.
-        </p>
-      </div>
+        </Hint>
+      </Panel>
 
       {labels.length > 0 && (
-        <div className="card card-pad" style={{ marginTop: 14 }}>
-          <h3 className="title"><Icon name="filter" className="sm"/>What the classifier is flagging</h3>
-          <div className="mdq-labels">
+        <Panel icon="filter" title="What the classifier is flagging">
+          <Bars>
             {labels.map(l => (
-              <React.Fragment key={l.label}>
-                <span className="mdq-label-n">{l.label}</span>
-                <span className="mdq-label-bar" aria-hidden="true">
-                  <span className="mdq-label-fill" style={{ width: pctW(l.avgScore) }}/>
-                </span>
-                <span className="mdq-label-v"><b>{score2(l.avgScore)}</b> <span className="muted">avg · {count(l.count)}</span></span>
-              </React.Fragment>
+              <Bar key={l.label} label={l.label} width={pctW(l.avgScore)}>
+                <b>{score2(l.avgScore)}</b> <span className="text-muted-foreground">avg · {count(l.count)}</span>
+              </Bar>
             ))}
-          </div>
-          <p className="mdq-hint" style={{ marginTop: 10 }}>Average top score per head, over cases in this window.</p>
-        </div>
+          </Bars>
+          <Hint>Average top score per head, over cases in this window.</Hint>
+        </Panel>
       )}
 
       {sla.length > 0 && (
-        <div className="card card-pad" style={{ marginTop: 14 }}>
-          <h3 className="title"><Icon name="clock" className="sm"/>Held past the ceiling, by content type</h3>
-          <div className="mdq-labels">
+        <Panel icon="clock" title="Held past the ceiling, by content type">
+          <Bars>
             {sla.map(s => {
               const ratio = s.total ? (Number(s.breached) || 0) / Number(s.total) : 0
               return (
-                <React.Fragment key={s.entityType}>
-                  <span className="mdq-label-n">{kindOf(s.entityType)}</span>
-                  <span className="mdq-label-bar" aria-hidden="true">
-                    <span className={'mdq-label-fill' + (ratio > 0 ? ' over' : '')} style={{ width: pctW(ratio) }}/>
-                  </span>
-                  <span className="mdq-label-v">
-                    <b>{count(s.breached)}</b> <span className="muted">of {count(s.total)} · {pct1(s.withinSlaPercent)} within</span>
-                  </span>
-                </React.Fragment>
+                <Bar key={s.entityType} label={kindOf(s.entityType)} width={pctW(ratio)} tone={ratio > 0 ? 'over' : ''}>
+                  <b>{count(s.breached)}</b> <span className="text-muted-foreground">of {count(s.total)} · {pct1(s.withinSlaPercent)} within</span>
+                </Bar>
               )
             })}
-          </div>
-        </div>
+          </Bars>
+        </Panel>
       )}
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="list" className="sm"/>Volume by content type</h3>
+      <Panel icon="list" title="Volume by content type">
         {byType.length === 0 ? (
-          <p className="mdq-empty">Nothing was submitted for scoring in this window.</p>
+          <EmptyLine>Nothing was submitted for scoring in this window.</EmptyLine>
         ) : (
           <>
-            {byType.map(([key, statuses]) => (
-              <div className="mdq-field" key={key}>
-                <div className="mdq-field-h"><span className="mdq-field-n">{kindOf(key)}</span></div>
-                <div className="mdq-meta">
-                  {Object.entries(statuses).map(([status, n]) => (
-                    <span key={status}>{humanEnum(status)} <b>{count(n)}</b></span>
-                  ))}
-                </div>
-              </div>
-            ))}
+            <Table containerClassName="-mx-1 w-auto">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="max-sm:px-1.5">Content type</TableHead>
+                  {statusCols.map(s => <TableHead key={s} className="text-end max-sm:px-1.5">{humanEnum(s)}</TableHead>)}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {byType.map(([key, statuses]) => (
+                  <TableRow key={key}>
+                    <TableCell className="font-medium text-foreground first-letter:uppercase max-sm:px-1.5">{kindOf(key)}</TableCell>
+                    {/* A status the server did not name for this type is "not
+                        reported", never zero — so it is an em dash. */}
+                    {statusCols.map(s => (
+                      <TableCell key={s} className="text-end tabular-nums max-sm:px-1.5">{statuses[s] == null ? '—' : count(statuses[s])}</TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
             {idleTypes > 0 && (
-              <p className="mdq-hint" style={{ marginTop: 10 }}>
+              <Hint>
                 {idleTypes} other content type{idleTypes === 1 ? '' : 's'} had no submissions in this window. The server
                 sends an empty map for those, which is why they are not listed as zeroes.
-              </p>
+              </Hint>
             )}
           </>
         )}
-      </div>
+      </Panel>
 
-      <div className="card card-pad" style={{ marginTop: 14 }}>
-        <h3 className="title"><Icon name="info" className="sm"/>How to read this board</h3>
-        <p className="muted text-sm">
+      <Panel icon="info" title="How to read this board">
+        <Hint>
           The window covers volume, band outcomes, label averages and the ceiling table. It does <b>not</b> cover the
           queue counts or the model health block — those are read live at request time.
-        </p>
-        <p className="muted text-sm" style={{ marginTop: 6 }}>
+        </Hint>
+        <Hint>
           Absent is not zero. The API omits every null field, so a missing resident version, a missing ACTIVE row and an
           empty status map all mean “not reported” rather than “none”. They are rendered as em dashes here, never as 0.
-        </p>
-        <p className="muted text-sm" style={{ marginTop: 6 }}>
+        </Hint>
+        <Hint>
           Timestamps arrive without a real timezone (a literal <code>Z</code> on a zoneless server clock) and are shown
           in this browser's local time. Treat a few hours of skew as possible when correlating with server logs.
-        </p>
-      </div>
-    </>
+        </Hint>
+      </Panel>
+    </div>
   )
 }
 
@@ -1204,36 +1272,30 @@ export function AdminModerationPage() {
   const [filters, setFilters] = React.useState({
     status: 'IN_REVIEW', entityType: '', slaBreached: false, sort: 'risk', page: 0, pageSize: 50,
   })
+  const current = TABS.find(t => t.key === tab)
 
   return (
-    <div className="main wide">
-      <div className="col-main">
-        <div className="phead">
-          <div>
-            <h1>Moderation</h1>
-            <p className="sub">
-              Every text-bearing post, comment, question, answer and message is scored before anyone but its author can
-              see it, and every uploaded image is screened for explicit content at ingest. This is where the cases the
-              models would not decide alone come to a person.
-            </p>
-          </div>
-        </div>
+    <Page width="wide">
+      <PageHeader title="Moderation" subtitle={<span className="max-sm:hidden">The cases the models would not decide alone come to a person here.</span>}>
+        {/* -mx-4 on phones: the header already pads its sides, and the strip scrolls edge to edge. */}
+        <Pills label="Moderation console" className="max-sm:-mx-4" value={tab} onChange={setTab}
+          items={TABS.map(t => ({
+            value: t.key, icon: t.icon,
+            /* The backlog rides on the Queue pill as an exact, grouped figure (never "12.4k"). */
+            label: t.key === 'queue' && counts?.inReview > 0
+              ? <>{t.label} <span className="text-xs tabular-nums opacity-80">{count(counts.inReview)}</span></>
+              : t.label,
+          }))}/>
+      </PageHeader>
 
-        <div className="mdq-tabs" role="tablist" aria-label="Moderation console">
-          {TABS.map(t => (
-            <button
-              key={t.key} type="button" role="tab" id={`mdq-tab-${t.key}`}
-              aria-selected={tab === t.key} aria-controls={`mdq-panel-${t.key}`}
-              className={'mdq-tab' + (tab === t.key ? ' on' : '')}
-              onClick={() => setTab(t.key)}
-            >
-              <Icon name={t.icon} className="xs"/>{t.label}
-              {t.key === 'queue' && counts?.inReview > 0 && <span className="mdq-count">{count(counts.inReview)}</span>}
-            </button>
-          ))}
-        </div>
+      <div className="px-4 pt-1 sm:px-0">
+        <Hint className="mb-4">
+          Every text-bearing post, comment, question, answer and message is scored before anyone but its author can
+          see it, and every uploaded image is screened for explicit content at ingest.
+          <span className="sm:hidden"> The cases the models would not decide alone come to a person here.</span>
+        </Hint>
 
-        <div role="tabpanel" id={`mdq-panel-${tab}`} aria-labelledby={`mdq-tab-${tab}`}>
+        <div role="tabpanel" aria-label={current?.label}>
           {tab === 'queue' && <QueueTab filters={filters} setFilters={setFilters} onCounts={setCounts}/>}
           {tab === 'metrics' && <MetricsTab/>}
           {/* Both panels are self-contained and take no props: threshold tuning
@@ -1243,6 +1305,9 @@ export function AdminModerationPage() {
           {tab === 'model' && <ModerationModelPanel/>}
         </div>
       </div>
-    </div>
+
+      {/* Confirmations (AlertDialog) and the step-up prompt for every tab of this page. */}
+      <SettingsDialogHost/>
+    </Page>
   )
 }

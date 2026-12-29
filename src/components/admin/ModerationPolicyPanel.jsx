@@ -41,13 +41,22 @@ import {
 } from '../../api/moderation.js'
 import { ENTITY_LABEL } from '../../lib/moderation.js'
 import { Icon, showToast } from '../ui.jsx'
-import { Loader, ErrorState } from '../states.jsx'
-import { Field, Seg, SubHead, ToggleRow, runStepUp } from '../settings/shared.jsx'
+import { ErrorState, Field, Pick, Seg, SubHead, ToggleRow, runStepUp } from '../settings/shared.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table.jsx'
+import { Panel, Chip, Note, Hint, Kpis, Kpi, Toolbar, Spacer, Mono, EmptyLine, PanelSkeleton, INPUT_H } from './kit.jsx'
 
 /* The engine's own words for the two cut points (ModerationThresholds.Band):
    at/above `low` the content needs a human, at/above `high` it is auto-blocked,
    and below `low` it is approved inline. Printed on screen because a bare
    "0.30 / 0.80" means nothing to anyone who has not read the decision engine. */
+/* A two-column key/value list inside a panel. */
+const KV = 'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm [&_dd]:text-foreground [&_dd]:[overflow-wrap:anywhere] [&_dt]:text-muted-foreground [&_dt]:[overflow-wrap:anywhere]'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
 const BAND_LOW_H = 'Review at ≥'
 const BAND_HIGH_H = 'Block at ≥'
 
@@ -210,7 +219,7 @@ function OverrideChip({ overrides, keyName }) {
   const value = overrides?.[keyName]
   if (value === undefined) return null
   return (
-    <span className="stx-chip info" title={`Stored override: ${keyName} = ${value}`}>override</span>
+    <Chip tone="info" title={`Stored override: ${keyName} = ${value}`}>override</Chip>
   )
 }
 
@@ -219,38 +228,38 @@ function ModelHealth({ model }) {
   const up = model.inferenceUp !== false
   const active = model.activeVersion
   return (
-    <div className="flex gap-8 mt-8" style={{ flexWrap: 'wrap' }}>
-      <span className={'stx-chip ' + (up ? 'ok' : 'err')}>
-        <Icon name={up ? 'check' : 'alert'} className="xs"/>
+    <div className="flex flex-wrap items-center gap-2">
+      <Chip tone={up ? 'ok' : 'err'}>
+        <Icon name={up ? 'check' : 'alert'}/>
         {up ? 'Inference up' : 'Inference down'}
-      </span>
+      </Chip>
       {/* An OPEN breaker means calls are being short-circuited, so the fallback
           policy below is what is actually deciding right now. */}
-      <span className={'stx-chip ' + (model.circuit === 'OPEN' ? 'err' : 'plain')}>
+      <Chip tone={model.circuit === 'OPEN' ? 'err' : 'plain'}>
         Circuit {model.circuit || '—'}
-      </span>
-      {model.residentVersion && <span className="stx-chip plain">Serving {model.residentVersion}</span>}
+      </Chip>
+      {model.residentVersion && <Chip tone="plain">Serving {model.residentVersion}</Chip>}
       {active?.version && (
-        <span className="stx-chip plain">
+        <Chip tone="plain">
           Registry {active.version}{active.macroF1 != null ? ` · F1 ${Number(active.macroF1).toFixed(3)}` : ''}
-        </span>
+        </Chip>
       )}
       {model.registryInSync === false && (
-        <span className="stx-chip warn" title="The container is serving a different artifact from the one the registry calls ACTIVE.">
+        <Chip tone="warn" title="The container is serving a different artifact from the one the registry calls ACTIVE.">
           Registry out of sync
-        </span>
+        </Chip>
       )}
-      {model.lastError && <span className="stx-chip err" title={model.lastError}>Last error recorded</span>}
+      {model.lastError && <Chip tone="err" title={model.lastError}>Last error recorded</Chip>}
       {/* The IMAGE scorer rides the same model block (imageInferenceUp &co).
           An absent key is an older backend, not an outage — render nothing. */}
       {model.imageInferenceUp !== undefined && (
-        <span className={'stx-chip ' + (model.imageInferenceUp ? 'ok' : 'err')}
+        <Chip tone={model.imageInferenceUp ? 'ok' : 'err'}
           title={model.imageInferenceError || undefined}>
-          <Icon name={model.imageInferenceUp ? 'check' : 'alert'} className="xs"/>
+          <Icon name={model.imageInferenceUp ? 'check' : 'alert'}/>
           {model.imageInferenceUp ? 'Image scorer up' : 'Image scorer down'}
-        </span>
+        </Chip>
       )}
-      {model.imageCircuit === 'OPEN' && <span className="stx-chip err">Image circuit OPEN</span>}
+      {model.imageCircuit === 'OPEN' && <Chip tone="err">Image circuit OPEN</Chip>}
     </div>
   )
 }
@@ -342,19 +351,18 @@ function ImageGateCard({ image, overrides, masterOn, onSaved }) {
   }
 
   return (
-    <section className="card card-pad mt-16">
-      <h3 className="title"><Icon name="image" className="sm"/>Image gate</h3>
-      <p className="stx-sub">
+    <Panel icon="image" title="Image gate">
+      <Hint>
         Every uploaded image — and the poster frame of every video — is scored for explicit content <b>before a byte
         is stored</b>. At or above the block cut the upload is refused outright; between the two cuts it publishes
         immediately and lands in this queue as an <b>image</b> case; below the review cut nothing happens.
-      </p>
+      </Hint>
 
       {!masterOn && (
-        <p className="stx-note warn"><Icon name="alert"/>
+        <Note tone="warn" icon="alert">
           The platform-wide moderation switch is off, and it is ANDed with the switch below — images are not being
           screened regardless of what this card says.
-        </p>
+        </Note>
       )}
 
       <ToggleRow
@@ -366,28 +374,27 @@ function ImageGateCard({ image, overrides, masterOn, onSaved }) {
         <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.enabled}/>
       </ToggleRow>
 
-      <div className="flex gap-16 mt-12" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 170px' }}>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-44 flex-1 flex-col gap-1.5">
           <Field label="Review at ≥" hint="Publishes, but a human sees it. Lower = more eyes on borderline images.">
-            <input className="field" type="number" step="0.01" min="0" max="1" inputMode="decimal"
+            <Input className={INPUT_H} type="number" step="0.01" min="0" max="1" inputMode="decimal"
               aria-invalid={rangeBad || inverted || undefined}
               value={d.review} onChange={e => set('review', e.target.value)}/>
           </Field>
           <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.review}/>
         </div>
-        <div style={{ flex: '1 1 170px' }}>
+        <div className="flex min-w-44 flex-1 flex-col gap-1.5">
           <Field label="Block at ≥" hint="Upload refused, nothing stored. Lower = stricter, more false positives.">
-            <input className="field" type="number" step="0.01" min="0" max="1" inputMode="decimal"
+            <Input className={INPUT_H} type="number" step="0.01" min="0" max="1" inputMode="decimal"
               aria-invalid={rangeBad || inverted || undefined}
               value={d.block} onChange={e => set('block', e.target.value)}/>
           </Field>
           <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.block}/>
         </div>
-        <div style={{ flex: '1 1 260px' }}>
+        <div className="flex min-w-64 flex-[2] flex-col gap-1.5">
           <Field label="When the scorer is down" hint={IMAGE_FALLBACK_COPY[d.fallback] || ''}>
-            <select className="field" value={d.fallback} onChange={e => set('fallback', e.target.value)}>
-              {FALLBACK_POLICIES.map(p => <option key={p} value={p}>{p}</option>)}
-            </select>
+            <Pick className="w-full" value={d.fallback} onChange={(v) => set('fallback', v)}
+              options={FALLBACK_POLICIES.map(p => [p, p])}/>
           </Field>
           <OverrideChip overrides={overrides} keyName={IMAGE_KEYS.fallback}/>
         </div>
@@ -403,48 +410,45 @@ function ImageGateCard({ image, overrides, masterOn, onSaved }) {
       </ToggleRow>
 
       {rangeBad && (
-        <div className="stx-note err" role="alert">
-          <Icon name="alert" className="xs"/>
+        <Note tone="err" icon="alert" role="alert">
           <span>Both cut points must be numbers between 0 and 1.</span>
-        </div>
+        </Note>
       )}
       {inverted && (
-        <div className="stx-note err" role="alert">
-          <Icon name="alert" className="xs"/>
+        <Note tone="err" icon="alert" role="alert">
           <span>
             The review cut sits above the block cut. The server would silently clamp review down to block, emptying the
             review band — every borderline image would then publish with no human ever seeing it.
           </span>
-        </div>
+        </Note>
       )}
       {err && (
-        <div className="stx-note err" role="alert">
-          <Icon name="alert" className="xs"/>
+        <Note tone="err" icon="alert" role="alert">
           <span>{err.message || 'The image gate settings were not saved.'}</span>
-        </div>
+        </Note>
       )}
 
-      <div className="mdq-acts">
-        <span className="mdq-hint">
+      <Toolbar>
+        <Hint as="span">
           Chat images are exempt from the review queue by policy (private correspondence), but the block cut still
           applies to them. There is no retraining loop for images — these two cut points are the whole lever.
-        </span>
-        <span className="mdq-bar-sp"/>
-        <button type="button" className="btn btn-secondary btn-sm"
+        </Hint>
+        <Spacer/>
+        <Button type="button" variant="outline" className="max-sm:h-11"
           disabled={!dirty || saving} onClick={() => { setDraft(null); setErr(null) }}>
           Discard
-        </button>
-        <button type="button" className="btn btn-primary btn-sm"
+        </Button>
+        <Button type="button" className="max-sm:h-11"
           disabled={!dirty || rangeBad || inverted || saving} onClick={save}>
-          <Icon name="lock" className="xs"/>
+          <Icon name="lock"/>
           {saving ? 'Saving…' : 'Save image gate'}
-        </button>
-      </div>
-      <p className="stx-hint">
+        </Button>
+      </Toolbar>
+      <Hint>
         Writes go through the raw settings endpoint — <b>administrator only</b>, step-up guarded; a moderator's save
         will be refused with a 403.
-      </p>
-    </section>
+      </Hint>
+    </Panel>
   )
 }
 
@@ -494,9 +498,13 @@ export function ModerationPolicyPanel() {
   }, [type])
 
   if (loadErr) {
-    return <ErrorState message={loadErr.message || 'Could not load the moderation policy.'} onRetry={load}/>
+    return (
+      <Panel icon="alert" title="Could not load the policy">
+        <ErrorState message={loadErr.message || 'Could not load the moderation policy.'} onRetry={load}/>
+      </Panel>
+    )
   }
-  if (!data) return <Loader label="Reading the effective policy…"/>
+  if (!data) return <div className="flex flex-col gap-4"><PanelSkeleton label="Reading the effective policy…"/><PanelSkeleton/></div>
 
   const eff = data.effective || {}
   const overrides = data.overrides || {}
@@ -614,35 +622,33 @@ export function ModerationPolicyPanel() {
   const typeNoun = ENTITY_LABEL[type] || typeKey
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       {/* ---------- state of the engine ---------- */}
-      <section className="card card-pad">
-        <h3 className="title"><Icon name="shield" className="sm"/>Effective policy</h3>
+      <Panel icon="shield" title="Effective policy">
 
         {/* The server's own words, never paraphrased: `warning` is the only
             thing that distinguishes "the policy below is in force" from
             "nothing is being scored at all". Tone is chosen from the enabled
             flag, not from the sentence — the wording is tuned server-side. */}
         {data.warning && (
-          <p className={'stx-note ' + (masterOn ? 'warn' : 'err')} role="status">
-            <Icon name="alert" className="xs"/>
+          <Note tone={masterOn ? 'warn' : 'err'} icon="alert" role="status">
             <span>{data.warning}</span>
-          </p>
+          </Note>
         )}
 
-        <div className="flex gap-8 mt-12" style={{ flexWrap: 'wrap' }}>
-          <span className={'stx-chip ' + (masterOn ? 'ok' : 'err')}>
-            <Icon name={masterOn ? 'check' : 'close'} className="xs"/>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone={masterOn ? 'ok' : 'err'}>
+            <Icon name={masterOn ? 'check' : 'close'}/>
             {masterOn ? 'Automated scoring ON' : 'Automated scoring OFF'}
-          </span>
+          </Chip>
           {!masterOn && (
-            <span className="stx-chip plain">Only the keyword blocklist is enforced</span>
+            <Chip tone="plain">Only the keyword blocklist is enforced</Chip>
           )}
         </div>
 
         <ModelHealth model={data.model}/>
 
-        <dl className="stx-kv">
+        <dl className={KV}>
           <dt>Retrain — max F1 drop</dt>
           <dd>{eff['retrain.max-f1-drop'] ?? '—'}</dd>
           <dt>Retrain — human promote</dt>
@@ -652,127 +658,129 @@ export function ModerationPolicyPanel() {
         </dl>
 
         {Object.keys(overrides).length > 0 && (
-          <details className="mt-12">
-            <summary className="text-sm muted" style={{ cursor: 'pointer' }}>
+          <details className="group/ov">
+            <summary className={cn('inline-flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium text-link sm:min-h-9', FOCUS)}>
               Show every stored override
             </summary>
-            <dl className="stx-kv">
+            <dl className={cn(KV, 'mt-2 font-mono text-footnote')}>
               {Object.entries(overrides).map(([k, v]) => (
                 <React.Fragment key={k}>
-                  <dt style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{k}</dt>
-                  <dd style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{String(v)}</dd>
+                  <dt>{k}</dt>
+                  <dd>{String(v)}</dd>
                 </React.Fragment>
               ))}
             </dl>
             {/* Values are stored as strings and keys are never namespace-checked,
                 so a typo becomes a permanent inert row rather than an error. */}
-            <p className="stx-hint">
+            <Hint>
               Raw rows, exactly as stored. Anything that is not a recognised key is inert —
               it is kept, but nothing reads it.
-            </p>
+            </Hint>
           </details>
         )}
-      </section>
+      </Panel>
 
       {/* ---------- the image gate (its own bands, not the type editor's) ---------- */}
       <ImageGateCard image={eff.image} overrides={overrides} masterOn={masterOn} onSaved={load}/>
 
       {/* ---------- the type under edit ---------- */}
-      <section className="card card-pad mt-16">
-        <h3 className="title"><Icon name="filter" className="sm"/>Entity type</h3>
-        <p className="stx-sub">
+      <Panel icon="filter" title="Entity type">
+        <Hint>
           Every setting below applies to one kind of content. Each type carries its own
           bands, its own hold ceiling and its own fallback.
-        </p>
-        <div className="mdq-bar">
-          <select
-            className="field" aria-label="Entity type" value={type}
-            onChange={e => setType(e.target.value)} style={{ minWidth: 220 }}
-          >
-            {/* MEDIA_IMAGE is deliberately absent: it is not a text-pipeline
-                type — no per-label bands, no hold, and the server's
-                effective.entityTypes map skips it. Its knobs are the Image
-                gate card above. */}
-            {MODERATED_ENTITY_TYPES.filter(t => t !== 'MEDIA_IMAGE').map(t => (
-              <option key={t} value={t}>{ENTITY_LABEL[t] || t} — {entityTypeKey(t)}</option>
-            ))}
-          </select>
-          <span className={'stx-chip ' + (row.enabled === false ? 'err' : 'ok')}>
+        </Hint>
+        <Toolbar>
+          {/* MEDIA_IMAGE is deliberately absent: it is not a text-pipeline
+              type — no per-label bands, no hold, and the server's
+              effective.entityTypes map skips it. Its knobs are the Image
+              gate card above. */}
+          <Pick ariaLabel="Entity type" className="w-72 rounded-pill" value={type} onChange={setType}
+            options={MODERATED_ENTITY_TYPES.filter(t => t !== 'MEDIA_IMAGE').map(t => [t, `${ENTITY_LABEL[t] || t} — ${entityTypeKey(t)}`])}/>
+          <Chip tone={row.enabled === false ? 'err' : 'ok'}>
             {row.enabled === false ? 'Not scored' : 'Scored'}
-          </span>
+          </Chip>
           {row.ephemeral && (
-            <span className="stx-chip plain" title="Short-lived content: it may expire before a human ever reaches the case.">
+            <Chip tone="plain" title="Short-lived content: it may expire before a human ever reaches the case.">
               Ephemeral
-            </span>
+            </Chip>
           )}
           {!masterOn && (
-            <span className="mdq-hint">
+            <Hint as="span">
               Scoring is off platform-wide, so this type is not being scored whatever it says here.
-            </span>
+            </Hint>
           )}
-        </div>
-      </section>
+        </Toolbar>
+      </Panel>
 
       {/* ---------- thresholds ---------- */}
-      <section className="card card-pad mt-16">
-        <h3 className="title"><Icon name="trending" className="sm"/>Threshold bands</h3>
-        <p className="stx-sub">
+      <Panel icon="trending" title="Threshold bands">
+        <Hint>
           Each classifier head has two cut points. Below the review cut the content is
           approved inline; at or above it a case is opened for a human; at or above the
           block cut it is refused outright and nothing is persisted.
-        </p>
+        </Hint>
 
-        <div className="mdq-band-h" aria-hidden="true">
-          <span>Label</span><span>{BAND_LOW_H}</span><span>{BAND_HIGH_H}</span>
-        </div>
-        {MODERATION_LABELS.map(label => (
-          <div className="mdq-band" key={label}>
-            <span className="mdq-band-n">{label}</span>
-            <input
-              className="field mdq-num" type="number" step="0.01" min="0" max="1"
-              inputMode="decimal"
-              aria-label={`${label} — ${BAND_LOW_H}`}
-              aria-invalid={bad.has(`${label}.low`) || undefined}
-              value={bands[label]?.low ?? ''}
-              onChange={e => setBand(label, 'low', e.target.value)}
-            />
-            <input
-              className="field mdq-num" type="number" step="0.01" min="0" max="1"
-              inputMode="decimal"
-              aria-label={`${label} — ${BAND_HIGH_H}`}
-              aria-invalid={bad.has(`${label}.high`) || undefined}
-              value={bands[label]?.high ?? ''}
-              onChange={e => setBand(label, 'high', e.target.value)}
-            />
-          </div>
-        ))}
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="ps-0">Label</TableHead>
+              <TableHead className="w-28 text-end max-sm:w-24 max-sm:px-1.5">{BAND_LOW_H}</TableHead>
+              <TableHead className="w-28 pe-0 text-end max-sm:w-24 max-sm:ps-1.5">{BAND_HIGH_H}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {MODERATION_LABELS.map(label => (
+              <TableRow key={label} className="hover:bg-transparent">
+                <TableCell className="ps-0"><span className="font-mono text-sm font-semibold text-foreground">{label}</span></TableCell>
+                <TableCell className="text-end max-sm:px-1.5">
+                  <Input
+                    className={cn(INPUT_H, 'ms-auto w-20 text-end tabular-nums sm:w-24')} type="number" step="0.01" min="0" max="1"
+                    inputMode="decimal"
+                    aria-label={`${label} — ${BAND_LOW_H}`}
+                    aria-invalid={bad.has(`${label}.low`) || undefined}
+                    value={bands[label]?.low ?? ''}
+                    onChange={e => setBand(label, 'low', e.target.value)}
+                  />
+                </TableCell>
+                <TableCell className="pe-0 text-end max-sm:ps-1.5">
+                  <Input
+                    className={cn(INPUT_H, 'ms-auto w-20 text-end tabular-nums sm:w-24')} type="number" step="0.01" min="0" max="1"
+                    inputMode="decimal"
+                    aria-label={`${label} — ${BAND_HIGH_H}`}
+                    aria-invalid={bad.has(`${label}.high`) || undefined}
+                    value={bands[label]?.high ?? ''}
+                    onChange={e => setBand(label, 'high', e.target.value)}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
 
-        <p className="stx-hint">
+        <Hint>
           {bandOverrideCount} of 12 cut points for <b>{typeNoun}</b> come from stored overrides
           {globalBandOverrideCount > 0 && <> and {globalBandOverrideCount} from platform-wide overrides</>}
           ; the rest are configuration defaults. Clearing a box leaves that cut point untouched —
           only the edges you change are written.
-        </p>
+        </Hint>
 
         {problems.length > 0 && (
-          <div className="stx-note err" role="alert">
-            <Icon name="alert" className="xs"/>
+          <Note tone="err" icon="alert" role="alert">
             <span>
               {problems.map((p, i) => <React.Fragment key={i}>{i > 0 && <br/>}{p}</React.Fragment>)}
             </span>
-          </div>
+          </Note>
         )}
         {/* INVALID_THRESHOLD, or anything else the server refuses. Its copy is
             already precise, so it is shown as sent. */}
         {bandErr && (
-          <div className="stx-note err" role="alert">
-            <Icon name="alert" className="xs"/>
+          <Note tone="err" icon="alert" role="alert">
             <span>{bandErr.message || 'The thresholds were not saved.'}</span>
-          </div>
+          </Note>
         )}
 
-        <div className="mdq-acts">
-          <div style={{ minWidth: 220 }}>
+        <Toolbar>
+          <div>
             <Seg
               ariaLabel="Threshold scope"
               value={scope}
@@ -780,105 +788,94 @@ export function ModerationPolicyPanel() {
               options={[['type', `Only ${typeNoun}`], ['global', 'Platform default']]}
             />
           </div>
-          <span className="mdq-hint">
+          <Hint as="span">
             {scope === 'global'
               ? 'Writes the platform-wide default. A type that already has its own override keeps it.'
               : `Writes an override for ${typeKey} alone.`}
-          </span>
-          <span className="mdq-bar-sp"/>
-          <button
-            type="button" className="btn btn-secondary btn-sm"
+          </Hint>
+          <Spacer/>
+          <Button
+            type="button" variant="outline" className="max-sm:h-11"
             disabled={!bandDirty || !!saving} onClick={() => { setBandDraft(null); setBandErr(null) }}
           >
             Discard
-          </button>
-          <button
-            type="button" className="btn btn-primary btn-sm"
+          </Button>
+          <Button
+            type="button" className="max-sm:h-11"
             disabled={!bandDirty || problems.length > 0 || !!saving}
             onClick={saveBands}
           >
-            <Icon name="lock" className="xs"/>
+            <Icon name="lock"/>
             {saving === 'bands' ? 'Saving…' : 'Save bands'}
-          </button>
-        </div>
-        <p className="stx-hint">
+          </Button>
+        </Toolbar>
+        <Hint>
           Saving asks you to confirm it is you — threshold writes are step-up guarded.
           {!bandDirty && ' Nothing has changed yet.'}
-        </p>
+        </Hint>
 
         {/* ---------- dry run ---------- */}
         <SubHead>Dry-run these bands</SubHead>
-        <p className="stx-sub">
+        <Hint>
           Re-decides stored cases with the numbers above and reports which verdicts would
           flip. <b>Nothing is written, no content moves, and the model is not called</b> —
           this is the safe way to find out what a band does before it is in force.
-        </p>
+        </Hint>
 
         <Field
           label="Case ids (optional)"
           hint="Leave empty to sample up to 500 stored cases of this type automatically. Paste ids to test a specific set — anything that is not a UUID is ignored."
         >
-          <textarea
-            className="field" rows={2} value={dryIds}
+          <Textarea
+            className="min-h-20 font-mono text-footnote" rows={2} value={dryIds}
             onChange={e => setDryIds(e.target.value)}
             placeholder="0f9c…-…  0a21…-…"
-            style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: 12 }}
           />
         </Field>
 
-        <div className="mdq-acts">
-          <button
-            type="button" className="btn btn-secondary btn-sm"
+        <Toolbar>
+          <Button
+            type="button" variant="outline" className="max-sm:h-11"
             disabled={dryBusy} onClick={runDry}
           >
-            <Icon name="eye" className="xs"/>{dryBusy ? 'Evaluating…' : 'Dry-run (writes nothing)'}
-          </button>
-          {!bandDirty && <span className="mdq-hint">With no edits this replays the current bands — every verdict will match.</span>}
-        </div>
+            <Icon name="eye"/>{dryBusy ? 'Evaluating…' : 'Dry-run (writes nothing)'}
+          </Button>
+          {!bandDirty && <Hint as="span">With no edits this replays the current bands — every verdict will match.</Hint>}
+        </Toolbar>
 
         {dryErr && (
-          <div className="stx-note err" role="alert">
-            <Icon name="alert" className="xs"/>
+          <Note tone="err" icon="alert" role="alert">
             <span>{dryErr.message || 'The dry run failed.'}</span>
-          </div>
+          </Note>
         )}
 
         {dry && (
-          <div className="mt-12" aria-live="polite">
-            <div className="mdq-kpis">
-              <div className="mdq-kpi">
-                <div className="mdq-kpi-v">{dry.evaluated ?? 0}</div>
-                <div className="mdq-kpi-k">fields evaluated</div>
-              </div>
-              <div className="mdq-kpi">
-                <div className="mdq-kpi-v">{dry.unchanged ?? 0}</div>
-                <div className="mdq-kpi-k">verdicts unchanged</div>
-              </div>
-              <div className={'mdq-kpi ' + ((dry.changed || []).length ? 'warn' : 'good')}>
-                <div className="mdq-kpi-v">{(dry.changed || []).length}</div>
-                <div className="mdq-kpi-k">verdicts would flip</div>
-              </div>
-            </div>
-            <p className="stx-hint">
+          <div className="flex flex-col gap-3" aria-live="polite">
+            <Kpis>
+              <Kpi value={dry.evaluated ?? 0} label="fields evaluated"/>
+              <Kpi value={dry.unchanged ?? 0} label="verdicts unchanged"/>
+              <Kpi value={(dry.changed || []).length} label="verdicts would flip" tone={(dry.changed || []).length ? 'warn' : 'good'}/>
+            </Kpis>
+            <Hint>
               Across {dry.sampled} case{dry.sampled === 1 ? '' : 's'}
               {dry.explicit ? ' you supplied' : ' sampled from the queue'} for {typeKey}.
               {/* Fields whose stored score blob was empty or unreadable are skipped
                   and counted in neither column, so the numbers need not add up. */}
               {' '}Counts are per FIELD, not per case, and fields with unreadable scores are
               skipped entirely — the three numbers do not have to add up.
-            </p>
+            </Hint>
 
             {(dry.changed || []).length === 0 ? (
-              <p className="mdq-empty">No stored case would decide differently.</p>
+              <EmptyLine>No stored case would decide differently.</EmptyLine>
             ) : (
               (dry.changed || []).map((c, i) => (
-                <div className="mdq-field" key={`${c.caseId}-${c.field}-${i}`}>
-                  <div className="mdq-field-h" style={{ flexWrap: 'wrap' }}>
-                    <span className="mdq-field-n">{c.field}</span>
-                    <span className="stx-chip plain">case {shortId(c.caseId)}</span>
-                    <span className="stx-chip info">{c.before} → {c.after}</span>
+                <div className="flex flex-col gap-2 border-t border-separator pt-3" key={`${c.caseId}-${c.field}-${i}`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Mono>{c.field}</Mono>
+                    <Chip tone="plain">case {shortId(c.caseId)}</Chip>
+                    <Chip tone="info">{c.before} → {c.after}</Chip>
                     {c.topLabel && (
-                      <span className="stx-chip plain">{c.topLabel} {pct(c.topScore)}</span>
+                      <Chip tone="plain">{c.topLabel} {pct(c.topScore)}</Chip>
                     )}
                   </div>
                 </div>
@@ -886,16 +883,15 @@ export function ModerationPolicyPanel() {
             )}
           </div>
         )}
-      </section>
+      </Panel>
 
       {/* ---------- hold durations ---------- */}
-      <section className="card card-pad mt-16">
-        <h3 className="title"><Icon name="hourglass" className="sm"/>Holds and fallback</h3>
-        <p className="stx-sub">
+      <Panel icon="hourglass" title="Holds and fallback">
+        <Hint>
           How long a {typeNoun} may sit unpublished while the classifier decides, how much
           of that budget is spent on the request thread, and what happens if the window
           closes without a verdict.
-        </p>
+        </Hint>
 
         <ToggleRow
           title={`Score ${typeNoun}`}
@@ -906,14 +902,14 @@ export function ModerationPolicyPanel() {
           <OverrideChip overrides={overrides} keyName={`enabled.${typeKey}`}/>
         </ToggleRow>
 
-        <div className="flex gap-16 mt-12" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <div style={{ flex: '1 1 190px' }}>
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex min-w-44 flex-1 flex-col gap-1.5">
             <Field
               label="Hold ceiling (ms)"
               hint={`Between ${HOLD_MIN} and ${HOLD_MAX}. Past this the fallback policy decides.`}
             >
-              <input
-                className="field" type="number" min={HOLD_MIN} max={HOLD_MAX} step="500"
+              <Input
+                className={INPUT_H} type="number" min={HOLD_MIN} max={HOLD_MAX} step="500"
                 inputMode="numeric"
                 aria-invalid={holdRangeBad || undefined}
                 value={holds.holdMs}
@@ -925,68 +921,62 @@ export function ModerationPolicyPanel() {
           {/* The inline budget is not validated on write and IS clamped on read,
               so the saved number and the number in force can honestly differ.
               The hint states both rather than pretending the input is the truth. */}
-          <div style={{ flex: '1 1 190px' }}>
+          <div className="flex min-w-44 flex-1 flex-col gap-1.5">
             <Field
               label="Inline budget (ms)"
               hint={`Time spent waiting on the request itself. In force: ${
                 effectiveInline(holds.inlineMs, holds.holdMs)} ms after the server's clamp.`}
             >
-              <input
-                className="field" type="number" min="0" step="50" inputMode="numeric"
+              <Input
+                className={INPUT_H} type="number" min="0" step="50" inputMode="numeric"
                 value={holds.inlineMs}
                 onChange={e => setHold('inlineMs', e.target.value)}
               />
             </Field>
             <OverrideChip overrides={overrides} keyName={`inline.${typeKey}.ms`}/>
           </div>
-          <div style={{ flex: '1 1 260px' }}>
+          <div className="flex min-w-64 flex-[2] flex-col gap-1.5">
             <Field label="Fallback policy" hint={FALLBACK_COPY[holds.fallback] || ''}>
-              <select
-                className="field" value={holds.fallback}
-                onChange={e => setHold('fallback', e.target.value)}
-              >
-                {FALLBACK_POLICIES.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              <Pick className="w-full" value={holds.fallback} onChange={(v) => setHold('fallback', v)}
+                options={FALLBACK_POLICIES.map(p => [p, p])}/>
             </Field>
             <OverrideChip overrides={overrides} keyName={`fallback.${typeKey}`}/>
           </div>
         </div>
 
         {holdRangeBad && (
-          <div className="stx-note err" role="alert">
-            <Icon name="alert" className="xs"/>
+          <Note tone="err" icon="alert" role="alert">
             <span>Hold ceiling must be between {HOLD_MIN}ms and {HOLD_MAX}ms.</span>
-          </div>
+          </Note>
         )}
         {holdErr && (
-          <div className="stx-note err" role="alert">
-            <Icon name="alert" className="xs"/>
+          <Note tone="err" icon="alert" role="alert">
             <span>{holdErr.message || 'The hold policy was not saved.'}</span>
-          </div>
+          </Note>
         )}
 
-        <div className="mdq-acts">
-          <span className="mdq-hint">
+        <Toolbar>
+          <Hint as="span">
             Saved values are read back from the server, not from this form — the inline
             budget is clamped against the hold ceiling on every read.
-          </span>
-          <span className="mdq-bar-sp"/>
-          <button
-            type="button" className="btn btn-secondary btn-sm"
+          </Hint>
+          <Spacer/>
+          <Button
+            type="button" variant="outline" className="max-sm:h-11"
             disabled={!holdDirty || !!saving} onClick={() => { setHoldDraft(null); setHoldErr(null) }}
           >
             Discard
-          </button>
-          <button
-            type="button" className="btn btn-primary btn-sm"
+          </Button>
+          <Button
+            type="button" className="max-sm:h-11"
             disabled={!holdDirty || holdRangeBad || !!saving}
             onClick={saveHolds}
           >
-            <Icon name="lock" className="xs"/>
+            <Icon name="lock"/>
             {saving === 'holds' ? 'Saving…' : 'Save hold policy'}
-          </button>
-        </div>
-      </section>
+          </Button>
+        </Toolbar>
+      </Panel>
     </div>
   )
 }

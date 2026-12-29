@@ -24,9 +24,12 @@ export const SETTINGS_INDEX = [
   /* ---- overview ---- */
   { tab: 'overview', anchor: 'overview', card: 'Overview', title: 'Account overview', keywords: ['summary', 'status', 'at a glance', 'home'] },
 
+  /* ---- what I want to see ---- */
+  { tab: 'interests', anchor: 'interests', card: 'What I want to see', title: 'Topics I want to see', keywords: ['interests', 'topics', 'feed', 'recommendations', 'personalise', 'popular posts', 'clear my choice'] },
+  { tab: 'interests', anchor: 'interests', card: 'What I want to see', title: 'Show me less of', keywords: ['fewer', 'hide topics', 'see less', 'not interested'] },
+
   /* ---- profile ---- */
-  { tab: 'profile', anchor: 'profile', card: 'Public profile', title: 'Name, handle and bio', keywords: ['username', 'display name', 'about me', 'tagline', 'avatar', 'profile picture', 'cover photo'] },
-  { tab: 'profile', anchor: 'profile', card: 'Public profile', title: 'Specializations and school', keywords: ['topics', 'madhhab', 'jurisprudence', 'expertise', 'field'] },
+  { tab: 'profile', anchor: 'profile', card: 'Public profile', title: 'Name, handle and bio', keywords: ['username', 'display name', 'about me', 'avatar', 'profile picture', 'cover photo'] },
   { tab: 'profile', anchor: 'profile', card: 'Public profile', title: 'Private profile', keywords: ['lock account', 'followers only', 'make account private'] },
   { tab: 'profile', anchor: 'profile', card: 'Public profile', title: 'Available for hire', keywords: ['open to work', 'hire badge'] },
   { tab: 'profile', anchor: 'links', card: 'Links', title: 'External links', keywords: ['orcid', 'github', 'website', 'social links', 'scholar'] },
@@ -36,6 +39,7 @@ export const SETTINGS_INDEX = [
   { tab: 'appearance', anchor: 'appearance', card: 'Appearance', title: 'Theme', keywords: ['dark mode', 'light mode', 'night mode', 'colour scheme', 'color scheme'] },
   { tab: 'appearance', anchor: 'appearance', card: 'Appearance', title: 'Text size', keywords: ['font size', 'bigger text', 'zoom', 'interface scale'] },
   { tab: 'appearance', anchor: 'appearance', card: 'Appearance', title: 'Density', keywords: ['compact', 'comfortable', 'spacing'] },
+  { tab: 'appearance', anchor: 'language', card: 'Language', title: 'App language', keywords: ['language', 'arabic', 'kurdish', 'sorani', 'kurmanji', 'english', 'rtl', 'right to left', 'translate', 'locale', 'عربي', 'کوردی'] },
   { tab: 'appearance', anchor: 'accessibility', card: 'Accessibility', title: 'High contrast', keywords: ['contrast', 'low vision', 'readability'] },
   { tab: 'appearance', anchor: 'accessibility', card: 'Accessibility', title: 'Reduce motion', keywords: ['animations', 'motion sickness', 'vestibular'] },
   { tab: 'appearance', anchor: 'accessibility', card: 'Accessibility', title: 'Captions', keywords: ['subtitles', 'closed captions', 'cc', 'deaf', 'hard of hearing'] },
@@ -43,6 +47,11 @@ export const SETTINGS_INDEX = [
 
   /* ---- privacy ---- */
   { tab: 'privacy', anchor: 'privacy', card: 'Profile fields', title: 'Profile field visibility', keywords: ['bio', 'birthday', 'email visibility', 'phone visibility', 'location', 'hide my'] },
+  { tab: 'privacy', anchor: 'activity-sharing', card: 'Activity sharing', title: 'Who sees my likes, comments and shares in their feed', keywords: ['your friend liked this', 'friend activity', 'social proof', 'feed privacy', 'mute friend activity', 'reactions', 'activity visibility'] },
+  { tab: 'privacy', anchor: 'account-privacy', card: 'Private account', title: 'Private account and follow requests', keywords: ['private account', 'private profile', 'follow requests', 'approve followers', 'lock account', 'who can follow me'] },
+  { tab: 'privacy', anchor: 'guest-visibility', card: 'People who are not signed in', title: "Show my profile and posts to people who aren't signed in", keywords: ['guest', 'guests', 'visitors', 'not signed in', 'logged out', 'public profile', 'search engines', 'google', 'indexing', 'hide my profile', 'sitemap'] },
+  { tab: 'privacy', anchor: 'reel-defaults', card: 'Reels', title: 'Allow downloads and remixes of my reels', keywords: ['reel download', 'download my reels', 'remix', 'allow remix', 'watermark', 'reel settings'] },
+  { tab: 'privacy', anchor: 'search-privacy', card: 'Search', title: 'My searches, personalized results and appearing in search', keywords: ['search history', 'clear search history', 'personalize search', 'hide me from search', 'search privacy', 'recent searches', 'opt out of search'] },
   { tab: 'privacy', anchor: 'privacy-who', card: 'Who can…', title: 'Who can message you', keywords: ['dm', 'direct message', 'stop messages', 'who can follow', 'who can tag', 'mention permissions', 'friend request'] },
   { tab: 'privacy', anchor: 'privacy-content', card: 'Content', title: 'Posts, stories and photos visibility', keywords: ['hide posts', 'story privacy', 'photos', 'videos', 'research visibility'] },
   { tab: 'privacy', anchor: 'privacy-connections', card: 'Connections', title: 'Followers and following visibility', keywords: ['followers list', 'following list', 'friends list', 'hide followers'] },
@@ -63,9 +72,11 @@ export const SETTINGS_INDEX = [
   { tab: 'presence', anchor: 'presence', card: 'Presence', title: 'Last seen', keywords: ['online status', 'active now', 'hide when i am online', 'green dot'] },
 
   /* ---- discovery ---- */
-  { tab: 'discovery', anchor: 'discovery', card: 'Find me', title: 'Discoverability', keywords: ['find me by email', 'find me by phone', 'search engine', 'indexable', 'seo'] },
+  { tab: 'discovery', anchor: 'discovery', card: 'Find me', title: 'Discoverability', keywords: ['find me by email', 'search engine', 'indexable', 'seo'] },
   { tab: 'discovery', anchor: 'qr', card: 'Your QR code', title: 'QR code', keywords: ['scan', 'share profile', 'rotate code', 'business card'] },
-  { tab: 'discovery', anchor: 'contact-matching', card: 'Contact matching', title: 'Delete uploaded contacts', keywords: ['address book', 'phone contacts', 'erase contacts', 'sync'] },
+  { tab: 'discovery', anchor: 'contacts-discoverability', card: 'Contacts and discoverability', title: 'Who can find me by phone number', keywords: ['find me by phone', 'discoverable', 'phone number', 'everyone', 'mutual', 'nobody', 'contact discovery'] },
+  { tab: 'discovery', anchor: 'contacts-discoverability', card: 'Contacts and discoverability', title: 'Disconnect and delete contacts', keywords: ['address book', 'phone contacts', 'erase contacts', 'remove numbers', 'contact sync', 'delete uploaded contacts'] },
+  { tab: 'discovery', anchor: 'contact-lookup', card: 'Find a friend by phone number', title: 'Find a friend by phone number', keywords: ['look up a number', 'find people', 'phone lookup', 'contacts'] },
 
   /* ---- permissions / consent ---- */
   { tab: 'consent', anchor: 'consent', card: 'Permissions', title: 'Device permissions', keywords: ['camera', 'microphone', 'location permission', 'notifications permission'] },
@@ -97,7 +108,7 @@ export const SETTINGS_INDEX = [
   { tab: 'security', anchor: 'verify-email', card: 'Verify your email', title: 'Account recovery', keywords: ['recover account', 'recovery email', 'recovery configured', 'lost access', 'checkup'] },
   { tab: 'security', anchor: 'password', card: 'Password', title: 'Change password', keywords: ['new password', 'reset password', 'update password'] },
   { tab: 'security', anchor: 'password', card: 'Password', title: 'Sign out everywhere', keywords: ['log out all', 'revoke all devices'] },
-  { tab: 'security', anchor: 'phone', card: 'Phone number', title: 'Verify a phone number', keywords: ['sms', 'mobile number', 'otp code', 'code by email', 'find me by phone', 'contact matching'] },
+  { tab: 'security', anchor: 'phone', card: 'Phone number', title: 'Verify a phone number', keywords: ['sms', 'mobile number', 'otp code', 'code by email', 'phone verification'] },
 
   /* ---- sessions ---- */
   { tab: 'sessions', anchor: 'sessions', card: 'Devices', title: 'Active sessions', keywords: ['devices', 'where am i signed in', 'sign out device', 'trust device'] },

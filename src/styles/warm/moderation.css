@@ -31,7 +31,6 @@
    stacking context in the feed, so the whole card carries one tint. */
 .mod-held{position:relative}
 .mod-held > *:not(.mod-note):not(.mod-badge){opacity:.72}
-.mod-held .pc-media,
 .mod-held .mod-veil{position:relative}
 
 /* Media inside a held item: readable, obviously not published. */
@@ -69,7 +68,7 @@
 /* ---------- the composer refusal ---------- */
 .mod-alert{
   display:flex;gap:11px;align-items:flex-start;
-  margin:10px 0;padding:12px 14px;border-radius:var(--r-sm);
+  margin:10px 0;padding:12px 14px;border-radius:var(--r-card);
   font-size:13px;line-height:1.55;
   border:1px solid transparent;
 }

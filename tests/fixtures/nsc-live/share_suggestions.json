@@ -1,0 +1,21 @@
+{
+ "people": [
+  {
+   "id": "00000000-0000-4000-8000-000000000023",
+   "username": "ayesha_siddiqui",
+   "fullName": "Ayesha Siddiqui",
+   "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "kind": "SEARCH",
+   "canReceive": true
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000025",
+   "username": "demo_erdogan",
+   "fullName": "Recep Tayyip Erdoğan",
+   "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "kind": "SEARCH",
+   "canReceive": true
+  }
+ ],
+ "groups": []
+}

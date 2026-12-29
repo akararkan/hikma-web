@@ -7,12 +7,20 @@
    the server remains the authority.
    ========================================================= */
 
+import { getVideoMaxBytes, videoTooLargeText, currentVideoLang } from './videoLimit.js'
+
+/* U+2066 LEFT-TO-RIGHT ISOLATE … U+2069 POP DIRECTIONAL ISOLATE. A size is a number
+   followed by a Latin unit; inside Arabic or Sorani text the bidi algorithm would
+   otherwise show "277 KB" as "KB 277" (UI-W-006). The isolate keeps the run intact
+   wherever the string lands — JSX text, " · " joins, titles and aria-labels. */
+const ltr = (s) => `\u2066${s}\u2069`
+
 export function fmtBytes(n) {
   if (n == null || isNaN(n)) return ''
-  if (n < 1024) return `${n} B`
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
-  return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`
+  if (n < 1024) return ltr(`${n} B`)
+  if (n < 1024 * 1024) return ltr(`${(n / 1024).toFixed(0)} KB`)
+  if (n < 1024 * 1024 * 1024) return ltr(`${(n / 1024 / 1024).toFixed(1)} MB`)
+  return ltr(`${(n / 1024 / 1024 / 1024).toFixed(2)} GB`)
 }
 
 export function extOf(name) {
@@ -87,8 +95,9 @@ export const BLOCKED_EXTENSIONS = new Set([
 ])
 
 const MB = 1024 * 1024
-/* Backend media.limits mirror, by kind. */
-const KIND_CAPS = { IMAGE: 25 * MB, VIDEO: 512 * MB, AUDIO: 20 * MB, FILE: 100 * MB }
+/* Backend media.limits mirror, by kind. VIDEO is NOT here: its cap is the 30 MiB rule, read live from lib/videoLimit.js
+   (the server's /media/videos/limits answer replaces the constant once known). */
+const KIND_CAPS = { IMAGE: 25 * MB, AUDIO: 20 * MB, FILE: 100 * MB }
 /* Profile-class surfaces cap images at 10MB (MediaSurface.PROFILE_IMAGE_MAX_BYTES). */
 const PROFILE_IMAGE_CAP = 10 * MB
 
@@ -107,6 +116,7 @@ export function capFor(context, file) {
   const ctx = UPLOAD_CONTEXTS[context] || UPLOAD_CONTEXTS.chat
   const kind = kindOf(file)
   if (kind === 'IMAGE' && ctx.imageCap) return ctx.imageCap
+  if (kind === 'VIDEO') return getVideoMaxBytes()
   return KIND_CAPS[kind]
 }
 
@@ -131,7 +141,11 @@ export function validateFiles(files, context) {
     }
     const cap = capFor(context, file)
     if (file.size > cap) {
-      errors.push({ file, reason: `Too large — limit is ${fmtBytes(cap)}` })
+      /* A video over the 30 MiB rule gets the contract sentence in the reader's language (and `code`, so a composer can
+         show the trim guidance); every other kind keeps the plain size line. */
+      errors.push(kind === 'VIDEO'
+        ? { file, code: 'VIDEO_TOO_LARGE', reason: videoTooLargeText(currentVideoLang(), cap) }
+        : { file, reason: `Too large — limit is ${fmtBytes(cap)}` })
       continue
     }
     ok.push(file)

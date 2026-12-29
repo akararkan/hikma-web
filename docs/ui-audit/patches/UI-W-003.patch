@@ -1,0 +1,117 @@
+--- a/src/components/PostCard.jsx
++++ b/src/components/PostCard.jsx
+@@ -102,13 +103,7 @@
+   const place = () => {
+     const r = btnRef.current?.getBoundingClientRect()
+     if (!r) return
+-    const vh = window.innerHeight, gap = 6
+-    const below = vh - r.bottom
+-    const dropUp = below < ESTIMATED_H + gap && r.top > below
+-    setPos({
+-      top: dropUp ? Math.max(8, r.top - ESTIMATED_H - gap) : r.bottom + gap,
+-      right: Math.max(8, window.innerWidth - r.right),
+-    })
++    setPos(placeMenu(r, { height: ESTIMATED_H, width: 184 }))   // direction-aware (UI-W-003)
+   }
+ 
+   const toggle = (e) => {
+@@ -141,9 +136,9 @@
+       </button>
+       {open && pos && createPortal(
+         <>
+-          <div onClick={close} style={{ position:'fixed', inset:0, zIndex:1000, background:'transparent' }}/>
++          <div onClick={close} style={{ position:'fixed', inset:0, zIndex:'var(--z-dropdown)', background:'transparent' }}/>
+           <div role="menu" style={{
+-            position:'fixed', top:pos.top, right:pos.right, zIndex:1001,
++            position:'fixed', top:pos.top, left:pos.left, right:pos.right, zIndex:'calc(var(--z-dropdown) + 1)',
+             minWidth:184, background:'var(--card)', border:'1px solid var(--line)',
+             borderRadius:12, boxShadow:'0 14px 34px rgba(0,0,0,.28)', padding:4,
+           }}>
+--- a/src/components/feed/LightCardMenu.jsx
++++ b/src/components/feed/LightCardMenu.jsx
+@@ -10,6 +10,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { createPortal } from 'react-dom'
++import { placeMenu } from '../../lib/menuPlace.js'
+ import { Icon, showToast } from '../ui.jsx'
+ import { openReport } from '../ReportDialog.jsx'
+ import { api, errorText } from '../../api/index.js'
+@@ -26,9 +27,7 @@
+   const place = () => {
+     const r = btnRef.current?.getBoundingClientRect()
+     if (!r) return
+-    const H = 8 + 36 * 6, vh = window.innerHeight, below = vh - r.bottom
+-    const up = below < H + 6 && r.top > below
+-    setPos({ top: up ? Math.max(8, r.top - H - 6) : r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) })
++    setPos(placeMenu(r, { height: 8 + 36 * 6, width: 200 }))   // direction-aware (UI-W-003)
+   }
+   React.useEffect(() => {
+     if (!open) return undefined
+@@ -58,8 +57,8 @@
+       </button>
+       {open && pos && createPortal(
+         <>
+-          <div onClick={close} style={{ position:'fixed', inset:0, zIndex:1000, background:'transparent' }}/>
+-          <div role="menu" style={{ position:'fixed', top:pos.top, right:pos.right, zIndex:1001, minWidth:200, background:'var(--card)', border:'1px solid var(--line)', borderRadius:12, boxShadow:'0 14px 34px rgba(0,0,0,.28)', padding:4 }}>
++          <div onClick={close} style={{ position:'fixed', inset:0, zIndex:'var(--z-dropdown)', background:'transparent' }}/>
++          <div role="menu" style={{ position:'fixed', top:pos.top, left:pos.left, right:pos.right, zIndex:'calc(var(--z-dropdown) + 1)', minWidth:200, background:'var(--card)', border:'1px solid var(--line)', borderRadius:12, boxShadow:'0 14px 34px rgba(0,0,0,.28)', padding:4 }}>
+             {!owner && (
+               <>
+                 <button role="menuitem" style={ITEM} onClick={() => teach('HIDE', `Hidden — you won't see this ${label} again`, { hideCard: true })}>
+--- a/src/lib/menuPlace.js
++++ b/src/lib/menuPlace.js
+@@ -0,0 +1,28 @@
++/* =========================================================
++   menuPlace — where a portaled, position:fixed menu sits next to its trigger.
++
++   The menu's END edge lines up with the trigger's end edge and it opens INTO the
++   page: right-aligned to a right-hand trigger in a left-to-right layout, left-aligned
++   to a left-hand trigger in a right-to-left layout (UI-W-003 — the previous code
++   always anchored with a physical `right`, so in Arabic and Sorani the menu opened
++   off the left edge of the screen). It flips above the trigger when there is not
++   enough room below and is clamped into the viewport on both axes.
++   ========================================================= */
++
++export function isRtl(el) {
++  try { return getComputedStyle(el || document.documentElement).direction === 'rtl' } catch { return false }
++}
++
++/** @param {DOMRect} r trigger rect · @returns {{ top:number, left?:number, right?:number }} */
++export function placeMenu(r, { height = 200, width = 184, gap = 6, margin = 8, rtl, vw, vh } = {}) {
++  vw = vw ?? window.innerWidth
++  vh = vh ?? window.innerHeight
++  rtl = rtl ?? isRtl()
++  const below = vh - r.bottom
++  const up = below < height + gap && r.top > below
++  const top = up ? Math.max(margin, r.top - height - gap) : Math.min(r.bottom + gap, Math.max(margin, vh - height - margin))
++  const maxInset = Math.max(margin, vw - width - margin)
++  return rtl
++    ? { top, left: Math.min(Math.max(margin, r.left), maxInset) }
++    : { top, right: Math.min(Math.max(margin, vw - r.right), maxInset) }
++}
+--- a/tests/menuPlace.test.js
++++ b/tests/menuPlace.test.js
+@@ -0,0 +1,22 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { placeMenu } from '../src/lib/menuPlace.js'
++
++const rect = (left, top, w = 36, h = 36) => ({ left, top, right: left + w, bottom: top + h, width: w, height: h })
++
++test('LTR: menu end-aligned to a right-hand trigger', () => {
++  assert.deepEqual(placeMenu(rect(1000, 100), { rtl: false, vw: 1440, vh: 900 }), { top: 142, right: 404 })
++})
++test('RTL: menu opens into the page from a left-hand trigger (UI-W-003)', () => {
++  assert.deepEqual(placeMenu(rect(20, 100), { rtl: true, vw: 390, vh: 844 }), { top: 142, left: 20 })
++})
++test('never leaves the viewport on either side', () => {
++  const r = placeMenu(rect(2, 100), { rtl: false, vw: 320, vh: 568, width: 184 })
++  assert.ok(320 - r.right - 184 >= 8 || r.right <= 320 - 184 - 8)
++  const l = placeMenu(rect(300, 100), { rtl: true, vw: 320, vh: 568, width: 184 })
++  assert.ok(l.left + 184 <= 320 - 8 + 0.001)
++})
++test('flips above when there is no room below', () => {
++  const r = placeMenu(rect(1000, 800), { rtl: false, vw: 1440, vh: 900, height: 300 })
++  assert.equal(r.top, 800 - 300 - 6)
++})

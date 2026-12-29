@@ -21,8 +21,12 @@
    would show them a sentence about text they can no longer see.
    ========================================================= */
 import React from 'react'
-import { Icon } from './ui.jsx'
+import { Icon, showToast } from './ui.jsx'
+import { validateFiles } from '../lib/fileMeta.js'
+import VideoSizeNotice from './VideoSizeNotice.jsx'
+import { useVideoLimit } from './useVideoLimit.js'
 import { ModerationAlert } from './Moderation.jsx'
+import { useObjectUrl } from '../hooks/useObjectUrl.js'
 
 /* ---------- Editor preset palette ---------- */
 
@@ -125,7 +129,7 @@ function TextLayer({ layer, selected, onSelect, onChange, onDelete }) {
     >
       {layer.text || 'tap to edit'}
       {selected && (
-        <button
+        <button aria-label="Remove"
           type="button"
           onPointerDown={e => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onDelete(layer.id) }}
@@ -214,26 +218,30 @@ function PollSticker({ poll, selected, onSelect, onMove, onEdit, onDelete }) {
  */
 export function StoryEditor({ initialMedia, onCancel, onSave, error = null, onDismissError }) {
   /* Background: gradient OR uploaded file (image or video). */
-  const initialUrl = React.useMemo(() => initialMedia ? URL.createObjectURL(initialMedia) : null, [initialMedia])
   const initialKind = initialMedia ? (initialMedia.type.startsWith('video') ? 'video' : 'image') : null
   const [bgFile, setBgFile] = React.useState(initialMedia || null)
-  const [bgUrl, setBgUrl] = React.useState(initialUrl)
   const [bgKind, setBgKind] = React.useState(initialKind)        // 'image' | 'video' | null
   const [bgPreset, setBgPreset] = React.useState(initialMedia ? null : BACKGROUNDS[0])
+  /* The object URL is made and revoked by ONE effect keyed on the file, so it lives exactly as long as that file is the
+     background: revoked when the file is replaced or removed and on unmount. (It used to be made during render and
+     revoked by a separate cleanup — React StrictMode runs that cleanup once on mount, which left the first picture with
+     a dead URL and a broken image in dev.) */
+  const bgUrl = useObjectUrl(bgFile)
 
-  React.useEffect(() => () => { if (bgUrl) URL.revokeObjectURL(bgUrl) }, [bgUrl])
-
+  const [oversizeVideo, setOversizeVideo] = React.useState(null)
+  useVideoLimit()   // reads the server's limit once so the picker's courtesy check matches it
   const setMediaFile = (file) => {
     if (!file) return
-    if (bgUrl) URL.revokeObjectURL(bgUrl)
-    const url = URL.createObjectURL(file)
-    setBgFile(file); setBgUrl(url)
+    /* Fail fast on a doomed file (30 MiB video rule, blocked type) before it becomes the story background. */
+    const { ok, errors } = validateFiles([file], 'story')
+    setOversizeVideo(errors.find(x => x.code === 'VIDEO_TOO_LARGE')?.file || null)
+    if (!ok.length) { errors.forEach(({ reason }) => showToast(`${file.name}: ${reason}`)); return }
+    setBgFile(file)
     setBgKind(file.type.startsWith('video') ? 'video' : 'image')
     setBgPreset(null)
   }
   const clearMedia = () => {
-    if (bgUrl) URL.revokeObjectURL(bgUrl)
-    setBgFile(null); setBgUrl(null); setBgKind(null)
+    setBgFile(null); setBgKind(null)
     setBgPreset(BACKGROUNDS[0])
   }
 
@@ -448,6 +456,13 @@ export function StoryEditor({ initialMedia, onCancel, onSave, error = null, onDi
         </button>
         <div className="se-bar-title"><span className="se-kicker">Story atelier</span></div>
         <div className="se-bar-spacer"/>
+        <button className="se-bar-btn primary" onClick={handleSave}>
+          <Icon name="feather" className="sm"/><span>Next</span>
+        </button>
+      </div>
+      {/* The tool rail: round icon buttons with their labels — a row under the bar on phones, a vertical rail on the
+          end side from 900 px (styles/nibras/create.css). */}
+      <div className="se-rail" role="toolbar" aria-label="Story tools">
         <button className="se-bar-btn ghost" onClick={addText} title="Add text">
           <Icon name="compose" className="sm"/><span>Text</span>
         </button>
@@ -457,18 +472,15 @@ export function StoryEditor({ initialMedia, onCancel, onSave, error = null, onDi
         <button className="se-bar-btn ghost" onClick={() => fileRef.current?.click()} title="Replace media">
           <Icon name="image" className="sm"/><span>Photo</span>
         </button>
-        <button className={'se-bar-btn ghost ' + (poll ? 'on' : '')} onClick={() => setPollEdit(true)} title={poll ? 'Edit poll' : 'Add poll'}>
+        <button className={'se-bar-btn ghost ' + (poll ? 'on' : '')} onClick={() => setPollEdit(true)} title={poll ? 'Edit poll' : 'Add poll'} aria-pressed={!!poll}>
           <Icon name="qna" className="sm"/><span>Poll</span>
         </button>
         <input ref={fileRef} type="file" hidden accept="image/*,video/*" onChange={e => { const f = e.target.files?.[0]; if (f) setMediaFile(f); e.target.value = '' }}/>
         {bgFile && (
           <button className="se-bar-btn ghost" onClick={clearMedia} title="Remove media">
-            <Icon name="close" className="sm"/>
+            <Icon name="close" className="sm"/><span>Remove</span>
           </button>
         )}
-        <button className="se-bar-btn primary" onClick={handleSave}>
-          <Icon name="feather" className="sm"/><span>Next</span>
-        </button>
       </div>
 
       {/* A refusal handed back by the host. It sits directly under the bar —
@@ -479,6 +491,7 @@ export function StoryEditor({ initialMedia, onCancel, onSave, error = null, onDi
           <ModerationAlert error={error} onDismiss={onDismissError}/>
         </div>
       )}
+      {oversizeVideo && <div style={{ padding: '0 14px' }}><VideoSizeNotice file={oversizeVideo}/></div>}
 
       {/* Stage — 9:16 preview */}
       <div

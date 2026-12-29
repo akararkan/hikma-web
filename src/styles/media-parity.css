@@ -1,0 +1,78 @@
+/* =========================================================
+   Media parity — placeholders, withheld / under-review notices, appeal action, video-size notice.
+   Palette: the Oxford Blue family (+ the app's danger red for "restricted"). NO yellow, not even for warnings:
+   the repo's amber `--warn` token is deliberately NOT used here.
+   ========================================================= */
+
+/* <picture> must not introduce a box of its own: the <img> keeps the layout role it always had. */
+.oi-pic{display:contents}
+
+/* Withheld tile: quiet, flat, same footprint as the picture it replaces. */
+.wm{display:block;width:100%}
+.wm-tile{
+  width:100%;border-radius:var(--r-card);background:var(--ox-sky-wash,#dce9f6);color:var(--ox-blue-mid,#163e66);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;overflow:hidden;
+  border:1px solid color-mix(in srgb, var(--ox-blue,#002147) 14%, transparent);
+}
+.wm-tile .ico{width:22px;height:22px;opacity:.8}
+.wm-tile small{font-size:12.5px;line-height:1.2}
+.pm-withheld{aspect-ratio:auto!important;background:transparent!important}
+
+/* Moderation notice (owner): a calm Oxford-blue strip; restricted uses the danger tone for the glyph only. */
+.mrn{
+  display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:10px 12px;border-radius:var(--r-card);
+  background:var(--ox-sky-wash,#dce9f6);color:var(--ox-blue,#002147);
+  border:1px solid color-mix(in srgb, var(--ox-blue,#002147) 16%, transparent);
+  font-size:13.5px;line-height:1.4;
+}
+.mrn .mrn-ico{width:18px;height:18px;flex:none;margin-top:2px}
+.mrn-body strong{display:block;font-weight:650}
+.mrn-body p{margin:2px 0 0}
+.mrn-restricted{border-color:color-mix(in srgb, var(--danger,#b3453e) 38%, transparent)}
+.mrn-restricted .mrn-ico{color:var(--danger,#b3453e)}
+.mrn-public{margin:6px 0 0;font-size:12.5px}
+.mrn-profile{margin:0 0 10px}
+.mrn-link{
+  all:unset;cursor:pointer;margin-top:6px;font-weight:600;font-size:13px;color:var(--ox-blue-link,#1f4e7e);
+  text-decoration:underline;text-underline-offset:2px;
+}
+.mrn-link:focus-visible{outline:2px solid var(--ox-blue-glow,#2e6094);outline-offset:2px;border-radius:4px}
+
+/* Compact tile (stands where a picture should be: chat bubble, story frame). */
+.mrn-tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;color:var(--muted-ink)}
+.mrn-tile .mrn-ico{width:20px;height:20px;opacity:.75}
+.mrn-tile small{font-size:11.5px;line-height:1.2}
+.mrn-tile.on-dark,.img-dead.on-dark{color:#e8f0fa}
+.img-dead.md-withheld{border-style:solid;border-color:color-mix(in srgb, var(--ox-blue,#002147) 22%, transparent)}
+.img-dead .mrn-link{font-size:11.5px;color:inherit}
+
+/* Dead story frame: centred over the black card. */
+.rv-dead{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;pointer-events:auto}
+.rv-dead .img-dead{background:rgba(0,23,47,.55);border-color:rgba(185,214,242,.35);min-width:200px;min-height:140px}
+
+/* Video-size notice: Oxford-blue panel, danger-red glyph. */
+.vsn{
+  display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:12px 14px;border-radius:var(--r-card);
+  background:var(--ox-sky-wash,#dce9f6);color:var(--ox-blue,#002147);
+  border:1px solid color-mix(in srgb, var(--danger,#b3453e) 38%, transparent);font-size:13.5px;line-height:1.45;
+}
+.vsn .vsn-ico{width:20px;height:20px;flex:none;color:var(--danger,#b3453e);margin-top:1px}
+.vsn strong{display:block;font-weight:650}
+.vsn p{margin:3px 0 0}
+
+/* Dark theme: keep the washes legible. */
+[data-theme="dark"] .wm-tile,[data-theme="dark"] .mrn,[data-theme="dark"] .vsn{background:#0e2a47;color:#d6e7f8;border-color:rgba(185,214,242,.22)}
+[data-theme="dark"] .mrn-link{color:#b9d6f2}
+
+/* Video still being optimized (PARTIAL): a small Oxford-blue chip, bottom-left, never over the controls. */
+.pm-proc{
+  position:absolute;left:10px;top:10px;padding:4px 9px;border-radius:999px;font-size:11.5px;line-height:1;
+  background:rgba(0,33,71,.78);color:#e8f0fa;pointer-events:none;
+}
+
+/* ---- "Trim to fit" inside the video-size notice (explicit, real-time, re-encodes in the browser) ---- */
+.vsn-trim{margin-block-start:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.vsn-note{font-size:13px;color:var(--ink-soft,#4d5768);margin:0}
+.vsn-bar{inline-size:100%;block-size:6px;border-radius:999px;background:var(--line-soft,#e9e8e6);overflow:hidden}
+.vsn-bar i{display:block;block-size:100%;background:var(--ox-blue,#002147);transform-origin:left;transform-origin:inline-start}
+[dir="rtl"] .vsn-bar i{transform-origin:right}

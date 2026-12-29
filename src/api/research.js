@@ -30,7 +30,7 @@ export const research = {
   // trending tags now live on the unified surface — use api.tags.trending({ scope:'RESEARCH' })
   // (the old /researches/tags/trending was superseded by /api/v1/tags/trending, SEARCH_API §7.3).
 
-  /* ---- lifecycle (scholar/researcher, author) ---- */
+  /* ---- lifecycle (any signed-in user; edit / publish / delete are owner-only — ADMIN can only moderate) ---- */
   create(formData)   { return http.upload('/api/v1/researches', formData) },     // multipart: data + files (backend also accepts files[], file, media, etc.)
   update(id, req)    { return http.patch(`/api/v1/researches/${id}`, req) },
   publish(id)        { return http.post(`/api/v1/researches/${id}/publish`, {}) },
@@ -44,8 +44,7 @@ export const research = {
   uploadVideoPromo(id, formData) { return http.upload(`/api/v1/researches/${id}/video-promo`, formData) },
   removeVideoPromo(id)           { return http.del(`/api/v1/researches/${id}/video-promo`) },
   // §8.1 — multipart part name is exactly `image` (ResearchController). Accepts a
-  // File (preferred) or a prebuilt FormData. Endpoint is gated to SCHOLAR /
-  // RESEARCHER / ADMIN / SUPER_ADMIN — a plain USER gets 403 (the modal guards this).
+  // File (preferred) or a prebuilt FormData. Owner only (every signed-in user can publish research).
   uploadCover(id, fileOrForm) {
     let fd = fileOrForm
     if (!(typeof FormData !== 'undefined' && fileOrForm instanceof FormData)) { fd = new FormData(); fd.append('image', fileOrForm) }
@@ -97,7 +96,8 @@ export const research = {
   renameCollection(oldName, newName) { return http.patch('/api/v1/researches/me/saved/collections', {}, { query: { oldName, newName } }) },
 
   /* ---- comments & replies (§17) ---- */
-  comments(id, { page = 0, size = 20 } = {}) { return http.get(`/api/v1/researches/${id}/comments`, { page, size }) },
+  /* `sort`: newest (the default when omitted) | oldest | relevant. The server orders the whole list, then pages it. */
+  comments(id, { page = 0, size = 20, sort } = {}) { return http.get(`/api/v1/researches/${id}/comments`, { page, size, sort: sort || undefined }) },
   addComment(id, content, parentId = null)   { return http.post(`/api/v1/researches/${id}/comments`, { content, parentId }) },
   addCommentUpload(id, formData)             { return http.upload(`/api/v1/researches/${id}/comments/upload`, formData) },
   editComment(id, commentId, content)        { return http.patch(`/api/v1/researches/${id}/comments/${commentId}`, { content }) },

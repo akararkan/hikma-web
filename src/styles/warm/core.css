@@ -67,7 +67,7 @@
 /* ---------------- Topbar ---------------- */
 .brand .word{font-family:var(--serif);font-weight:700;font-size:19px;letter-spacing:-.2px;color:var(--navy);line-height:1.1}
 .brand .word b{color:var(--gold)}
-.brand small{color:var(--muted);letter-spacing:.4px}
+.brand small{color:var(--muted-ink);letter-spacing:.4px}
 .brand .mark:has(.brand-img){
   background:var(--card);
   box-shadow:0 0 0 1px var(--line),0 4px 12px -6px rgba(23,31,45,.3);
@@ -105,30 +105,14 @@
 .me-chip:hover{background:var(--card-2)}
 .me-chip .nm{font-size:13.5px;color:var(--ink)}
 
-.sidebar-toggle:hover,.topbar-menu:active{background:var(--card-2)}
-
 /* ---------------- Sidebar nav ---------------- */
-.nav-item{color:var(--ink-soft)}
-.nav-item .ico{color:var(--ink-soft)}
-.nav-item:hover{background:#edf3fa;color:var(--ink)}
-.nav-item.active,
-.nav-item.active:hover{background:#e1ebf6;color:var(--navy)}
-.nav-item.active .ico{color:var(--navy)}
-.nav-item .badge,
-.nav-item.active .badge{background:var(--gold);color:#fff}
 
-.cta-compose{border-radius:11px;background:var(--navy);color:#f2f0f0}
-.cta-compose:hover{background:var(--navy-deep)}
-
-.you-card{background:var(--card);border-color:var(--line);border-radius:12px}
-.you-card small{color:var(--muted)}
-.side-section h5{color:var(--muted);letter-spacing:.6px}
+.you-card{background:var(--card);border-color:var(--line);border-radius:var(--r-card)}
+.you-card small{color:var(--muted-ink)}
 
 /* Drawer + scrim (phones — same breakpoint as the base drawer rules) */
-.nav-scrim{background:rgba(15,21,32,.55)}
 @media(max-width:720px){
   .sidebar{background:var(--paper-2)}
-  .sidebar-head{border-bottom:1px solid var(--line)}
 }
 
 /* ---------------- Buttons ---------------- */
@@ -145,22 +129,13 @@
 /* ---------------- Fields & popovers ---------------- */
 .field-label{
   text-transform:none;letter-spacing:.2px;
-  font-size:12.5px;font-weight:600;color:var(--muted);
+  font-size:12.5px;font-weight:600;color:var(--muted-ink);
 }
-.tag-input .tag-suggest{border-radius:12px;border-color:var(--line);box-shadow:var(--shadow)}
+.tag-input .tag-suggest{border-radius:var(--r-card);border-color:var(--line);box-shadow:var(--shadow)}
 .tag-input .tag-suggest-row:hover{background:var(--card-2)}
 .mention-pop{border-color:var(--line);box-shadow:var(--shadow)}
 
 /* ---------------- Page headers ---------------- */
-.phead h1{
-  font-family:var(--serif);font-size:clamp(22px,4.5vw,26px);
-  font-weight:600;letter-spacing:-.3px;color:var(--navy);
-}
-.phead h1 em{color:var(--gold);font-style:italic;font-weight:500}
-.phead .sub{color:var(--muted);font-size:14px}
-.phead-ar{font-family:var(--arabic);color:var(--muted)}
-.phead-kicker{color:var(--gold-deep)}
-.phead-kicker::before{background:var(--gold)}
 
 /* ---------------- Tabs — filled pills, never underlines ---------------- */
 .tabs{gap:8px;border-bottom:0}
@@ -196,10 +171,6 @@
 /* no border-radius here: base .modal already rounds on desktop, and the
    ≤600px bottom-sheet radius (styles-responsive.css §4) must survive */
 .modal{box-shadow:var(--shadow-lg)}
-.mhead h3{color:var(--navy)}
-.mhead .x{background:var(--card-2);transition:background .15s ease,color .15s ease}
-.mhead .x:hover{background:#edf3fa;color:var(--ink)}
-.mfoot{background:var(--paper-2);border-top:1px solid var(--line-soft)}
 
 /* ---------------- Dialogs (.dlg — confirm / prompt / share / follow-list) --- */
 .dlg-overlay{background:rgba(15,21,32,.55)}
@@ -214,7 +185,7 @@
 .dlg-foot{background:var(--paper-2)}          /* kills the base pink-tinted gradient */
 
 /* ---------------- Shared states (states.jsx) ---------------- */
-.t-loader{text-align:center;color:var(--muted);font-size:14px}
+.t-loader{text-align:center;color:var(--muted-ink);font-size:14px}
 .t-loader-bar{
   display:block;width:130px;height:2px;margin:12px auto 0;border-radius:2px;
   background:linear-gradient(100deg,var(--line-soft) 35%,var(--gold) 50%,var(--line-soft) 65%);
@@ -228,7 +199,7 @@
   background:var(--card-2);border:1px solid var(--line);color:var(--navy);
 }
 .t-empty-title{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink)}
-.t-empty-sub{margin-top:6px;color:var(--muted);font-size:var(--fs-ui)}
+.t-empty-sub{margin-top:6px;color:var(--muted-ink);font-size:var(--fs-ui)}
 .t-empty-act{margin-top:var(--sp-4)}
 .t-error{text-align:center;padding:32px 20px}
 .t-error p{color:var(--danger);font-weight:600;font-size:13.5px}
@@ -253,9 +224,9 @@
    page surface but BELOW the lightbox and the dialogs — a dropdown must never
    outrank a modal. Logical properties throughout so an RTL shell mirrors it. */
 .tb-pop{
-  position:absolute;z-index:60;inset-inline:0;top:calc(100% + 6px);
+  position:absolute;z-index:var(--z-dropdown,1000);inset-inline:0;top:calc(100% + 6px);
   max-height:min(70vh,460px);overflow:auto;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   box-shadow:0 20px 44px -20px rgba(15,21,32,.45);
   padding:6px;
 }
@@ -269,7 +240,7 @@
 .tb-pop-all.on,.tb-pop-row.on{background:var(--blue-wash)}
 .tb-pop-ic{
   width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;
-  background:var(--card-2);color:var(--muted);
+  background:var(--card-2);color:var(--muted-ink);
 }
 /* `.tb-search .ico` pins THE MAGNIFIER to the left of the field — absolutely,
    by descendant selector, so every icon inside this dropdown inherited the
@@ -282,7 +253,7 @@
 .tb-pop-tx small{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-pop-kind{
   flex:none;font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
-  color:var(--muted);
+  color:var(--muted-ink);
 }
 .tb-pop-note{padding:12px 10px}
 .tb-pop-busy{
@@ -294,7 +265,7 @@
 
 /* ---------------- Lightbox ---------------- */
 .lightbox{background:rgba(8,14,22,.93)}
-.lb-img{border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lb-img{border-radius:var(--r-card);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .lb-close,.lb-nav{background:rgba(255,255,255,.14);color:#dce9f6;transition:background .15s ease}
 .lb-close:hover,.lb-nav:hover{background:rgba(255,255,255,.26)}
 .lb-count{background:rgba(8,14,22,.6);color:#dce9f6;max-width:min(76vw,640px);text-align:center}
@@ -322,19 +293,16 @@
    own overflow:auto is the right behaviour and an unscoped .nav{flex:1}
    would drag Create to the bottom of tall screens. */
 @media (max-width:720px){
-  .sidebar .sidebar-head{ flex:0 0 auto; }
   .sidebar .nav{
     flex:1 1 auto; min-height:0;
     overflow-y:auto; overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch;
   }
-  .sidebar .cta-compose{ flex:0 0 auto; }
-  .sidebar .side-section{ flex:0 0 auto; }
 }
 
 /* ---------- response caveats — error guide §3 ----------
    A 2xx that still needs a caveat next to its data (capped listing,
    collector-start series, degraded source). warning outranks note. */
-.rc-warn{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:11px 13px;border-radius:10px;background:var(--ox-amber-wash);color:var(--ox-amber);font-size:13px;line-height:1.5;font-weight:500}
-.rc-note{display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.rc-warn{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:11px 13px;border-radius:var(--r-card);background:var(--ox-amber-wash);color:var(--ox-amber);font-size:13px;line-height:1.5;font-weight:500}
+.rc-note{display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--muted-ink);font-size:12.5px;line-height:1.5}
 .rc-warn svg,.rc-note svg{flex:none;margin-top:2px}

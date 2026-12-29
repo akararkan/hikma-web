@@ -85,9 +85,27 @@ export const posts = {
   reactionHistory(userId, pageSize = 20) { return http.get(`/api/v1/posts/users/${userId}/reactions`, { pageSize }) },
 
   /* ---- Comments & replies ---- */
-  async comments(postId, { cursor, pageSize = 20 } = {}) {
-    const rows = await http.get(`/api/v1/posts/${postId}/comments`, { cursor, pageSize })
+  /* `sort`: relevant (people you follow first) | newest | oldest. Left off the wire
+     when not given, so the server's default (oldest — the pre-v2 behaviour) applies. */
+  async comments(postId, { cursor, pageSize = 20, sort } = {}) {
+    const rows = await http.get(`/api/v1/posts/${postId}/comments`, { cursor, pageSize, sort })
     return (rows || []).map(commentFrom)
+  },
+  /* One page of top-level comments in the order asked for (docs/fixes/BRIEF.md §6): `sort` relevant | newest | oldest,
+     an opaque `cursor` that belongs to that sort (a new sort starts again without one). → { items, nextCursor }.
+     A server without the route answers through the list route above: same order, first page only. */
+  async commentPage(postId, { sort = 'relevant', cursor, limit = 20 } = {}) {
+    try {
+      const r = await http.get(`/api/v1/posts/${postId}/comments/page`, { sort, cursor, limit })
+      return {
+        items: [...(r?.pinned || []), ...(r?.items || [])].map(commentFrom),
+        nextCursor: r?.hasMore === false ? null : (r?.nextCursor || null),
+      }
+    } catch (e) {
+      const noRoute = [404, 405, 501].includes(e?.status) && (!e?.code || e.code === 'ENDPOINT_NOT_FOUND')   // not "this post is gone"
+      if (cursor || !noRoute) throw e
+      return { items: await this.comments(postId, { pageSize: limit, sort }), nextCursor: null, legacy: true }
+    }
   },
   async addComment(postId, { text, mediaUrl = null, mediaType = null }) {
     return commentFrom(await http.post(`/api/v1/posts/${postId}/comments`, { text, mediaUrl, mediaType }))

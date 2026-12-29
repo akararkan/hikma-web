@@ -33,3 +33,6 @@ dist-ssr
 *.zip
 .vite/
 .claude/
+
+# compiled token tool
+tools/tokens/out/

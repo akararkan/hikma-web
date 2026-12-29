@@ -26,11 +26,13 @@
       secondary app link. See lib/qrToken.js.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useNavigate } from 'react-router-dom'
-import QRCode from 'qrcode'
+import { loadQr } from '../../lib/qr.js'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { ErrorState, Loader } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { ErrorState, Loader } from './shared.jsx'
 import { api, PRESENCE_POLICIES } from '../../api/index.js'
 import { extractQrToken, qrWebLink } from '../../lib/qrToken.js'
 import { SetCard, SubHead, SeeAlso, ToggleRow, Seg, ControlRow, useWriteStatus, fmtWhen, copyText, humanEnum } from './shared.jsx'
@@ -196,11 +198,11 @@ export function PresencePanel() {
             Your last seen is currently hidden by <b>Chat privacy</b> in Messages, so the control above
             shows what is in force — “Nobody”. This card still has “{labelFor(policy)}” saved, and the
             next thing you save here would use it.
-            <span className="flex gap-8" style={{ marginTop: 8 }}>
-              <button type="button" className="btn btn-secondary btn-sm"
+            <span className="flex gap-2" style={{ marginTop: 8 }}>
+              <Button type="button" variant="outline" size="sm"
                 onClick={() => setPolicy('lastSeenPolicy', 'NOBODY', { force: true })}>
                 Save “Nobody” here too
-              </button>
+              </Button>
             </span>
           </span>
         </div>
@@ -211,15 +213,15 @@ export function PresencePanel() {
           <span>
             <b>Chat privacy</b> in Messages has last seen switched back on, so it is visible right now
             even though “Nobody” is what this card has saved. The control above shows what is in force.
-            <span className="flex gap-8" style={{ marginTop: 8 }}>
-              <button type="button" className="btn btn-secondary btn-sm"
+            <span className="flex gap-2" style={{ marginTop: 8 }}>
+              <Button type="button" variant="outline" size="sm"
                 onClick={() => setPolicy('lastSeenPolicy', 'NOBODY', { force: true })}>
                 Hide it everywhere
-              </button>
-              <button type="button" className="btn btn-ghost btn-sm"
+              </Button>
+              <Button type="button" variant="ghost" size="sm"
                 onClick={() => setPolicy('lastSeenPolicy', 'EVERYONE', { force: true })}>
                 Keep it visible
-              </button>
+              </Button>
             </span>
           </span>
         </div>
@@ -239,16 +241,17 @@ export function PresencePanel() {
 
 /* ---------- search & discovery + QR ---------- */
 
-/* The fallbacks are the SERVER's defaults, not a house style: byPhone/byEmail
-   default ON (matching WhatsApp/Telegram/Signal, and because enforcing the old
+/* The fallbacks are the SERVER's defaults, not a house style: byEmail
+   defaults ON (matching WhatsApp/Telegram/Signal, and because enforcing the old
    off-defaults the day the flags went live would have switched contact
-   discovery off for everybody). A wrong fallback here shows the wrong switch
+   discovery off for everybody). "Find me by phone number" is not a row here any
+   more: it is the three-way choice in the Contacts and discoverability card
+   below (GET/PUT /me/contacts/status|consent). The old byPhone value on this
+   endpoint is left untouched. A wrong fallback here shows the wrong switch
    position for the one frame before the GET lands. */
 const DISCOVERY_ROWS = [
   ['byUsername', true, 'Find me by username',
     'People can find your profile by searching for your exact username.'],
-  ['byPhone', true, 'Find me by phone number',
-    'People who have your number saved in their contacts can find you. Needs a phone number verified in Security — without one there is nothing to match against.'],
   ['byEmail', true, 'Find me by email',
     'People who have your email address saved in their contacts can find you.'],
   /* This one IS enforced now — QrDiscoveryController checks isDiscoverableBy
@@ -327,7 +330,7 @@ export function DiscoveryPanel() {
         <div className="stx-note info">
           <Icon name="info"/>
           <span>
-            Phone, email and QR take effect immediately — turning one off removes you from
+            Email and QR take effect immediately — turning one off removes you from
             that way of being found, including for people who already have your details.
             Search-engine indexing is a request to crawlers, so existing results can linger.
           </span>
@@ -363,10 +366,11 @@ function QrCard({ shown }) {
   const paintQr = React.useCallback(() => {
     const node = canvasRef.current
     if (!node || !uriRef.current) return
-    QRCode.toCanvas(node, uriRef.current, {
+    const uri = uriRef.current
+    loadQr().then(QRCode => QRCode.toCanvas(node, uri, {
       width: 296, margin: 1,
       color: { dark: '#002147', light: '#FFFFFF' },
-    }).then(() => {
+    })).then(() => {
       /* qrcode writes `style="width:296px;height:296px"` onto the canvas, and an
          inline style beats the stylesheet — the code rendered at full bitmap
          size and spilled out of .stx-qr-box across the text beside it. Drop the
@@ -429,29 +433,29 @@ function QrCard({ shown }) {
               <>
                 <div className="stx-plate">
                   <code>{webUri || qr.uri}</code>
-                  <button type="button" className="btn btn-ghost btn-sm"
+                  <Button type="button" variant="ghost" size="sm"
                     onClick={() => copyText(webUri || qr.uri, 'Link copied')}>
                     <Icon name="copy" className="xs"/>Copy
-                  </button>
+                  </Button>
                 </div>
                 {/* Kept for a native client that registers the scheme; it is not
                     what the code encodes, because a phone camera cannot open it. */}
-                <p className="muted text-xs" style={{ marginTop: 8 }}>
+                <p className="text-muted-foreground text-xs" style={{ marginTop: 8 }}>
                   App link: <code>{qr.uri}</code>
                 </p>
               </>
             ) : (
-              <p className="muted text-sm">
+              <p className="text-muted-foreground text-sm">
                 Your code is hidden while “Offer my QR code for sharing” is off. You can still rotate it,
                 which is what stops a code you already handed out.
               </p>
             )}
-            <div className="set-actions" style={{ marginTop: 10 }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={rotate}>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10 }}>
+              <Button type="button" variant="outline" size="sm" onClick={rotate}>
                 <Icon name="refresh" className="xs"/>Rotate
-              </button>
+              </Button>
             </div>
-            <p className="muted text-xs" style={{ marginTop: 8 }}>Rotated {fmtWhen(qr.rotatedAt)}. Rotating invalidates every copy of the old code.</p>
+            <p className="text-muted-foreground text-xs" style={{ marginTop: 8 }}>Rotated {fmtWhen(qr.rotatedAt)}. Rotating invalidates every copy of the old code.</p>
           </div>
         </div>
       )}
@@ -526,7 +530,7 @@ function CodeOpener() {
 
   return (
     <div>
-      <p className="muted text-sm">
+      <p className="text-muted-foreground text-sm">
         Someone showed you their code? Scan it, or paste the link they sent — <code>irc://u/…</code>,
         a <code>/qr/…</code> link, or the code itself.
       </p>
@@ -534,20 +538,20 @@ function CodeOpener() {
         {/* A visible label rather than aria-label: the field sits in a row with
             two buttons, so the association has to be spelled out. */}
         <label className="field-label" htmlFor={inputId} style={{ marginTop: 10 }}>Their code or link</label>
-        <div className="flex gap-8" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-          <input id={inputId} className="field" style={{ flex: '1 1 220px', minWidth: 0 }}
+        <div className="flex gap-2" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+          <Input id={inputId} style={{ flex: '1 1 220px', minWidth: 0 }}
             value={value}
             aria-invalid={bad || undefined}
             aria-describedby={bad ? `${inputId}-e` : undefined}
             placeholder="Paste a code or link…"
             onChange={e => { setValue(e.target.value); setBad(false) }}/>
-          <button type="submit" className="btn btn-secondary btn-sm" disabled={!value.trim()}>
+          <Button type="submit" variant="outline" size="sm" disabled={!value.trim()}>
             <Icon name="search" className="xs"/>Open
-          </button>
+          </Button>
           {CAN_SCAN && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCam(c => !c)}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setCam(c => !c)}>
               <Icon name="camera" className="xs"/>{cam ? 'Stop camera' : 'Scan'}
-            </button>
+            </Button>
           )}
         </div>
       </form>

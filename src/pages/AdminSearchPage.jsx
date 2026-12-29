@@ -31,9 +31,15 @@
    ========================================================= */
 import React from 'react'
 import { Icon, showToast } from '../components/ui.jsx'
-import { Loader, EmptyState, ResponseCaveat } from '../components/states.jsx'
-import { uiConfirm } from '../components/Dialog.jsx'
+import { ToggleRow } from '../components/settings/shared.jsx'
+/* Same promise contract as components/Dialog.jsx, drawn as a shadcn AlertDialog; its host is mounted below. */
+import { uiConfirm, SettingsDialogHost, useMinWidth } from '../components/settings/dialogs.jsx'
 import { api, REINDEX_CORPORA } from '../api/index.js'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Page, PageHeader, EmptyState } from '../components/nibras/kit.jsx'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/admin/table.jsx'
+import { Panel, Chip, Note, Hint, RefusedCard } from '../components/admin/kit.jsx'
 
 /* One glyph per corpus so a row is identifiable before it is read.
    Falls back to `doc` — a corpus added to REINDEX_CORPORA must still render. */
@@ -77,90 +83,98 @@ const isDenied = (e) => e?.status === 401 || e?.status === 403
 const errorCopy = (e) => (isDenied(e) ? DENIED_COPY : (e?.message || e?.code || 'The reindex failed.'))
 
 /* ---------------------------------------------------------
-   One corpus row: what it walks, what it costs, and the run.
-   Split out so the result panel can sit BETWEEN rows as a
-   sibling — nesting it inside a wrapper would make every
-   .rail-row a :first-child and silently drop the separators.
+   One corpus: what it walks, what it costs, and the run.
+   The parts are shared by the two layouts (table cells from
+   900 px, a stacked row below it).
    --------------------------------------------------------- */
-function CorpusRow({ row, run, now, onRun }) {
-  const running = run?.phase === 'running'
-  const res = run?.phase === 'done' ? run.result : null
-  const err = run?.phase === 'error' ? run.error : null
-
+function CorpusName({ row }) {
   return (
-    <>
-      <div className="rail-row">
-        <span className="pa-ic"><Icon name={CORPUS_ICON[row.key] || 'doc'} className="xs"/></span>
-        <div className="rail-info">
-          <div className="rail-name">
-            <b>{row.label}</b>
-            <span className="muted text-xs" style={{ fontWeight: 400 }}>{row.key}</span>
-            {running && <span className="pill dot" style={{ color: 'var(--brass)' }}>Running {fmtElapsed(now - run.startedAt)}</span>}
-            {res && <span className="pill dot" style={{ color: 'var(--emerald)' }}>Done</span>}
-            {err && <span className="pill dot" style={{ color: 'var(--danger)' }}>Failed</span>}
-          </div>
-          <div className="rail-sub">{row.store} · {row.note}</div>
-        </div>
-        {/* Disabled for the length of the walk: the run is one long request, and
-            a second one for the same corpus would fight the first over the same
-            index. Other corpora stay clickable — those are independent walks. */}
-        <button type="button" className={'btn btn-sm ' + (running ? 'btn-secondary' : 'btn-primary')}
-          disabled={running} onClick={() => onRun(row)}>
-          <Icon name="refresh" className="xs"/>{running ? 'Reindexing…' : 'Reindex'}
-        </button>
-      </div>
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="grid size-9 flex-none place-items-center rounded-full bg-accent text-accent-foreground [&_.ico]:size-[1.125rem]">
+        <Icon name={CORPUS_ICON[row.key] || 'doc'}/>
+      </span>
+      <span className="min-w-0">
+        <b className="block text-callout font-semibold text-foreground">{row.label}</b>
+        <span className="block font-mono text-footnote text-muted-foreground">{row.key}</span>
+      </span>
+    </span>
+  )
+}
 
-      {run && (
-        <div className="text-sm" aria-live="polite"
-          style={{ paddingInlineStart: 41, paddingBottom: 12, marginTop: -2 }}>
-          {running && (
-            <p className="muted">
-              Walking {row.store} — {fmtElapsed(now - run.startedAt)} elapsed.{' '}
-              {run.drop
-                ? <b style={{ color: 'var(--danger)' }}>This corpus is missing from search until it finishes.</b>
-                : 'Search stays available; document values are refreshed in place.'}
+function RunChip({ run, now }) {
+  if (!run) return <Chip>Idle</Chip>
+  if (run.phase === 'running') return <Chip tone="info" icon="refresh">Running {fmtElapsed(now - run.startedAt)}</Chip>
+  if (run.phase === 'done') return <Chip tone="ok" icon="check">Done</Chip>
+  return <Chip tone="err" icon="alert">Failed</Chip>
+}
+
+/* Disabled for the length of the walk: the run is one long request, and
+   a second one for the same corpus would fight the first over the same
+   index. Other corpora stay clickable — those are independent walks. */
+function RunButton({ row, run, onRun, className }) {
+  const running = run?.phase === 'running'
+  return (
+    <Button type="button" variant={running ? 'secondary' : 'default'} className={cn('max-md:h-11', className)}
+      disabled={running} onClick={() => onRun(row)} aria-label={`Reindex ${row.label}`}>
+      <Icon name="refresh"/>{running ? 'Reindexing…' : 'Reindex'}
+    </Button>
+  )
+}
+
+/** The receipt of a run: live while it walks, the counts when it reports back, the server's words when it fails. */
+function RunReport({ row, run, now }) {
+  if (!run) return null
+  const running = run.phase === 'running'
+  const res = run.phase === 'done' ? run.result : null
+  const err = run.phase === 'error' ? run.error : null
+  return (
+    <div aria-live="polite" className="flex flex-col gap-1.5 text-sm text-foreground">
+      {running && (
+        <p className="text-muted-foreground">
+          Walking {row.store} — {fmtElapsed(now - run.startedAt)} elapsed.{' '}
+          {run.drop
+            ? <b className="font-semibold text-danger">This corpus is missing from search until it finishes.</b>
+            : 'Search stays available; document values are refreshed in place.'}
+        </p>
+      )}
+
+      {res && (
+        <>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 [&_b]:font-semibold [&_b]:tabular-nums">
+            <span><b>{count(res.documentsIndexed)}</b> <span className="text-muted-foreground">documents</span></span>
+            <span><b>{count(res.pages)}</b> <span className="text-muted-foreground">pages</span></span>
+            <span><b>{fmtMs(res.durationMs)}</b> <span className="text-muted-foreground">on the server</span></span>
+            <span className="text-muted-foreground">{res.indexDropped ? 'Index dropped and recreated from the mapping' : 'Mapping untouched'}</span>
+          </p>
+          {/* Per-page failures are logged and SKIPPED server-side — a partial
+              reindex beats zero — so a low or empty count is the only signal
+              the caller ever gets that something went wrong mid-walk. */}
+          {res.documentsIndexed === 0 && (
+            <p className="text-footnote text-danger">
+              Nothing was indexed. Either the store holds no eligible rows, or every page failed and was skipped — check the server log before trusting search on this corpus.
             </p>
           )}
-
-          {res && (
-            <>
-              <div className="flex gap-16" style={{ flexWrap: 'wrap' }}>
-                <span><b>{count(res.documentsIndexed)}</b> <span className="muted">documents</span></span>
-                <span><b>{count(res.pages)}</b> <span className="muted">pages</span></span>
-                <span><b>{fmtMs(res.durationMs)}</b> <span className="muted">on the server</span></span>
-                <span className="muted">{res.indexDropped ? 'Index dropped and recreated from the mapping' : 'Mapping untouched'}</span>
-              </div>
-              {/* Per-page failures are logged and SKIPPED server-side — a partial
-                  reindex beats zero — so a low or empty count is the only signal
-                  the caller ever gets that something went wrong mid-walk. */}
-              {res.documentsIndexed === 0 && (
-                <p className="text-xs" style={{ color: 'var(--danger)', marginTop: 4 }}>
-                  Nothing was indexed. Either the store holds no eligible rows, or every page failed and was skipped — check the server log before trusting search on this corpus.
-                </p>
-              )}
-              {run.drop && !res.indexDropped && (
-                <p className="text-xs" style={{ color: 'var(--danger)', marginTop: 4 }}>
-                  A drop was requested but the server reports the index was not dropped — the mapping was NOT recreated, so a mapping repair did not happen.
-                </p>
-              )}
-              {/* Inline notes are part of the API contract (error guide §3). */}
-              <ResponseCaveat note={res.note}/>
-            </>
+          {run.drop && !res.indexDropped && (
+            <p className="text-footnote text-danger">
+              A drop was requested but the server reports the index was not dropped — the mapping was NOT recreated, so a mapping repair did not happen.
+            </p>
           )}
-
-          {err && (
-            <>
-              <p style={{ color: 'var(--danger)' }}>{errorCopy(err)}</p>
-              {/* Raw status + code stay visible even for the friendly 403 copy:
-                  this reader is the one person who wants them. */}
-              <p className="muted text-xs" style={{ marginTop: 2 }}>
-                {err?.status ? `HTTP ${err.status}` : 'No response'}{err?.code ? ` · ${err.code}` : ''}
-              </p>
-            </>
-          )}
-        </div>
+          {/* Inline notes are part of the API contract (error guide §3). */}
+          {res.note && <Note tone="info">{res.note}</Note>}
+        </>
       )}
-    </>
+
+      {err && (
+        <>
+          <p className="text-danger [overflow-wrap:anywhere]">{errorCopy(err)}</p>
+          {/* Raw status + code stay visible even for the friendly 403 copy:
+              this reader is the one person who wants them. */}
+          <p className="text-xs text-muted-foreground">
+            {err?.status ? `HTTP ${err.status}` : 'No response'}{err?.code ? ` · ${err.code}` : ''}
+          </p>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -172,6 +186,7 @@ export function AdminSearchPage() {
   const [drop, setDrop] = React.useState(true)
   const [runs, setRuns] = React.useState({})            // corpus key → { phase, drop, startedAt, result?, error? }
   const [, setTick] = React.useState(0)                 // drives the live elapsed clocks
+  const asTable = useMinWidth(900)
 
   /* The overlap guard is a REF, not the runs state: the confirm dialog is
      awaited, so two fast clicks can both pass the state check before either
@@ -232,96 +247,135 @@ export function AdminSearchPage() {
   }
 
   return (
-    <div className="main center">
-      <div className="col-main">
-        <div className="phead">
-          <div>
-            <h1>Search index</h1>
-            <p className="sub">Rebuild a search corpus from its canonical store. Administrators only — every run is synchronous and can take a long time.</p>
-          </div>
-        </div>
+    <Page width="wide">
+      <PageHeader title="Search index"
+        subtitle="Rebuild a search corpus from its canonical store. Administrators only — every run is synchronous and can take a long time."/>
 
+      <div className="flex flex-col gap-4 px-4 pt-1 sm:px-0">
         {/* The unmistakable "you are not an admin" state. It replaces nothing —
             the rows stay usable, because the fix may be signing in elsewhere
             and retrying — but it is impossible to miss. */}
         {denied && (
-          <div className="card card-pad" style={{ borderColor: 'var(--danger)', marginBottom: 16 }}>
-            <h3 className="title" style={{ color: 'var(--danger)' }}><Icon name="lock" className="sm"/>Not a platform administrator</h3>
-            <p className="text-sm">
+          <RefusedCard title="Not a platform administrator">
+            <p>
               The server refused with <b>401/403</b>. These endpoints require <b>ROLE_ADMIN</b>; nothing on this page will run for the account currently signed in.
             </p>
-            <p className="muted text-sm" style={{ marginTop: 6 }}>
-              Sign in with an administrator account and run it again. No index was touched.
-            </p>
-          </div>
+            <p>Sign in with an administrator account and run it again. No index was touched.</p>
+          </RefusedCard>
         )}
 
         {anyRunning && (
-          <div style={{ marginBottom: 16 }}>
-            <Loader label={`Reindexing ${runningCount} ${runningCount === 1 ? 'corpus' : 'corpora'} — keep this tab open`}/>
-          </div>
+          <Note tone="info" icon="refresh" role="status">
+            Reindexing {runningCount} {runningCount === 1 ? 'corpus' : 'corpora'} — keep this tab open
+          </Note>
         )}
 
         {/* ---------- the drop control ---------- */}
-        <div className="card card-pad" style={{ marginBottom: 16 }}>
-          <h3 className="title"><Icon name="settings" className="sm"/>Rebuild mode</h3>
-          <div className="set-toggle">
-            <div>
-              <b>Drop and recreate the index</b>
-              <small className="muted">
-                <b>drop = true</b> — deletes the index, then explicitly recreates it from the entity mapping before re-emitting every document. This is the mode that lands new fields.
-              </small>
-            </div>
-            <button type="button" className={'sw ' + (drop ? 'on' : '')} aria-pressed={drop}
-              aria-label="Drop and recreate the index" onClick={() => setDrop(v => !v)}/>
-          </div>
-          <p className="muted text-sm" style={{ marginTop: 4 }}>
+        <Panel icon="settings" title="Rebuild mode" bodyClassName="gap-2">
+          <ToggleRow
+            title="Drop and recreate the index"
+            desc={<><b className="font-semibold text-foreground">drop = true</b> — deletes the index, then explicitly recreates it from the entity mapping before re-emitting every document. This is the mode that lands new fields.</>}
+            on={drop} onToggle={() => setDrop(v => !v)}/>
+          <Hint>
             <b>drop = false</b> — refreshes document values in place without touching the mapping. Search keeps working throughout; a broken mapping stays broken.
-          </p>
+          </Hint>
 
           {drop ? (
-            <p className="text-sm" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: 'var(--card-2)', borderInlineStart: '3px solid var(--danger)', color: 'var(--ink-2)' }}>
-              While a drop-reindex runs, <b>that corpus is missing from search entirely</b> — the index is deleted before the first document is written back. Nothing else is at risk: every index is a rebuildable projection of Postgres or Cassandra, and the canonical rows are never touched.
-            </p>
+            <Note tone="err">
+              While a drop-reindex runs, <b className="font-semibold">that corpus is missing from search entirely</b> — the index is deleted before the first document is written back. Nothing else is at risk: every index is a rebuildable projection of Postgres or Cassandra, and the canonical rows are never touched.
+            </Note>
           ) : (
-            <p className="text-sm" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: 'var(--card-2)', borderInlineStart: '3px solid var(--line)', color: 'var(--ink-2)' }}>
+            <Note tone="warn" icon="info">
               Values only. Use this to catch an index up after a bad deploy or a dropped event — not to fix a field that is typed wrong.
-            </p>
+            </Note>
           )}
 
           {/* The reason drop=true exists at all — worth stating where the toggle
               is, because the symptom (a filter that silently stops filtering)
               never looks like an indexing problem from the outside. */}
-          <p className="muted text-xs" style={{ marginTop: 12 }}>
+          <Hint className="text-xs">
             <b>The dynamic-mapping trap:</b> an index auto-created by its first document write maps every string as <b>text</b>, including the lifecycle keywords <b>visibility</b>, <b>status</b> and <b>postType</b>. An exact <b>term</b> filter never matches analysed text, so privacy and status filters quietly stop filtering instead of failing. If a filter is mysteriously letting everything through, check <b>GET {'{index}'}/_mapping</b> for keyword fields typed <b>text</b>, then reindex that corpus with drop = true.
-          </p>
-        </div>
+          </Hint>
+        </Panel>
 
         {/* ---------- the six corpora ---------- */}
-        <div className="card card-pad" style={{ marginBottom: 16 }}>
-          <h3 className="title"><Icon name="search" className="sm"/>Corpora</h3>
-          <p className="muted text-sm" style={{ marginBottom: 14 }}>
-            Each row walks its canonical store and re-emits every eligible document. Runs of <i>different</i> corpora can overlap; a corpus already running is locked until it reports back. Pages that fail are logged and skipped server-side — a partial reindex beats none.
-          </p>
-          {REINDEX_CORPORA.length ? (
-            <div className="rail-list">
-              {REINDEX_CORPORA.map(row => (
-                <CorpusRow key={row.key} row={row} run={runs[row.key]} now={now} onRun={start}/>
-              ))}
-            </div>
+        <section aria-labelledby="adm-corpora" className="min-w-0 overflow-hidden rounded-card border border-border bg-card text-card-foreground">
+          <div className="border-b border-separator p-4 sm:px-5">
+            <h3 id="adm-corpora" className="flex items-center gap-2 text-callout font-semibold text-foreground">
+              <span className="grid size-5 flex-none place-items-center text-muted-foreground [&_.ico]:size-[1.125rem]"><Icon name="search"/></span>
+              Corpora
+            </h3>
+            <Hint className="mt-1">
+              Each row walks its canonical store and re-emits every eligible document. Runs of <i>different</i> corpora can overlap; a corpus already running is locked until it reports back. Pages that fail are logged and skipped server-side — a partial reindex beats none.
+            </Hint>
+          </div>
+
+          {!REINDEX_CORPORA.length ? (
+            <EmptyState icon="search" title="No corpora defined" text="REINDEX_CORPORA is empty — nothing on this build can be reindexed."/>
+          ) : asTable ? (
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="ps-5">Corpus</TableHead>
+                  <TableHead>Canonical store</TableHead>
+                  <TableHead className="w-36">Last run</TableHead>
+                  <TableHead className="w-40 pe-5 text-end"><span className="sr-only">Action</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {REINDEX_CORPORA.map(row => {
+                  const run = runs[row.key]
+                  return (
+                    <React.Fragment key={row.key}>
+                      <TableRow data-nb-row="" className={cn(run && 'border-b-0')}>
+                        <TableCell className="ps-5"><CorpusName row={row}/></TableCell>
+                        <TableCell>
+                          <span className="block text-sm text-foreground">{row.store}</span>
+                          <span className="block text-footnote text-muted-foreground">{row.note}</span>
+                        </TableCell>
+                        <TableCell><RunChip run={run} now={now}/></TableCell>
+                        <TableCell className="pe-5 text-end"><RunButton row={row} run={run} onRun={start}/></TableCell>
+                      </TableRow>
+                      {run && (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell colSpan={4} className="px-5 pt-0 pb-3.5"><RunReport row={row} run={run} now={now}/></TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
+                  )
+                })}
+              </TableBody>
+            </Table>
           ) : (
-            <EmptyState icon="search" title="No corpora defined" sub="REINDEX_CORPORA is empty — nothing on this build can be reindexed."/>
+            <ul>
+              {REINDEX_CORPORA.map(row => {
+                const run = runs[row.key]
+                return (
+                  <li key={row.key} data-nb-row="" className="flex flex-col gap-2.5 border-b border-separator p-4 last:border-b-0">
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1"><CorpusName row={row}/></div>
+                      <RunChip run={run} now={now}/>
+                    </div>
+                    <p className="text-footnote text-muted-foreground">{row.store} · {row.note}</p>
+                    <RunReport row={row} run={run} now={now}/>
+                    <RunButton row={row} run={run} onRun={start} className="w-full"/>
+                  </li>
+                )
+              })}
+            </ul>
           )}
-        </div>
+        </section>
 
         {/* ---------- the deliberate omission ---------- */}
-        <div className="card card-pad">
-          <h3 className="title"><Icon name="chat" className="sm"/>Chat messages are not here — on purpose</h3>
-          <p className="muted text-sm">
+        <Panel icon="chat" title="Chat messages are not here — on purpose">
+          <Hint>
             There is deliberately <b>no chat-messages reindex</b>. That store is partitioned per conversation, so there is no efficient full scan to walk — and none is needed: the message index self-heals per message on send, edit and delete. An absent corpus here is the design, not a missing feature.
-          </p>
-        </div>
+          </Hint>
+        </Panel>
       </div>
-    </div>
+
+      {/* The drop confirmation, as an alert dialog. */}
+      <SettingsDialogHost/>
+    </Page>
   )
 }

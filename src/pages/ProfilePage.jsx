@@ -1,19 +1,27 @@
 /* =========================================================
    Profile page — /profile (current user, live).
    ========================================================= */
+import { QuestionCard } from '../components/qna/QuestionCard.jsx'
 import React from 'react'
+import { canEditContent } from '../lib/roles.js'
+import { Button } from '@/components/ui/button'
+import { Page, EmptyState, ListSkeleton } from '@/components/nibras/kit'
+import { ProfileGrid, ProfileViewToggle, ProfileCover, ProfileStats, ProfileTabs, ResearchRows, FeedRows, ProfileSkeleton, PROFILE_COL, PROFILE_HEAD, PROFILE_PAD } from '../components/ProfilePosts.jsx'
+import { useProfileView } from '../lib/profileView.js'
 import { useNavigate } from 'react-router-dom'
-import { Icon, Avatar, Badges, fmt, linkify, showToast } from '../components/ui.jsx'
+import { Icon, Avatar, Badges, linkify, showToast } from '../components/ui.jsx'
 import { ProfileDetails } from '../components/ProfileDetails.jsx'
 import { uiConfirm, uiPrompt } from '../components/Dialog.jsx'
 import { PostCard } from '../components/PostCard.jsx'
+import { OwnMediaNotice } from '../components/MediaReviewNotice.jsx'
 import { HighlightViewer } from '../components/HighlightViewer.jsx'
 import { FollowListModal } from '../components/FollowListModal.jsx'
-import { useImageViewer } from '../components/ImageLightbox.jsx'
-import { useImageRatio, coverStyle } from '../lib/useImageRatio.js'
-import { Loader, EmptyState } from '../components/states.jsx'
+import { useImageViewer } from '../components/useImageViewer.jsx'
+import { useImageRatio } from '../lib/useImageRatio.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { openComposeEdit } from '../lib/openCompose.js'
+import { openCreateHub } from '../lib/create/openCreate.js'
+import { ProfileGhosts } from '../components/create/jobUi.jsx'
 import { isModerationError, moderationText } from '../lib/moderation.js'
 import { describeUploadError } from '../api/uploadErrors.js'
 import { api, assetUrl } from '../api/index.js'
@@ -33,6 +41,14 @@ export function ProfilePage() {
   // Hook-phase placeholder only — the render below is guarded on `user`,
   // so this object can never surface in the UI as an invented identity.
   const me = user || { id:'', initials:'', avc:'', followers:0, following:0, posts:0, contributions:0 }
+  /* Share = the public address of this profile: the system share sheet where there is one, the clipboard otherwise. */
+  const shareProfile = async () => {
+    const url = `${window.location.origin}/u/${me.id}`
+    try {
+      if (navigator.share) { await navigator.share({ title: me.full, url }); return }
+      await navigator.clipboard.writeText(url); showToast('Profile link copied')
+    } catch (e) { if (e?.name !== 'AbortError') showToast('Could not share the profile', 'err') }
+  }
   const coverRef = React.useRef(null)
   const pickCover = (e) => {
     const f = e.target.files?.[0]; e.target.value = ''
@@ -53,6 +69,7 @@ export function ProfilePage() {
   const [hlOpen, setHlOpen] = React.useState(null)   // open highlight archive viewer
   const [followList, setFollowList] = React.useState(null)   // {mode} → followers/following list modal
   const [tab, setTab] = React.useState('POSTS')
+  const [postsView, setPostsView] = useProfileView()
   const [posts, setPosts] = React.useState([])
   const [research, setResearch] = React.useState([])
   const [questions, setQuestions] = React.useState([])
@@ -62,20 +79,6 @@ export function ProfilePage() {
   const [loading, setLoading] = React.useState(true)
   const { openable, viewer } = useImageViewer()   // cover + portrait open full-screen
   const coverAr = useImageRatio(me.coverImage)    // the plate takes the cover's own shape
-
-  // Sliding tab-pill indicator: measured off the active button so it glides
-  // to unequal-width labels instead of the old plain filled/unfilled toggle.
-  const tabRefs = React.useRef({})
-  const [indicator, setIndicator] = React.useState({ left:0, width:0 })
-  React.useLayoutEffect(() => {
-    const el = tabRefs.current[tab]
-    if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth })
-  }, [tab, loading])
-  React.useEffect(() => {
-    const onResize = () => { const el = tabRefs.current[tab]; if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth }) }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [tab])
 
   React.useEffect(() => {
     if (!me.id) return
@@ -118,7 +121,7 @@ export function ProfilePage() {
      PARENT's status, so a list that never updates leaves that state stale and a
      second hold (an edit that lands borderline) would show no badge at all. */
   const cardOwnership = (p) => ({
-    owner: !!me.id && p.author === me.id,
+    owner: canEditContent(me, p),
     onEdit: () => openComposeEdit(p),
     onDelete: del,
     onModerationCleared: (fresh) => setPosts(ps => ps.map(x => (x.id === p.id ? { ...x, status: fresh.status } : x))),
@@ -173,115 +176,131 @@ export function ProfilePage() {
   // always set; on the corrupt-cache race we show a loader, never a fake
   // profile. (Guard sits AFTER every hook so the hook order never changes.)
   if (!user) {
-    return <div className="main center"><div className="col-main"><Loader label="Loading your profile…"/></div></div>
+    return <Page width="full" className="max-w-[60rem]"><div className={PROFILE_COL}><ProfileSkeleton/></div></Page>
   }
 
+  const saved = posts.filter(p => p.saved)
+  const openPost = (p) => navigate(`/posts/${p.id}`)
+  const coverBtn = 'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill bg-background/85 px-3 text-footnote font-semibold text-foreground backdrop-blur outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-ring [&_.ico]:size-4'
+  const quick = 'inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground outline-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring [&_.ico]:size-4'
+  const stat = (key, label, value, extra) => ({ key, label, value, ...extra })
+  const tabStat = (key, label, value) => stat(key, label, value, { active: tab === key, onClick: () => setTab(key) })
+
   return (
-    <div className="main center">
-      <div className="col-main">
-        {/* The photo and its shape ride on the PLATE (as custom properties), so
-            the stylesheet owns how a cover is fitted — see warm/user.css. */}
-        <div className={'prof-cover' + (me.coverImage ? ' has-img' : '')} style={coverStyle(me.coverImage, coverAr)}>
-          <div {...openable(me.coverImage, { className:'prof-cover-grad', label:'View your cover photo' })}/>
-          {!me.coverImage && <div className="prof-cover-pattern"/>}
+    <Page width="full" className="max-w-[60rem]">
+      <div className={`${PROFILE_HEAD} prof-head`}>{/* prof-head: a bare hook (no CSS) that tests/perf/measure.mjs waits for */}
+        <ProfileCover src={me.coverImage} ratio={coverAr} tint={me.coverPlaceholder?.dominantColor}
+          openProps={me.coverImage ? openable(me.coverImage, { label:'View your cover photo' }) : null}>
           <input ref={coverRef} type="file" hidden accept="image/*" onChange={pickCover}/>
-          <button className="prof-cover-edit" onClick={() => coverRef.current?.click()} title="Change cover photo">
-            <Icon name="image" className="sm"/><span>{me.coverImage ? 'Change cover' : 'Add cover'}</span>
-          </button>
-          {me.coverImage && (
-            <button className="prof-cover-edit is-remove" onClick={removeCover} title="Remove cover photo">
-              <Icon name="close" className="sm"/><span>Remove</span>
+          <div className="absolute end-3 top-3 flex gap-2">
+            {me.coverImage && (
+              <button type="button" className={coverBtn} onClick={removeCover} title="Remove cover photo">
+                <Icon name="close"/><span>Remove</span>
+              </button>
+            )}
+            <button type="button" className={coverBtn} onClick={() => coverRef.current?.click()} title="Change cover photo">
+              <Icon name="image"/><span>{me.coverImage ? 'Change cover' : 'Add cover'}</span>
             </button>
-          )}
-        </div>
-        <div className="prof-head">
-          <span {...openable(me.profileImage, { className:'t-ring', label:'View your profile photo' })}>
-            <Avatar initials={me.initials} color={me.avc} size={132} className="prof-avatar" src={me.profileImage}/>
-          </span>
-          <div className="prof-actions">
-            <button className="btn btn-secondary icon-only" onClick={() => navigate('/activity')} title="Activity" aria-label="Activity"><Icon name="list" className="sm"/></button>
-            <button className="btn btn-secondary icon-only" onClick={() => navigate('/saved')} title="Saved" aria-label="Saved"><Icon name="bookmark" className="sm"/></button>
-            <button className="btn btn-secondary icon-only" title="Share" aria-label="Share"><Icon name="share" className="sm"/></button>
-            {/* Straight to the Public-profile card (index.data.js anchors it),
-                not the settings overview — "Edit profile" means the profile. */}
-            <button className="btn btn-primary" onClick={() => navigate('/settings/profile#profile')}><Icon name="settings" className="sm"/>Edit profile</button>
           </div>
-        </div>
-        <div className="prof-meta">
-          <h1>{me.full} {me.badges?.length ? <Badges items={me.badges}/> : null}</h1>
-          <div className="prof-handle">@{me.handle} · <span className="pill role">{(me.role||'member').toLowerCase()}</span>{me.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{me.profileLocked && <span className="pill locked"><Icon name="lock" className="xs"/>Private</span>}</div>
-          {me.selfDescriber && <p className="prof-tagline">{me.selfDescriber}</p>}
-          {me.bio && <p className="prof-bio" dir="auto">{linkify(me.bio)}</p>}
-          <div className="prof-counts">
-            <button className={tab==='POSTS' ? 'active' : ''} onClick={() => setTab('POSTS')}><Icon name="feed"/><b>{fmt(stats?.posts ?? onlyPosts.length)}</b><small>Posts</small></button>
-            <button className={tab==='REELS' ? 'active' : ''} onClick={() => setTab('REELS')}><Icon name="reels"/><b>{fmt(stats?.reels ?? reels.length)}</b><small>Reels</small></button>
-            <button className={tab==='RESEARCH' ? 'active' : ''} onClick={() => setTab('RESEARCH')}><Icon name="research"/><b>{fmt(stats?.research ?? research.length)}</b><small>Research</small></button>
-            <button className={tab==='QUESTIONS' ? 'active' : ''} onClick={() => setTab('QUESTIONS')}><Icon name="qna"/><b>{fmt(stats?.questions ?? questions.length)}</b><small>Questions</small></button>
-            <button onClick={() => setFollowList({ mode:'followers' })}><Icon name="users"/><b>{fmt(stats?.followers ?? me.followers ?? 0)}</b><small>Followers</small></button>
-            <button onClick={() => setFollowList({ mode:'following' })}><Icon name="users"/><b>{fmt(stats?.following ?? me.following ?? 0)}</b><small>Following</small></button>
+        </ProfileCover>
+        <OwnMediaNotice url={me.coverImage} className="mrn-profile"/>
+        <OwnMediaNotice url={me.profileImage} className="mrn-profile"/>
+
+        <div className={PROFILE_PAD}>
+          <div className="relative -mt-14 flex items-end justify-between gap-3">
+            <span {...openable(me.profileImage, { className:'block flex-none rounded-full bg-card ring-4 ring-card outline-none focus-visible:ring-ring', label:'View your profile photo' })}>
+              <Avatar initials={me.initials} color={me.avc} size={112} src={me.profileImage}/>
+            </span>
+            <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
+              {/* Straight to the Public-profile card (index.data.js anchors it),
+                  not the settings overview — "Edit profile" means the profile. */}
+              <Button variant="secondary" className="h-10 cursor-pointer px-5 font-semibold" onClick={() => navigate('/settings/profile#profile')}>Edit profile</Button>
+              <Button variant="secondary" size="icon-lg" className="cursor-pointer [&_.ico]:size-[1.125rem]" onClick={shareProfile} title="Share profile" aria-label="Share profile"><Icon name="share"/></Button>
+              <Button size="icon-lg" className="cursor-pointer [&_.ico]:size-[1.125rem]" onClick={openCreateHub} title="Create" aria-label="Create"><Icon name="compose"/></Button>
+            </div>
           </div>
 
-          <section className="stories" style={{ marginTop:18 }}>
-            <button className="st is-add" onClick={addHighlight}>
-              <span className="st-ring add"><Icon name="compose" className="sm"/></span>
-              <b>New</b>
+          <h1 className="mt-3 flex flex-wrap items-center gap-x-2 text-2xl font-bold leading-tight text-foreground"><span dir="auto">{me.full}</span>{me.badges?.length ? <Badges items={me.badges}/> : null}</h1>
+          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-callout text-muted-foreground">
+            <bdi dir="ltr">@{me.handle}</bdi>
+            {me.profileLocked && <span className="inline-flex items-center gap-1 rounded-pill bg-muted px-2.5 py-0.5 text-footnote font-medium text-foreground [&_.ico]:size-3"><Icon name="lock"/>Private</span>}
+          </p>
+          {me.bio && <p className="mt-3 max-w-[65ch] whitespace-pre-line text-base leading-relaxed text-foreground" dir="auto">{linkify(me.bio)}</p>}
+
+          <ProfileStats className="mt-4" items={[
+            tabStat('POSTS', 'Posts', stats?.posts ?? onlyPosts.length),
+            tabStat('REELS', 'Reels', stats?.reels ?? reels.length),
+            tabStat('RESEARCH', 'Research', stats?.research ?? research.length),
+            tabStat('QUESTIONS', 'Questions', stats?.questions ?? questions.length),
+            stat('followers', 'Followers', stats?.followers ?? me.followers ?? 0, { onClick: () => setFollowList({ mode:'followers' }) }),
+            stat('following', 'Following', stats?.following ?? me.following ?? 0, { onClick: () => setFollowList({ mode:'following' }) }),
+          ]}/>
+
+          {/* The owner's private pages have no tab of their own (mobile: OwnerQuickLinks). */}
+          <div className="mt-3 flex gap-2">
+            <button type="button" className={quick} onClick={() => navigate('/activity')}><Icon name="list"/>Activity</button>
+            <button type="button" className={quick} onClick={() => navigate('/saved')}><Icon name="bookmark"/>Saved</button>
+          </div>
+
+          <section className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6" aria-label="Highlights">
+            <button type="button" className="group flex w-[4.5rem] flex-none cursor-pointer flex-col items-center gap-1.5 outline-none" onClick={addHighlight}>
+              <span className="grid size-16 place-items-center rounded-full border border-dashed border-input text-muted-foreground group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring [&_.ico]:size-5"><Icon name="compose"/></span>
+              <b className="w-full truncate text-center text-footnote font-medium text-foreground">New</b>
             </button>
             {highlights.map((h, i) => (
               <button
                 key={hid(h)}
-                className="st"
+                type="button"
+                className="group flex w-[4.5rem] flex-none cursor-pointer flex-col items-center gap-1.5 outline-none"
                 draggable
                 onDragStart={() => { dragIx.current = i }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dropHighlight(i)}
                 onClick={() => setHlOpen({ id: hid(h), title: h.title })}
                 title={`${h.title} — tap to view, drag to reorder`}>
-                <span className="st-ring unseen">
-                  <span className="st-cover" style={h.coverUrl ? { backgroundImage:`url("${assetUrl(h.coverUrl)}")` } : { background:'linear-gradient(135deg,#b9d6f2,#1f4e7e)' }}/>
+                <span className="grid size-16 place-items-center rounded-full bg-story-ring p-0.5 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                  <span className="block size-full rounded-full border-2 border-background bg-accent bg-cover bg-center" style={h.coverUrl ? { backgroundImage:`url("${assetUrl(h.coverUrl)}")` } : undefined}/>
                 </span>
-                <b>{h.title}</b>
+                <b className="w-full truncate text-center text-footnote font-medium text-foreground" dir="auto">{h.title}</b>
               </button>
             ))}
           </section>
+
+          <ProfileDetails u={me} className="mt-4"/>
         </div>
-
-        <ProfileDetails u={me}/>
-
-        <div className="tabs has-indicator">
-          <div className="tab-indicator" style={{ transform:`translateX(${indicator.left}px)`, width:indicator.width }}/>
-          {TABS.map(t => (
-            <button key={t.key} ref={el => { tabRefs.current[t.key] = el }} className={'tab ' + (tab===t.key ? 'on' : '')} onClick={() => setTab(t.key)}>
-              <Icon name={t.icon}/><span>{t.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {loading ? <Loader/> : (
-          <div key={tab} className="t-stagger">
-            {tab==='POSTS' && (onlyPosts.length ? <div className="feed-list">{onlyPosts.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div> : <EmptyState icon="feed" title="No posts yet"/>)}
-            {tab==='RESEARCH' && (research.length ? <div className="r-list">{research.map(r => (
-              <article key={r.id} className="r-card" onClick={() => navigate(`/research/${r.id}`)}>
-                <div className="r-cover" style={{ background:r.cover }}><span className="r-irc font-mono">{r.irc}</span></div>
-                <div className="r-body"><h3>{r.title}</h3><p className="r-abs">{r.abstract}</p></div>
-              </article>
-            ))}</div> : <EmptyState icon="research" title="No research yet"/>)}
-            {tab==='QUESTIONS' && (questions.length ? <div className="qna-list">{questions.map(q => (
-              <article key={q.id} className="qna-card" onClick={() => navigate(`/qna/${q.id}`)}>
-                <header><Avatar initials={me.initials} color={me.avc} size={36} src={me.profileImage}/><div><div className="qna-name"><b>{me.full}</b></div><div className="qna-sub">{q.time}</div></div>
-                  {q.hasAcceptedAnswer ? <span className="status answered"><Icon name="check" className="xs"/>resolved</span> : <span className={'status ' + q.status.toLowerCase()}>{q.status.toLowerCase()}</span>}</header>
-                <h3>{q.title}</h3><p className="qna-body">{q.body}</p>
-              </article>
-            ))}</div> : <EmptyState icon="qna" title="No questions yet" sub="Ask the community something."/>)}
-            {tab==='REELS' && (reels.length
-              ? <div className="feed-list">{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} reelScope="author" onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div>
-              : <EmptyState icon="reels" title="No reels yet" sub="Share a 60-second reflection."/>)}
-            {tab==='SAVED' && (posts.filter(p=>p.saved).length ? <div className="feed-list">{posts.filter(p=>p.saved).map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} {...cardOwnership(p)}/>)}</div> : <EmptyState icon="bookmark" title="Nothing saved here" sub="Use the Saved button above to see all bookmarks."/>)}
-          </div>
-        )}
       </div>
+
+      <ProfileTabs tabs={TABS} value={tab} onChange={setTab} wide={tab === 'POSTS' && postsView === 'GRID' && onlyPosts.length > 0}>
+        {loading ? <ListSkeleton rows={3}/> : (
+          <>
+            {tab==='POSTS' && <ProfileGhosts kinds={['POST']}/>}
+            {tab==='POSTS' && (onlyPosts.length ? (
+              <>
+                <div className={PROFILE_COL}><ProfileViewToggle view={postsView} onChange={setPostsView}/></div>
+                {postsView === 'GRID'
+                  ? <ProfileGrid posts={onlyPosts} onOpen={openPost}/>
+                  : <FeedRows>{onlyPosts.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => openPost(p)} {...cardOwnership(p)}/>)}</FeedRows>}
+              </>
+            ) : <EmptyState icon="feed" title="No posts yet" action={<Button className="cursor-pointer" onClick={() => navigate('/create/post/pick')}><Icon name="compose"/>Create a post</Button>}/>)}
+            {tab==='RESEARCH' && (research.length
+              ? <ResearchRows items={research} onOpen={r => navigate(`/research/${r.id}`)}/>
+              : <EmptyState icon="research" title="No research yet"/>)}
+            {tab==='QUESTIONS' && (questions.length ? <div className="qna-v2-list pt-3" data-view="feed">{questions.map(q => (
+              <QuestionCard key={q.id} q={q} asker={me}/>
+            ))}</div> : <EmptyState icon="qna" title="No questions yet" text="Ask the community something."/>)}
+            {tab==='REELS' && <ProfileGhosts kinds={['REEL']}/>}
+            {tab==='REELS' && (reels.length
+              ? <FeedRows>{reels.map((p,i)=><PostCard key={p.id} post={p} index={i} reelScope="author" onOpenComments={() => openPost(p)} {...cardOwnership(p)}/>)}</FeedRows>
+              : <EmptyState icon="reels" title="No reels yet" text="Share a 60-second reflection." action={<Button className="cursor-pointer" onClick={() => navigate('/create/reel/record')}><Icon name="reels"/>Create a reel</Button>}/>)}
+            {tab==='SAVED' && (saved.length
+              ? <FeedRows>{saved.map((p,i)=><PostCard key={p.id} post={p} index={i} onOpenComments={() => openPost(p)} {...cardOwnership(p)}/>)}</FeedRows>
+              : <EmptyState icon="bookmark" title="Nothing saved here" text="Your bookmarks live on the Saved page." action={<Button variant="secondary" className="cursor-pointer" onClick={() => navigate('/saved')}>Open Saved</Button>}/>)}
+          </>
+        )}
+      </ProfileTabs>
       {hlOpen && <HighlightViewer highlight={hlOpen} author={me} owner onClose={() => setHlOpen(null)}/>}
       {followList && <FollowListModal userId={me.id} mode={followList.mode} onClose={() => setFollowList(null)}/>}
       {viewer}
-    </div>
+    </Page>
   )
 }

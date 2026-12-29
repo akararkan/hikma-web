@@ -23,11 +23,13 @@
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../api/index.js'
-import { Icon, Avatar, Verify, showToast } from '../ui.jsx'
+import { cn } from '@/lib/utils'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Icon, Verify, showToast } from '../ui.jsx'
 import { uiConfirm } from '../Dialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
 
-import { Popover } from './Popover.jsx'
+import { ChatAvatar, IconBtn } from './chatUi.jsx'
 import { activityIcon } from './activity.js'
 import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
 import { chatError } from './chatErrors.js'
@@ -80,14 +82,9 @@ export function ConversationHeader({
   } = useChat()
 
 
-  const [open, setOpen] = React.useState(false)
-  const [activeIdx, setActiveIdx] = React.useState(0)
   const [busy, setBusy] = React.useState(false)
   const [, setTick] = React.useState(0)          // ages the "last seen" label
 
-  const wrapRef = React.useRef(null)
-  const triggerRef = React.useRef(null)
-  const itemRefs = React.useRef([])
   const aliveRef = React.useRef(true)
 
   React.useEffect(() => {
@@ -109,30 +106,6 @@ export function ConversationHeader({
     const iv = setInterval(() => setTick(x => x + 1), 60000)
     return () => clearInterval(iv)
   }, [peerId])
-
-  /* ---------------- menu: outside click + Escape ---------------- */
-
-  const closeMenu = React.useCallback((refocus) => {
-    setOpen(false)
-    if (refocus) triggerRef.current?.focus()
-  }, [])
-
-  /* Only Escape is handled here (it also restores focus to the trigger).
-     Outside-pointer dismissal belongs to <Popover>: the menu is portalled to
-     <body>, so a wrapRef.contains() test would read every in-menu click as an
-     outside click and close before the item ran. */
-  React.useEffect(() => {
-    if (!open) return undefined
-    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); closeMenu(true) } }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, closeMenu])
-
-  // Roving focus — the open menu always owns the caret.
-  React.useEffect(() => {
-    if (!open) return
-    itemRefs.current[activeIdx]?.focus()
-  }, [open, activeIdx])
 
   /* ---------------- actions ---------------- */
 
@@ -296,17 +269,6 @@ export function ConversationHeader({
   }, [convo, onToggleInfo, onToggleStarred, onToggleScheduled, onTogglePrefs, markUnread,
       navigate, setMuted, setPinned, setArchived, setDisappearing, doLeave, doDelete, doGroupDelete, doClear])
 
-  const openMenu = () => { setActiveIdx(0); setOpen(true) }
-
-  const onMenuKeyDown = (e) => {
-    const last = items.length - 1
-    if (e.key === 'ArrowDown')      { e.preventDefault(); setActiveIdx(i => (i >= last ? 0 : i + 1)) }
-    else if (e.key === 'ArrowUp')   { e.preventDefault(); setActiveIdx(i => (i <= 0 ? last : i - 1)) }
-    else if (e.key === 'Home')      { e.preventDefault(); setActiveIdx(0) }
-    else if (e.key === 'End')       { e.preventDefault(); setActiveIdx(last) }
-    else if (e.key === 'Tab')       { closeMenu(false) }
-  }
-
   if (!convo) return null
 
   const peer = convo.isGroup ? null : enrichAuthor(convo.peer, peerId)
@@ -316,148 +278,74 @@ export function ConversationHeader({
     ? (typingLabel || `${convo.memberCount || 0} member${(convo.memberCount || 0) === 1 ? '' : 's'}`)
     : (typingLabel || presenceLabel || derivedPresence)
 
+  const firstDanger = items.findIndex(it => it.danger)
+
   return (
-    <header className="ch-hd">
-      <button
-        type="button"
-        className="icon-btn ch-hd-back"
-        onClick={onBack}
-        aria-label="Back to conversations"
-        title="Back"
-      >
-        <Icon name="chevleft"/>
-      </button>
+    <header className="nb z-10 flex min-h-16 flex-none items-center gap-1 border-b border-border bg-background/90 px-2 backdrop-blur sm:gap-2 sm:px-4">
+      {/* The back chevron is for the one-pane phone layout only. */}
+      <IconBtn icon="chevleft" label="Back to conversations" onClick={onBack} className="sm:hidden rtl:[&_.ico]:-scale-x-100"/>
 
       <button
         type="button"
-        className="ch-hd-id"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1.5 py-1.5 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onToggleInfo}
         aria-label={convo.isGroup ? 'Group info' : 'Conversation info'}
         title={convo.isGroup ? 'Group info' : 'Conversation info'}
       >
-        <span className="ch-hd-avatar">
-          {convo.isGroup
-            ? (
-              <span className="ch-hd-medallion" aria-hidden="true">
-                {convo.avatarUrl
-                  ? <img className="ch-hd-medallion-img" src={convo.avatarUrl} alt=""/>
-                  : <Icon name="users"/>}
-              </span>
-            )
-            : (
-              <Avatar
-                size={40}
-                src={peer?.profileImage || null}
-                initials={peer?.initials || '·'}
-                color={peer?.avc}
-              />
-            )}
-          {!convo.isGroup && online && <span className="ch-hd-dot on" aria-hidden="true"/>}
-        </span>
+        <ChatAvatar convo={convo} peer={peer} size={40} online={!convo.isGroup && online}/>
 
-        <span className="ch-hd-text">
-          <span className="ch-hd-title">
-            <b className="ch-hd-name" dir="auto">{title}</b>
-            {!convo.isGroup && peer?.verified && <Verify scholar={peer.role === 'SCHOLAR'}/>}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5">
+            <b className="min-w-0 truncate text-base font-semibold leading-tight text-foreground" dir="auto">{title}</b>
+            {!convo.isGroup && peer?.verified && <Verify/>}
             {convo.muted && (
-              <span className="ch-hd-muted" title="Notifications muted" aria-label="Notifications muted">
-                <Icon name="bell_off" className="sm"/>
+              <span className="flex-none text-muted-foreground [&_.ico]:size-3.5" title="Notifications muted" aria-label="Notifications muted">
+                <Icon name="bell_off"/>
               </span>
             )}
             {convo.disappearingSeconds > 0 && (
-              <span className="ch-hd-ttl" title={`Messages disappear after ${ttlLabel(convo.disappearingSeconds)}`}>
-                <Icon name="hourglass" className="sm"/>
+              <span className="inline-flex flex-none items-center gap-1 rounded-pill bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground [&_.ico]:size-3"
+                title={`Messages disappear after ${ttlLabel(convo.disappearingSeconds)}`}>
+                <Icon name="hourglass"/>
                 <span>{ttlLabel(convo.disappearingSeconds)}</span>
               </span>
             )}
           </span>
           {subtitle && (
-            <span className={'ch-hd-sub' + (typingLabel ? ' live' : '')} dir="auto"
-              title={typingLabel ? undefined : subtitleTitle}>
+            <span dir="auto" title={typingLabel ? undefined : subtitleTitle}
+              className={cn('mt-0.5 flex items-center gap-1 text-footnote leading-tight',
+                typingLabel ? 'font-medium text-primary dark:text-accent-foreground' : online && !convo.isGroup ? 'text-success' : 'text-muted-foreground')}>
               {typingLabel && activityIcon(typingActivity) && (
-                <Icon name={activityIcon(typingActivity)} className="ch-hd-sub-ico" aria-hidden="true"/>
+                <span className="flex-none [&_.ico]:size-3.5"><Icon name={activityIcon(typingActivity)}/></span>
               )}
-              {subtitle}
+              <span className="min-w-0 truncate">{subtitle}</span>
               {typingLabel && <span className="ch-ell" aria-hidden="true"/>}
             </span>
           )}
         </span>
       </button>
 
-      <div className="ch-hd-actions">
-        <button
-          type="button"
-          className="icon-btn ch-hd-act"
-          onClick={onToggleSearch}
-          aria-label="Search in conversation"
-          title="Search in conversation"
-        >
-          <Icon name="search"/>
-        </button>
+      <div className="flex flex-none items-center gap-0.5">
+        <IconBtn icon="search" label="Search in conversation" onClick={onToggleSearch}/>
+        <IconBtn icon="info" label="Conversation details" onClick={onToggleInfo} aria-pressed={!!infoOpen} className="max-md:hidden"/>
 
-        <button
-          type="button"
-          className={'icon-btn ch-hd-act' + (infoOpen ? ' active' : '')}
-          onClick={onToggleInfo}
-          aria-pressed={!!infoOpen}
-          aria-label="Conversation details"
-          title="Conversation details"
-        >
-          <Icon name="info"/>
-        </button>
-
-        <div className="ch-hd-menu-wrap" ref={wrapRef}>
-          <button
-            type="button"
-            ref={triggerRef}
-            className={'icon-btn ch-hd-act' + (open ? ' active' : '')}
-            onClick={() => (open ? closeMenu(false) : openMenu())}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown' && !open) { e.preventDefault(); openMenu() }
-            }}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            aria-busy={busy || undefined}
-            aria-label="Conversation actions"
-            title="More"
-          >
-            <Icon name="more"/>
-          </button>
-
-          {/* Portalled: the header sets backdrop-filter, which creates a
-              stacking context that used to seal this menu below the thread's
-              positioned bubbles. Rendering on <body> sidesteps stacking and
-              overflow entirely. */}
-          <Popover
-            anchorRef={triggerRef}
-            open={open}
-            onClose={() => closeMenu(false)}
-            className="ch-hd-menu"
-            ariaLabel="Conversation actions"
-            align="end"
-          >
-            {/* role="none" keeps the menuitems as direct children of the
-                Popover's role="menu" in the accessibility tree. */}
-            <div className="ch-hd-menu-items" role="none" onKeyDown={onMenuKeyDown}>
-              {items.map((it, i) => (
-                <button
-                  key={it.key}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={i === activeIdx ? 0 : -1}
-                  ref={(el) => { itemRefs.current[i] = el }}
-                  className={'ch-menu-item' + (it.danger ? ' danger' : '')}
-                  disabled={busy}
-                  onClick={() => { closeMenu(false); it.run() }}
-                  onMouseEnter={() => setActiveIdx(i)}
-                >
-                  <Icon name={it.icon} className="sm"/>
+        {/* Every action of the old header menu, as a shadcn menu (portalled, keyboard roving, focus back on the trigger). */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconBtn icon="more" label="Conversation actions" aria-busy={busy || undefined}/>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            {items.map((it, i) => (
+              <React.Fragment key={it.key}>
+                {i === firstDanger && i > 0 && <DropdownMenuSeparator/>}
+                <DropdownMenuItem variant={it.danger ? 'destructive' : 'default'} disabled={busy} onSelect={() => it.run()}>
+                  <Icon name={it.icon} className="size-4"/>
                   <span>{it.label}</span>
-                </button>
-              ))}
-            </div>
-          </Popover>
-        </div>
+                </DropdownMenuItem>
+              </React.Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

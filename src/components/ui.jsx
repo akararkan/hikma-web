@@ -2,9 +2,12 @@
    Shared icons & UI atoms
    ========================================================= */
 /* eslint-disable react-refresh/only-export-components */
+import { avatarSrcFor } from '../lib/avatarSrc.js'
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/index.js'
+import { segmentText } from '../lib/searchText.js'
+import { placeFloat } from '../lib/bottomBar.js'
 
 /* Inline-SVG icon component, paths registry */
 export const ICON_PATHS = {
@@ -156,6 +159,10 @@ export const ICON_PATHS = {
   wifioff:   '<path d="M5 12.5a11 11 0 0 1 4.2-2.5M2 8.8A16 16 0 0 1 7.4 5.6M22 8.8a16 16 0 0 0-8.6-3.7M19 12.5a11 11 0 0 0-3-1.9"/><path d="M9.2 16.1a5.4 5.4 0 0 1 5.6 0"/><circle cx="12" cy="19.6" r="1" fill="currentColor" stroke="none"/><path d="M3 3l18 18"/>',
   screen:    '<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M12 7.5v5M9.6 9.9L12 7.5l2.4 2.4"/>',
   refresh:   '<path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4.5V10H15"/>',
+  qr:        '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/>',
+  plus:      '<path d="M12 5v14M5 12h14"/>',
+  remix:     '<rect x="2.5" y="5" width="8.5" height="14" rx="2"/><rect x="13" y="5" width="8.5" height="14" rx="2"/>',
+  story:     '<circle cx="12" cy="12" r="9" stroke-dasharray="3 2.2"/><path d="M12 8v8M8 12h8"/>',
 }
 
 /* An `aria-label` makes the icon a named image; without one it is decoration
@@ -178,27 +185,24 @@ export function Icon({ name, className = '', style, 'aria-label': ariaLabel }) {
 
 /* ----- Verify badge (derived single mark — used where only an author summary
    is available, e.g. posts/comments, which don't carry the full badges array) ----- */
-export function Verify({ scholar }) {
+export function Verify() {
+  /* One plain "Verified" seal. There is no scholar/researcher variant any more — "verified" is a server flag,
+     not an account type. A `scholar` prop passed by older call sites is simply ignored. */
   return (
-    <span className={'verify' + (scholar ? ' scholar' : '')} title={scholar ? 'Verified scholar' : 'Verified'}>
+    <span className="verify" title="Verified">
       <svg className="ico" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
       {/* `title` alone is unreliably exposed — without this text the seal
           simply vanishes from the name announced for a verified heading */}
-      <span className="sr-only">{scholar ? 'Verified scholar' : 'Verified'}</span>
+      <span className="sr-only">Verified</span>
     </span>
   )
 }
 
 /* ----- Badges (API-driven, USER_API §5.2 / §17.3) — render the server's
-   pre-computed badges[] verbatim: sorted by priority, colour from colorKey,
-   glyph mapped from the badge type. Never derive these client-side.
-   May 2026 simplification: BadgeType is now just VERIFIED_SCHOLAR /
-   VERIFIED_RESEARCHER (auto-derived from role). PLATFORM_OFFICIAL,
-   INSTITUTION, SENIOR_SCHOLAR, MEDIA, EMAIL_VERIFIED were retired. ----- */
-const BADGE_COLOR = { green:'var(--emerald)', blue:'var(--blue)', gold:'var(--brass)', brass:'var(--brass)', red:'var(--rose)', gray:'var(--muted)', teal:'var(--emerald)' }
-const BADGE_ICON = {
-  VERIFIED_SCHOLAR:'scholar', VERIFIED_RESEARCHER:'research',
-}
+   pre-computed badges[] verbatim: sorted by priority, colour from colorKey.
+   Badges are NOT account types: whatever type the server sends is shown as one plain check mark with the
+   server's own label as its title (the role-derived Scholar / Researcher badges no longer exist). ----- */
+const BADGE_COLOR = { green:'var(--emerald)', blue:'var(--blue)', gold:'var(--brass)', brass:'var(--brass)', red:'var(--rose)', gray:'var(--muted-ink)', teal:'var(--emerald)' }
 export function Badges({ items, max }) {
   if (!Array.isArray(items) || !items.length) return null
   const sorted = [...items].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))
@@ -207,8 +211,8 @@ export function Badges({ items, max }) {
     <span style={{ display:'inline-flex', alignItems:'center', gap:4, verticalAlign:'middle' }}>
       {shown.map((b, i) => (
         <span key={b.type || i} className="verify" title={b.label || b.type}
-          style={{ background: BADGE_COLOR[b.colorKey] || 'var(--emerald)' }}>
-          <Icon name={BADGE_ICON[b.type] || 'check'}/>
+          style={{ background: BADGE_COLOR[b.colorKey] || 'var(--blue)' }}>
+          <Icon name="check"/>
         </span>
       ))}
     </span>
@@ -216,6 +220,13 @@ export function Badges({ items, max }) {
 }
 
 /* ----- Avatar ----- */
+/** Keyboard activation for a non-button element carrying role="button":
+ *  Enter and Space do what a click does (UI-W-009 — ~30 author names/handles
+ *  were click-only, so keyboard users could not open a profile from a card). */
+export function pressKey(e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() }
+}
+
 export function Avatar({ initials, color, size = 38, square, className = '', src }) {
   const bg = color || 'linear-gradient(135deg,#1f4e7e,#00172f)'
   const fontSize = Math.max(11, Math.round(size * 0.36))
@@ -224,14 +235,20 @@ export function Avatar({ initials, color, size = 38, square, className = '', src
      `src` change so a different user in a re-used cell (the live rail swaps
      cards in place) is not poisoned by the previous one's failure. */
   const [broken, setBroken] = React.useState(false)
-  React.useEffect(() => { setBroken(false) }, [src])
+  /* PERF: a small avatar asks for the 150-px micro thumbnail (~4 KB) instead of the 512-px image (~21 KB); if that
+     rendition is missing it falls back to the original URL before giving up (see lib/avatarSrc.js). */
+  const [fullRes, setFullRes] = React.useState(false)
+  React.useEffect(() => { setBroken(false); setFullRes(false) }, [src])
+  const shown = fullRes ? src : avatarSrcFor(src, size, typeof window !== 'undefined' ? window.devicePixelRatio : 1)
   return (
     <span
       className={'avatar ' + (square ? 'sq ' : '') + className}
       style={{ width: size, height: size, background: bg, fontSize }}
+      dir="auto"
     >
       {src && !broken
-        ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={() => setBroken(true)}/>
+        ? <img src={shown} alt="" width={size} height={size} decoding="async" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            onError={() => { if (shown !== src) setFullRes(true); else setBroken(true) }}/>
         : initials}
     </span>
   )
@@ -248,17 +265,28 @@ export function Avatar({ initials, color, size = 38, square, className = '', src
    `className` still styles the live image; the placeholder reuses it (so the
    slot keeps its layout) unless `deadClassName` overrides. Reset on src change
    for the same re-used-cell reason as Avatar above. */
+/* The dead slot is MediaDead (lazy: it pulls in the moderation notice + api, which ui.jsx must not import
+   statically — api/ imports nothing from here, but MediaReviewNotice imports ui.jsx). When the URL carries a media-asset
+   id and the viewer owns a file still being checked / restricted, it says so and offers the appeal; every other dead
+   URL keeps the neutral "Image unavailable" tile exactly as before (the Suspense fallback IS that tile). */
+const MediaDead = React.lazy(() => import('./MediaDead.jsx'))
+
 export function MediaImage({ src, alt = '', className = '', style, deadClassName, deadLabel = 'Image unavailable', ...rest }) {
   const [dead, setDead] = React.useState(false)
   React.useEffect(() => { setDead(false) }, [src])
   if (!src || dead) {
     /* `style` carries layout (widths, aspect) — the placeholder must keep the
        slot's footprint, so it applies to both branches. */
+    const cls = deadClassName ?? className
     return (
-      <span className={'img-dead ' + (deadClassName ?? className)} style={style} role="img" aria-label={deadLabel} title={deadLabel}>
-        <Icon name="image"/>
-        <small>{deadLabel}</small>
-      </span>
+      <React.Suspense fallback={
+        <span className={'img-dead ' + cls} style={style} role="img" aria-label={deadLabel} title={deadLabel}>
+          <Icon name="image"/>
+          <small>{deadLabel}</small>
+        </span>
+      }>
+        <MediaDead src={src} label={deadLabel} className={cls} style={style}/>
+      </React.Suspense>
     )
   }
   return <img src={src} alt={alt} className={className} style={style} onError={() => setDead(true)} {...rest} />
@@ -281,8 +309,29 @@ export function BrandMark() {
    showToast(msg, 'err')     → error wash + ✕ glyph, announced assertively
    showToast(msg, 'warn')    → amber wash + ! glyph
    The host (states.jsx) is an aria-live region, so the text swap is what
-   announces — which is why the class is set BEFORE the textContent. */
+   announces — which is why the class is set BEFORE the textContent.
+   Look and position: styles/nibras/dialogs.css. placeFloat() measures where it
+   may sit — bottom-centre above the phone tab bar, bottom-start beside the
+   sidebar on wide screens, always above a sticky footer or the chat composer. */
 let toastTimer
+/* A Radix dialog hides the rest of the page from screen readers while it is open — the toast host included — so a
+   toast raised from inside one would be seen and never heard. Say it from a live region inside that dialog too. */
+function sayInDialog(msg, assertive) {
+  const open = document.querySelectorAll('[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"]')
+  const top = open[open.length - 1]
+  if (!top || top.closest('[aria-hidden="true"]')) return
+  let live = top.querySelector(':scope > [data-nb-live]')
+  if (!live) {
+    live = document.createElement('div')
+    live.setAttribute('data-nb-live', '')
+    live.setAttribute('role', 'status')
+    live.className = 'sr-only'
+    top.appendChild(live)
+  }
+  live.setAttribute('aria-live', assertive ? 'assertive' : 'polite')
+  live.textContent = ''
+  setTimeout(() => { live.textContent = msg }, 60)
+}
 const TOAST_TONES = new Set(['ok', 'warn', 'err'])
 export function showToast(msg, tone = 'ok') {
   const el = document.getElementById('toast')
@@ -292,6 +341,9 @@ export function showToast(msg, tone = 'ok') {
   // Failures interrupt; confirmations wait their turn.
   el.setAttribute('aria-live', t === 'ok' ? 'polite' : 'assertive')
   el.querySelector('.tmsg').textContent = msg
+  el.setAttribute('data-nb-float', '3')
+  placeFloat(el)
+  if (el.closest('[aria-hidden="true"]')) sayInDialog(msg, t !== 'ok')
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => el.classList.remove('show'), t === 'ok' ? 2200 : 3600)
 }
@@ -303,34 +355,45 @@ export function fmt(n) {
   return String(n)
 }
 
-/* ----- Clickable hashtag → tag feed ----- */
+/* A plain left click navigates inside the app; a modified or middle click is left to the browser, so "open in a new
+   tab" works because the link carries a real address. */
+const plainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+
+/* ----- Clickable hashtag → tag feed -----
+   A real link (href), so it is reachable and activatable from the keyboard and can be opened in a new tab.
+   <bdi> without a `dir`: the tag takes the direction of its own first letter, so the "#" sits on the reading-start
+   side of an Arabic or Sorani tag (right) as well as of a Latin one (left). Forcing ltr put it on the wrong side. */
 export function TagLink({ tag }) {
   const navigate = useNavigate()
-  const slug = tag.replace(/^#/, '')
+  const slug = tag.replace(/^[#＃﹟]+/, '')
+  const to = `/tags/${encodeURIComponent(slug)}`
   return (
-    <a className="tk-tag" role="button" tabIndex={0}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/tags/${encodeURIComponent(slug)}`) }}><bdi dir="ltr">{tag}</bdi></a>
+    <a className="tk-tag" href={to}
+      onClick={(e) => { e.stopPropagation(); if (!plainClick(e)) return; e.preventDefault(); navigate(to) }}><bdi>{tag}</bdi></a>
   )
 }
 
-/* ----- Clickable @mention → resolves the handle to a profile on click ----- */
+/* ----- Clickable @mention → resolves the handle to a profile on click -----
+   The href is the search for that handle (always valid); a plain click resolves the handle to the profile first. */
 export function MentionLink({ handle }) {
   const navigate = useNavigate()
   const un = handle.replace(/^@/, '')
+  const fallback = `/explore?q=${encodeURIComponent(un)}`
   const go = async (e) => {
-    e.preventDefault(); e.stopPropagation()
+    e.stopPropagation()
+    if (!plainClick(e)) return
+    e.preventDefault()
     try { const u = await api.users.getByUsername(un); if (u?.id) return navigate(`/u/${u.id}`) } catch { /* fall through */ }
-    navigate(`/explore?q=${encodeURIComponent(un)}`)   // unknown handle → search
+    navigate(fallback)   // unknown handle → search
   }
   return (
-    <a className="tk-mention" role="button" tabIndex={0} onClick={go}
-      onKeyDown={(e) => { if (e.key === 'Enter') go(e) }}><bdi dir="ltr">{handle}</bdi></a>
+    <a className="tk-mention" href={fallback} onClick={go}><bdi>{handle}</bdi></a>
   )
 }
 
 /* ----- Isolate embedded Latin/digit runs (IDs, DOIs, page ranges) inside
    RTL text so they don't get bidi-reordered relative to their own punctuation
-   (e.g. a trailing "IRC-2026-000114." flipping to ".IRC-2026-000114" inside
+   (e.g. a trailing "NIBRAS-APJH-DHCM-2N1E." flipping to ".NIBRAS-APJH-DHCM-2N1E" inside
    an Arabic/Kurdish sentence). Safe to apply to any locale's text. ----- */
 export function bidiIsolate(text) {
   if (!text) return null
@@ -341,11 +404,12 @@ export function bidiIsolate(text) {
 /* ----- Linkify body text (clickable hashtags + mentions) ----- */
 export function linkify(text) {
   if (!text) return null
-  const parts = text.split(/(\s|^)(#[\w]+|@[\w.]+)/g)
-  return parts.map((p, i) => {
-    if (/^#/.test(p)) return <TagLink key={i} tag={p}/>
-    if (/^@/.test(p)) return <MentionLink key={i} handle={p}/>
-    return <React.Fragment key={i}>{p}</React.Fragment>
+  /* Same grammar as the backend's TagExtractor (letters, marks, digits, _, ZWNJ; ＃/﹟ folded): Arabic, Sorani and
+     Kurmanji tags are links now — the old `#[\w]+` only ever matched ASCII. See lib/searchText.js. */
+  return segmentText(text).map((seg, i) => {
+    if (seg.kind === 'tag') return <TagLink key={i} tag={seg.text}/>
+    if (seg.kind === 'mention') return <MentionLink key={i} handle={seg.text}/>
+    return <React.Fragment key={i}>{seg.text}</React.Fragment>
   })
 }
 

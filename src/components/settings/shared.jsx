@@ -1,9 +1,15 @@
 /* =========================================================
-   Settings v2 — shared building blocks for the panel files.
-   Cards, toggle/segmented rows, the step-up challenge dance,
-   the optimistic cosmetic-section hook, and tiny formatters.
-   Everything here renders on the `set-*` / `stx-*` vocabulary
-   (styles/warm/settings.css) — panels should not invent CSS.
+   Settings — shared building blocks for the panel files.
+   Group cards, switch / radio / select rows, states, the
+   step-up challenge dance, the optimistic cosmetic-section
+   hook, and tiny formatters.
+
+   The look is the mobile settings look (grouped rows): a group
+   title, an optional helper line, then a rounded group card of
+   rows with hairlines — label and helper text on the start
+   side, the control on the end side. Built with Tailwind
+   classes and shadcn/ui parts; parts of panels that are not
+   rewritten yet are styled by styles/nibras/settings.css.
 
    Two contracts worth knowing before editing a panel:
 
@@ -12,8 +18,7 @@
       one-shot revert flash) on the control itself. Use
       `useWriteStatus()` — or `useSection`'s built-in `statusOf`
       — and pass `status` to ToggleRow / ControlRow. Don't toast
-      a routine save; a centre-screen pill next to a switch that
-      silently snapped back tells the user nothing.
+      a routine save.
 
    2. EVERY CARD HAS AN ADDRESS. `<SetCard id="…">` renders a
       focusable <section id> so /settings/<tab>#<id> can scroll,
@@ -25,13 +30,29 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, showToast } from '../ui.jsx'
-import { uiPrompt } from '../Dialog.jsx'
+import { uiPrompt } from './dialogs.jsx'
 import { api } from '../../api/index.js'
 import { PREFS_EVENT } from '../../lib/prefs.js'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton as UiSkeleton } from '@/components/ui/skeleton'
 
 /* ---------- layout ---------- */
 
-/** A settings card.
+/** One row of a group card: hairline above (not on the first row), 56 px tall at least. */
+export const ROW = 'nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0'
+/** The button row at the end of a group card. */
+export const ACTIONS = 'flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0'
+/** A two-column form grid inside a group card (one column on a phone). */
+export const FORM_GRID = 'grid gap-4 py-4 sm:grid-cols-2'
+/** The quiet outline style for an action that removes or signs out (the filled red is kept for the one irreversible act). */
+export const DANGER_OUTLINE = 'border-destructive/40 text-danger hover:bg-danger-soft hover:text-danger dark:border-destructive/50'
+
+/** A settings group: title + helper line, then the rounded group card.
  *  `id` gives it a deep-link address (/settings/tab#id) and a copy-link
  *  affordance; it is required for anything the search index can reach. */
 export function SetCard({ id, icon, title, sub, danger, actions, children, className = '' }) {
@@ -43,44 +64,60 @@ export function SetCard({ id, icon, title, sub, danger, actions, children, class
     <section
       id={id}
       tabIndex={id ? -1 : undefined}
-      className={'card card-pad stx-card' + (danger ? ' stx-danger' : '') + (className ? ' ' + className : '')}
+      className={cn('nbs-card group/card min-w-0 scroll-mt-24 outline-none', className)}
       aria-labelledby={id && title ? `${id}-t` : undefined}
     >
       {title && (
-        <div className="stx-head">
-          <h3 className="title" id={id ? `${id}-t` : undefined}>
-            {icon && <Icon name={icon} className="sm"/>}{title}
-          </h3>
-          <div className="stx-head-act">
-            {actions}
-            {id && (
-              <button type="button" className="stx-anchor" onClick={copyLink}
-                title="Copy link to this setting" aria-label={`Copy link to ${title}`}>
-                <Icon name="link" className="xs"/>
-              </button>
+        <div className="flex min-h-9 items-center gap-2 px-1">
+          <h3 id={id ? `${id}-t` : undefined}
+            className={cn('flex min-w-0 flex-1 items-center gap-2 text-callout font-semibold', danger ? 'text-danger' : 'text-foreground')}>
+            {icon && (
+              <span className={cn('grid size-5 flex-none place-items-center [&_.ico]:size-[1.125rem]', danger ? 'text-danger' : 'text-muted-foreground')}>
+                <Icon name={icon}/>
+              </span>
             )}
-          </div>
+            <span className="min-w-0 truncate">{title}</span>
+          </h3>
+          {actions && <div className="flex flex-none items-center gap-2">{actions}</div>}
+          {id && (
+            <button type="button" onClick={copyLink}
+              title="Copy link to this setting" aria-label={`Copy link to ${title}`}
+              className="hidden size-8 flex-none place-items-center rounded-full text-muted-foreground opacity-0 outline-none transition-opacity hover:bg-accent hover:text-accent-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/card:opacity-100 md:grid [&_.ico]:size-4">
+              <Icon name="link"/>
+            </button>
+          )}
         </div>
       )}
-      {sub && <p className="stx-sub">{sub}</p>}
-      {children}
+      {sub && <p className="mt-0.5 px-1 text-footnote leading-relaxed text-muted-foreground">{sub}</p>}
+      <div className={cn('nbs-group mt-2 min-w-0 rounded-card border bg-card px-4 py-1 text-card-foreground',
+        danger ? 'border-destructive/40' : 'border-border')}>
+        {children}
+      </div>
     </section>
   )
 }
 
-/** A subordinate heading inside a card — sans + ink, so it never competes
- *  with the serif Oxford-Blue card title. Draws its own divider. */
+/** The vertical stack of group cards that makes a section. */
+export function Stack({ children, className }) {
+  return <div className={cn('flex min-w-0 flex-col gap-7', className)}>{children}</div>
+}
+
+/** A subordinate heading inside a group card. Draws its own hairline. */
 export function SubHead({ children, className = '' }) {
-  return <h4 className={'stx-subhead' + (className ? ' ' + className : '')}>{children}</h4>
+  return (
+    <h4 className={cn('mt-1 border-t border-separator pb-1 pt-4 text-sm font-semibold text-foreground first:mt-0 first:border-t-0 first:pt-3', className)}>
+      {children}
+    </h4>
+  )
 }
 
 /** "This setting also lives over there" — the cross-link row for controls
  *  that are deliberately split across tabs. */
 export function SeeAlso({ to, children }) {
   return (
-    <p className="stx-seealso">
-      <Icon name="chevright" className="xs"/>
-      <Link to={to}>{children}</Link>
+    <p className="flex items-center gap-1.5 border-t border-separator py-3 text-footnote text-muted-foreground [&_.ico]:size-3.5 [&_.ico]:flex-none [&_.ico]:text-link rtl:[&_.ico]:-scale-x-100">
+      <Icon name="chevright"/>
+      <Link to={to} className="rounded-sm font-semibold text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{children}</Link>
     </p>
   )
 }
@@ -89,92 +126,208 @@ export function SeeAlso({ to, children }) {
 function StatusMark({ status }) {
   if (!status || status === 'idle') return null
   const label = status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : 'Not saved'
-  return <span className={'stx-state ' + status} aria-hidden="true">{label}</span>
+  return (
+    <span aria-hidden="true"
+      className={cn('flex-none whitespace-nowrap text-xs font-semibold',
+        status === 'saving' ? 'text-muted-foreground' : status === 'saved' ? 'nbs-saved text-success' : 'text-danger')}>
+      {label}
+    </span>
+  )
 }
 
-/** A titled switch row (the existing .set-toggle/.sw pattern).
+/** The start side of a row: the label and its helper text. */
+function RowText({ title, desc, as: As = 'div', ...rest }) {
+  return (
+    <As className="min-w-0 flex-[1_1_13rem]" {...rest}>
+      <span className="block text-callout font-medium leading-snug text-foreground">{title}</span>
+      {desc && <span data-set="desc" className="mt-0.5 block max-w-[52ch] text-footnote leading-snug text-muted-foreground">{desc}</span>}
+    </As>
+  )
+}
+
+/** A titled switch row.
  *  `status` drives the inline saving/saved/failed marker and the revert flash. */
 export function ToggleRow({ title, desc, on, onToggle, disabled, busy, status, children }) {
+  const id = React.useId()
   return (
-    <div className={'set-toggle' + (status === 'failed' ? ' is-reverted' : '')}>
-      <div><b>{title}</b>{desc && <small className="muted">{desc}</small>}</div>
+    <div className={cn(ROW, status === 'failed' && 'nbs-reverted')}>
+      <RowText as="label" htmlFor={id} title={title} desc={desc}/>
       {children}
       <StatusMark status={status}/>
-      <button
-        type="button"
-        className={'sw ' + (on ? 'on' : '')}
-        role="switch" aria-checked={!!on} aria-label={title}
+      <Switch
+        id={id}
+        checked={!!on}
+        aria-label={typeof title === 'string' ? title : undefined}
         aria-busy={busy || status === 'saving' || undefined}
         disabled={disabled || busy}
-        onClick={onToggle}
+        onCheckedChange={() => onToggle?.()}
       />
     </div>
   )
 }
 
-/** Segmented pill control. options: [[value, label], …]
- *  Implements the radiogroup keyboard contract: one tab stop, arrows move
- *  and select, Home/End jump. */
+/** Single choice from a few short options, as round radios in a row of pills.
+ *  options: [[value, label], …] — values may be numbers; the radio group
+ *  carries the option's index and hands the real value back. Keyboard: one
+ *  tab stop, arrows move and select (the radio group contract). */
 export function Seg({ options, value, onChange, disabled, ariaLabel }) {
-  const ref = React.useRef(null)
-  const move = (e) => {
-    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
-    const dir = keys[e.key]
-    if (!dir && e.key !== 'Home' && e.key !== 'End') return
-    e.preventDefault()
-    const i = options.findIndex(([v]) => v === value)
-    const next = e.key === 'Home' ? 0
-      : e.key === 'End' ? options.length - 1
-      : (i < 0 ? 0 : (i + dir + options.length) % options.length)
-    const [nv] = options[next] || []
-    if (nv !== undefined && nv !== value) onChange(nv)
-    ref.current?.querySelectorAll('.stx-seg-btn')[next]?.focus()
-  }
+  const uid = React.useId()
+  const idx = options.findIndex(([v]) => v === value)
   return (
-    <div className="stx-seg" role="radiogroup" aria-label={ariaLabel} ref={ref} onKeyDown={move}>
-      {options.map(([v, label]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v}
-          tabIndex={value === v ? 0 : -1}
-          className={'stx-seg-btn' + (value === v ? ' on' : '')}
-          disabled={disabled}
-          onClick={() => value !== v && onChange(v)}>
+    <RadioGroup aria-label={ariaLabel} disabled={disabled}
+      value={idx < 0 ? '' : String(idx)}
+      onValueChange={(i) => { const [nv] = options[Number(i)] || []; if (nv !== undefined && nv !== value) onChange(nv) }}
+      className="flex max-w-full flex-wrap gap-2">
+      {options.map(([v, label], i) => (
+        <label key={String(v)} htmlFor={`${uid}-${i}`}
+          className={cn('inline-flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap rounded-pill border border-border ps-2.5 pe-3.5 text-sm font-medium text-foreground transition-colors hover:bg-accent/60 has-[[data-state=checked]]:border-primary/50 has-[[data-state=checked]]:bg-accent has-[[data-state=checked]]:text-accent-foreground max-sm:h-11',
+            disabled && 'cursor-default opacity-50')}>
+          <RadioGroupItem id={`${uid}-${i}`} value={String(i)}/>
           {label}
-        </button>
+        </label>
       ))}
-    </div>
+    </RadioGroup>
   )
 }
 
-/** A titled row whose control (Seg / select / anything) sits at the end. */
+/** Single choice as a list of radio rows (label + helper text), the mobile pick list.
+ *  options: [[value, title, desc], …] */
+export function RadioRows({ options, value, onChange, disabled, ariaLabel }) {
+  const uid = React.useId()
+  return (
+    <RadioGroup aria-label={ariaLabel} disabled={disabled} value={value == null ? '' : String(value)}
+      onValueChange={(v) => { if (v !== String(value)) onChange(v) }} className="flex flex-col gap-0">
+      {options.map(([v, title, desc], i) => (
+        <label key={String(v)} htmlFor={`${uid}-${i}`}
+          className={cn('flex min-h-12 cursor-pointer items-start gap-3 border-t border-separator py-3 first:border-t-0', disabled && 'cursor-default opacity-60')}>
+          <RadioGroupItem id={`${uid}-${i}`} value={String(v)} className="mt-0.5"/>
+          <span className="min-w-0 flex-1">
+            <span className="block text-callout font-medium leading-snug text-foreground">{title}</span>
+            {desc && <span className="mt-0.5 block text-footnote leading-snug text-muted-foreground">{desc}</span>}
+          </span>
+        </label>
+      ))}
+    </RadioGroup>
+  )
+}
+
+/** Single choice from a longer list — the shadcn Select.
+ *  options: [[value, label, lang?], …]. Hands back a string, like a native select did. */
+export function Pick({ value, onChange, options, ariaLabel, disabled, className, id }) {
+  /* An item may not carry an empty value, and "" is a real choice here (the default language). */
+  const enc = (v) => (v === '' || v == null ? '__none' : String(v))
+  return (
+    <Select value={enc(value)} onValueChange={(v) => onChange(v === '__none' ? '' : v)} disabled={disabled}>
+      <SelectTrigger id={id} aria-label={ariaLabel} className={cn('w-56 max-w-full max-sm:h-11', className)}>
+        <SelectValue/>
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([v, label, lang]) => <SelectItem key={enc(v)} value={enc(v)} lang={lang || undefined}>{label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** A titled row whose control (radios / select / button / anything) sits at the end. */
 export function ControlRow({ title, desc, status, children }) {
   return (
-    <div className={'stx-row' + (status === 'failed' ? ' is-reverted' : '')}>
-      <div><b>{title}</b>{desc && <small>{desc}</small>}</div>
+    <div className={cn(ROW, 'flex-wrap gap-x-4 gap-y-2', status === 'failed' && 'nbs-reverted')}>
+      <RowText title={title} desc={desc}/>
       <StatusMark status={status}/>
-      {children}
+      {children != null && children !== false && <div className="flex max-w-full flex-none flex-wrap items-center gap-2">{children}</div>}
     </div>
   )
 }
 
 /** A labelled field with a real label/control association. */
-export function Field({ label, hint, id, children }) {
+export function Field({ label, hint, id, children, className }) {
   const auto = React.useId()
   const fid = id || auto
   const kid = React.Children.only(children)
   return (
-    <div>
-      <label className="field-label" htmlFor={fid}>{label}</label>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      <Label htmlFor={fid}>{label}</Label>
       {React.cloneElement(kid, { id: fid, 'aria-describedby': hint ? `${fid}-h` : undefined })}
-      {hint && <small className="stx-hint" id={`${fid}-h`}>{hint}</small>}
+      {hint && <p className="text-footnote leading-snug text-muted-foreground" id={`${fid}-h`}>{hint}</p>}
     </div>
   )
 }
 
+/** A small status pill. tone: ok | warn | err | info | plain */
+export function Chip({ tone = 'plain', icon, children, className }) {
+  return <span className={cn('stx-chip', tone, className)}>{icon && <Icon name={icon}/>}{children}</span>
+}
+
+/** An inline notice inside a group card. tone: info | warn | err | ok */
+export function Note({ tone = 'info', icon, children, className }) {
+  return (
+    <div className={cn('stx-note', tone, className)}>
+      <Icon name={icon || (tone === 'ok' ? 'check' : tone === 'info' ? 'info' : 'alert')}/>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}
+
+/** A person (or any named thing) in a list inside a group card: leading node, name, second line, action at the end. */
+export function ItemRow({ leading, title, sub, children }) {
+  return (
+    <div className={ROW}>
+      {leading}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-callout font-medium text-foreground">{title}</div>
+        {sub && <div className="truncate text-footnote text-muted-foreground">{sub}</div>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/* ---------- states ---------- */
+
 /** Content-shaped placeholder — calmer than a spinner for a known layout. */
 export function Skeleton({ rows = 3, className = '' }) {
   return (
-    <div className={'stx-skel' + (className ? ' ' + className : '')} aria-hidden="true">
-      {Array.from({ length: rows }, (_, i) => <span key={i} className="stx-skel-row"/>)}
+    <div className={cn('flex flex-col gap-2.5 py-3', className)} aria-hidden="true">
+      {Array.from({ length: rows }, (_, i) => (
+        <UiSkeleton key={i} className={cn('h-3.5', i % 3 === 2 ? 'w-3/5' : i % 2 ? 'w-4/5' : 'w-full')}/>
+      ))}
+    </div>
+  )
+}
+
+/** Loading line for a group card. */
+export function Loader({ label = 'Loading…' }) {
+  return (
+    <div role="status" className="flex min-h-14 items-center gap-3 py-4 text-sm text-muted-foreground">
+      <span aria-hidden="true" className="size-4 flex-none animate-spin rounded-full border-2 border-border border-t-primary"/>
+      {label}
+    </div>
+  )
+}
+
+/** Empty state for a group card. Same props as the app-wide one. */
+export function EmptyState({ icon = 'feed', title = 'Nothing here yet', sub, action }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center">
+      <span className="mb-1.5 grid size-12 place-items-center rounded-full bg-accent text-accent-foreground [&_.ico]:size-5"><Icon name={icon}/></span>
+      <div className="text-callout font-semibold text-foreground">{title}</div>
+      {sub && <p className="max-w-sm text-footnote text-muted-foreground">{sub}</p>}
+      {action && (
+        <Button type="button" size="sm" className="mt-2" onClick={action.onClick}>
+          {action.icon && <Icon name={action.icon}/>}{action.label}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** Error state for a group card. Same props as the app-wide one. */
+export function ErrorState({ message = 'Something went wrong', onRetry, actionLabel = 'Try again', traceId }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2 py-4">
+      <p className="flex items-start gap-2 text-sm text-danger [&_.ico]:mt-0.5 [&_.ico]:size-4 [&_.ico]:flex-none"><Icon name="alert"/>{message}</p>
+      {traceId && <p className="text-xs text-muted-foreground">Ref: <code className="font-mono">{traceId}</code></p>}
+      {onRetry && <Button type="button" variant="outline" size="sm" onClick={onRetry}><Icon name="refresh"/>{actionLabel}</Button>}
     </div>
   )
 }
@@ -335,7 +488,8 @@ export function fmtBytes(n) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let v = +n, u = 0
   while (v >= 1024 && u < units.length - 1) { v /= 1024; u++ }
-  return `${v >= 100 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}`
+  // LRI … PDI: keep "277 KB" in order inside right-to-left text (UI-W-006, same as lib/fileMeta.js)
+  return `\u2066${v >= 100 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}\u2069`
 }
 
 /** Backend LocalDateTime has no zone suffix but IS UTC — append Z before

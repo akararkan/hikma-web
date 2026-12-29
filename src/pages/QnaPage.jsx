@@ -1,6 +1,17 @@
 /* =========================================================
    Q&A list page — /qna
 
+   Q&A v2 (2026-12-21): NO accepted answers, so no "resolved" state, filter or group — a question is Open (no answers),
+   Answered (≥ 1 answer) or Closed (src/lib/qnaView.js questionState).
+
+   LAYOUT (owner, 2026-12-29: "column containers … fill the width"): the page is as wide as the Research page and the
+   questions are ONE grid of <QuestionCard variant="tile">. The column count follows the width the grid really has
+   (a container query — the side bar is collapsed below 1200 px and open above it, so the window width alone would
+   make the tiles too narrow just past 1200): one column, two from 640 px of grid, three from 944 px.
+   There is no view switch any more (the feed / compact / grouped columns are gone), and the popular tags sit in one
+   strip above the grid instead of a side rail. More loads as you scroll (sentinel) with a "Load more" button as the
+   fallback.
+
    MODERATION (src/lib/moderation.js): nothing to do here, and that is a
    deliberate conclusion rather than an omission.
 
@@ -19,19 +30,49 @@
        rows expecting one.
    ========================================================= */
 import React from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Icon, Verify, Avatar, fmt, ViewSeg } from '../components/ui.jsx'
-import { Loader, EmptyState } from '../components/states.jsx'
-import { authorOf } from '../lib/userView.js'
-import { useViewMode } from '../lib/useViewMode.js'
+import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Page, PageHeader, Pills, EmptyState } from '../components/nibras/kit.jsx'
+import { Icon } from '../components/ui.jsx'
+import { QuestionCard, QuestionCardSkeleton } from '../components/qna/QuestionCard.jsx'
+import { questionState } from '../lib/qnaView.js'
 import { openCompose } from '../lib/openCompose.js'
+import { useQnaText } from '../lib/qnaStrings.js'
 import { api } from '../api/index.js'
+
+/* English only for now (owner, 2026-12-26). tests/i18nComplete pins EN ↔ draft parity in qnaStrings, so this moves
+   there together with its translations when translation resumes. */
+const TEXT = { tags: 'Popular tags' }
+const GRID = 'grid gap-3 px-4 sm:gap-4 sm:px-0 @[40rem]:grid-cols-2 @[59rem]:grid-cols-3'
+
+/** The tags of the questions already loaded, most used first, as ONE row. No extra request. The row wraps inside a box
+ *  one chip tall, so a tag that does not fit is left out whole instead of being cut in half or hidden behind a scroll. */
+function TagStrip({ items }) {
+  const tags = React.useMemo(() => {
+    const n = new Map()
+    for (const q of items) for (const tag of q.tags || []) n.set(tag, (n.get(tag) || 0) + 1)
+    return [...n].sort((x, y) => y[1] - x[1]).slice(0, 16)
+  }, [items])
+  if (!tags.length) return null
+  return (
+    <nav aria-label={TEXT.tags} className="flex items-center gap-3 pb-4 max-sm:hidden">
+      <span className="flex-none text-footnote font-semibold text-muted-foreground">{TEXT.tags}</span>
+      <div className="flex max-h-8 min-w-0 flex-1 flex-wrap gap-2 overflow-hidden">
+        {tags.map(([tag, n]) => (
+          <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`} dir="auto"
+            className="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill bg-accent px-3 text-sm font-medium text-accent-foreground outline-none hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <span>#{tag}</span>{n > 1 && <span className="text-xs tabular-nums opacity-70">{n}</span>}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  )
+}
 
 const PAGE = 20
 
 export function QnaPage() {
-  const navigate = useNavigate()
-  const [view, setView] = useViewMode('qna')
+  const { t } = useQnaText()
   const [tab, setTab] = React.useState('DISCOVER')
   const [filter, setFilter] = React.useState('ALL')
   const [items, setItems] = React.useState([])
@@ -92,131 +133,57 @@ export function QnaPage() {
     }
   }, [])
 
-  const list = items.filter(q => filter === 'ALL' ? true : q.status === 'ANSWERED')
-
-  // Status badge — resolved (accepted answer) reads green with a check, else the
-  // bare lifecycle pill. Reuses the app's existing .status palette.
-  const badge = (q) => q.hasAcceptedAnswer
-    ? <span className="status resolved" title="Has an accepted answer"><Icon name="check" className="xs"/>resolved</span>
-    : <span className={'status ' + q.status.toLowerCase()}>{q.status.toLowerCase()}</span>
-  const tagPills = (tags) => !!tags?.length && <div className="qna-tags">{tags.map(t => <a key={t}>#{t}</a>)}</div>
-
-  // Full card — used by Feed, Grid and Grouped modes.
-  const QCard = (q, i) => {
-    const u = authorOf(q)
-    const goAuthor = e => { e.stopPropagation(); if (q.author) navigate(`/u/${q.author}`) }
-    return (
-      <article key={q.id} className="qna-card rise" style={{ animationDelay:`${i*55}ms` }} onClick={() => navigate(`/qna/${q.id}`)}>
-        <header>
-          <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
-          <div>
-            <div className="qna-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
-            <div className="qna-sub">{u.role === 'SCHOLAR' ? 'Scholar' : u.role === 'RESEARCHER' ? 'Researcher' : 'Member'} · @{u.handle}</div>
-          </div>
-        </header>
-        {q.status && <div className={'status ' + String(q.status).toLowerCase()} style={{ margin:'2px 0 7px' }}>{q.status === 'OPEN' ? 'Open · awaiting scholars' : q.status === 'ANSWERED' ? 'Answered · verified' : String(q.status).toLowerCase()}</div>}
-        <h3 dir="auto">{q.title}</h3>
-        <p className="qna-body" dir="auto">{q.body}</p>
-        {tagPills(q.tags)}
-        <footer>
-          <span className="qna-ans"><Icon name="comment" className="xs"/>{q.answers} answers</span>
-          <span><Icon name="eye" className="xs"/>{fmt(q.views)}</span>
-          <span><Icon name="bookmark" className="xs"/>{q.saves}</span>
-          <span className="qna-by">asked by {u.full} · {q.time}</span>
-        </footer>
-      </article>
-    )
-  }
-
-  // Dense horizontal row — used by Compact mode.
-  const QRow = (q, i) => {
-    const u = authorOf(q)
-    const goAuthor = e => { e.stopPropagation(); if (q.author) navigate(`/u/${q.author}`) }
-    return (
-      <article key={q.id} className="qrow rise" style={{ animationDelay:`${i*35}ms` }} onClick={() => navigate(`/qna/${q.id}`)}>
-        <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
-        <div className="qrow-mid">
-          <div className="qrow-head"><b className="qrow-name lk" role="button" onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}<span className="qrow-meta">@{u.handle} · {q.time}</span></div>
-          <h3 className="qrow-title">{q.title}</h3>
-          <p className="qrow-body">{q.body}</p>
-          {tagPills(q.tags)}
-        </div>
-        <div className="qrow-right">
-          {badge(q)}
-          <div className="qrow-metrics">
-            <span className="qna-ans"><Icon name="comment" className="xs"/>{q.answers}</span>
-            <span><Icon name="eye" className="xs"/>{fmt(q.views)}</span>
-            <span><Icon name="bookmark" className="xs"/>{q.saves}</span>
-          </div>
-        </div>
-      </article>
-    )
-  }
-
-  // Grouped mode buckets — open → answered → resolved → closed.
-  const GROUPS = [
-    { key:'open',     label:'Open',     dot:'var(--emerald-bright)' },
-    { key:'answered', label:'Answered', dot:'var(--brass)' },
-    { key:'resolved', label:'Resolved', dot:'var(--emerald-deep)' },
-    { key:'closed',   label:'Closed',   dot:'var(--muted)' },
+  const FILTERS = [
+    { value: 'ALL', label: t('list.filter_all') },
+    { value: 'OPEN', label: t('state.unanswered') },
+    { value: 'ANSWERED', label: t('state.answered') },
   ]
-  const groupKey = (q) => q.hasAcceptedAnswer ? 'resolved' : (q.status || '').toLowerCase()
+  const list = items.filter(q => filter === 'ALL' ? true : filter === 'OPEN' ? questionState(q) === 'open' : questionState(q) === 'answered')
+
+  // infinite scroll: load the next page when the sentinel nears the viewport
+  const sentinel = React.useRef(null)
+  const moreRef = React.useRef(loadMore)
+  React.useEffect(() => { moreRef.current = loadMore })
+  React.useEffect(() => {
+    const el = sentinel.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) moreRef.current() }, { rootMargin: '600px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [list.length, hasMore, loading])
+
+  const ask = <Button type="button" onClick={() => openCompose('QUESTION')} className="h-11 px-4 sm:h-9"><Icon name="compose" className="size-4"/>{t('list.ask')}</Button>
 
   return (
-    <div className="main center qna-page">
-      <div className="col-main">
-        <div className="phead">
-          <div>
-            <h1>Academic <em>Q&amp;A</em></h1>
-            <p className="sub">Ask, answer, and verify. Scholars mark best answers; question authors accept and rate responses.</p>
-          </div>
-          <button className="btn btn-primary btn-lg" onClick={() => openCompose('QUESTION')}><Icon name="compose" className="sm"/>Ask a question</button>
-        </div>
+    <Page width="wide" className="@container">
+      <PageHeader title={<>{t('list.title_lead')} {t('list.title_em')}</>} subtitle={<span className="max-sm:hidden">{t('list.sub')}</span>} actions={ask}/>
 
-        <div className="tabs">
-          <button className={'tab ' + (tab==='DISCOVER'?'on':'')} onClick={() => setTab('DISCOVER')}>Discover</button>
-          <button className={'tab ' + (tab==='FOLLOWING'?'on':'')} onClick={() => setTab('FOLLOWING')}>Following</button>
-        </div>
-
-        <div className="list-toolbar">
-          <ViewSeg value={view} onChange={setView}/>
-          <div className="chips">
-            {['ANSWERED','ALL'].map(f => (
-              <button key={f} className={'chip ' + (filter===f ? 'on' : '')} onClick={() => setFilter(f)}>{f[0]+f.slice(1).toLowerCase()}</button>
-            ))}
-          </div>
-        </div>
-
-        {loading ? <Loader label="Loading questions…"/>
-          : !list.length ? <EmptyState icon="qna" title="No questions here" sub="Be the first to ask one."/>
-          : view === 'grouped' ? (
-            <div className="list-groups">
-              {GROUPS.map(g => {
-                const items = list.filter(q => groupKey(q) === g.key)
-                if (!items.length) return null
-                return (
-                  <section className="lg-group" key={g.key}>
-                    <div className="lg-head">
-                      <span className="lg-dot" style={{ background:g.dot }}/>
-                      <h2>{g.label}</h2>
-                      <span className="lg-count">{items.length}</span>
-                      <span className="lg-line"/>
-                    </div>
-                    <div className="qna-list" data-view="feed">{items.map((q, i) => QCard(q, i))}</div>
-                  </section>
-                )
-              })}
-            </div>
-          ) : view === 'compact' ? (
-            <div className="qna-list" data-view="compact">{list.map((q, i) => QRow(q, i))}</div>
-          ) : (
-            <div className="qna-list" data-view={view}>{list.map((q, i) => QCard(q, i))}</div>
-          )}
-
-        {!loading && !!list.length && hasMore && (
-          <button className="btn btn-secondary btn-block mt-12" disabled={more} onClick={loadMore}>{more ? 'Loading…' : 'Load more'}</button>
-        )}
+      {/* which questions (feed) at the start, which state at the end — one row from 600 px */}
+      <div className="sm:flex sm:items-start sm:justify-between sm:gap-6">
+        <Pills label={t('list.feeds')} value={tab} onChange={setTab}
+          items={[{ value: 'DISCOVER', label: t('list.discover') }, { value: 'FOLLOWING', label: t('list.following') }]}/>
+        <Pills label={t('list.filter_label')} value={filter} onChange={setFilter} items={FILTERS}/>
       </div>
-    </div>
+      {!loading && <TagStrip items={items}/>}
+
+      {loading ? (
+        <div className={GRID} aria-busy="true" aria-label={t('list.loading_label')}>
+          {[0, 1, 2, 3, 4, 5].map(i => <QuestionCardSkeleton key={i} tile withCover={i % 3 !== 1}/>)}
+        </div>
+      ) : !list.length ? (
+        <EmptyState icon="qna" title={filter === 'ALL' ? t('list.empty_title') : t('list.empty_filter_title')} text={filter === 'ALL' ? t('list.empty_sub') : t('list.empty_filter_sub')}
+          action={filter === 'ALL' ? ask : null}/>
+      ) : (
+        <div className={GRID}>
+          {list.map((q, i) => <QuestionCard key={q.id} q={q} variant="tile" eager={i < 3}/>)}
+        </div>
+      )}
+
+      {!loading && !!list.length && (
+        hasMore
+          ? <div className="flex justify-center px-4 pt-6" ref={sentinel}><Button type="button" variant="secondary" className="h-11 sm:h-9" disabled={more} onClick={loadMore}>{more ? t('list.loading') : t('list.load_more')}</Button></div>
+          : <p className="px-4 pt-8 text-center text-footnote text-muted-foreground">{t('list.caught_up')}</p>
+      )}
+    </Page>
   )
 }

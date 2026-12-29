@@ -31,7 +31,7 @@
 .ch-poll-head{ display:flex;align-items:center;gap:8px; }
 .ch-poll-kind{
   flex:1;display:inline-flex;align-items:center;gap:5px;
-  font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+  font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted-ink);
 }
 .ch-row.mine .ch-poll-kind{ color:rgba(255,255,255,.65); }
 .ch-poll-closed{
@@ -48,7 +48,7 @@
   font:inherit;font-size:13px;color:inherit;text-align:start;cursor:pointer;
 }
 .ch-poll-opt:disabled{ cursor:default; }
-.ch-poll-opt:not(:disabled):hover{ border-color:var(--gold); }
+@media (hover:hover) and (pointer:fine){.ch-poll-opt:not(:disabled):hover{ border-color:var(--gold); }}
 .ch-poll-opt.mine{ border-color:var(--navy); }
 .ch-poll-opt.right{ border-color:var(--good);background:var(--good-wash); }
 .ch-poll-opt.wrong{ border-color:var(--danger); }
@@ -79,7 +79,7 @@
 }
 .ch-poll-foot{
   display:flex;align-items:center;gap:12px;
-  font-size:11.5px;color:var(--muted);
+  font-size:11.5px;color:var(--muted-ink);
 }
 .ch-row.mine .ch-poll-foot{ color:rgba(255,255,255,.6); }
 .ch-poll-act{
@@ -96,7 +96,7 @@
   border-radius:var(--r);border:1px solid var(--line);background:var(--card-2);
   text-decoration:none;color:inherit;min-width:min(240px,64vw);
 }
-.ch-loc:hover{ border-color:var(--gold); }
+@media (hover:hover) and (pointer:fine){.ch-loc:hover{ border-color:var(--gold); }}
 .ch-row.mine .ch-loc{ border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.1); }
 .ch-loc-pin{
   width:34px;height:34px;border-radius:50%;flex:0 0 auto;
@@ -130,7 +130,7 @@
 .ch-contact-body{ flex:1;min-width:0;display:grid;gap:1px; }
 .ch-contact-name{ font-size:13.5px;font-weight:600; }
 .ch-contact-tel{ font-size:12px;color:inherit;opacity:.75;text-decoration:none; }
-.ch-contact-tel:hover{ text-decoration:underline; }
+@media (hover:hover) and (pointer:fine){.ch-contact-tel:hover{ text-decoration:underline; }}
 .ch-contact-act{
   border:1px solid var(--line);background:var(--card);cursor:pointer;
   border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;color:var(--ink-soft);
@@ -164,11 +164,11 @@
   border:1px solid var(--line);background:var(--card);
   cursor:pointer;text-align:start;font:inherit;color:inherit;
 }
-.pc-kind:hover{ border-color:var(--gold); }
+@media (hover:hover) and (pointer:fine){.pc-kind:hover{ border-color:var(--gold); }}
 .pc-kind.on{ border-color:var(--navy);background:var(--wash); }
 .pc-kind .ico{ grid-row:span 2;color:var(--navy); }
 .pc-kind-l{ font-size:13.5px;font-weight:600;color:var(--navy-deep); }
-.pc-kind-h{ font-size:11.5px;color:var(--muted); }
+.pc-kind-h{ font-size:11.5px;color:var(--muted-ink); }
 
 .pc-opt{ display:flex;gap:6px;align-items:center;margin-bottom:6px; }
 .pc-opt .field{ flex:1;min-width:0; }
@@ -177,7 +177,7 @@
   display:grid;place-items:center;
   border:1px solid var(--line);background:var(--card);color:transparent;
 }
-.pc-correct:hover{ border-color:var(--good);color:var(--line); }
+@media (hover:hover) and (pointer:fine){.pc-correct:hover{ border-color:var(--good);color:var(--line); }}
 .pc-correct.on{ border-color:var(--good);background:var(--good);color:#fff; }
 
 .pc-two{ display:grid;grid-template-columns:1fr 1fr;gap:10px; }
@@ -228,7 +228,7 @@
 .fm-field{ display:flex; flex-direction:column; gap:6px; }
 .fm-field > span{ font:600 13px/1 var(--sans); color:var(--ink-2); }
 .fm-field > span small{
-  margin-inline-start:6px; font-weight:500; font-size:11.5px; color:var(--muted);
+  margin-inline-start:6px; font-weight:500; font-size:11.5px; color:var(--muted-ink);
 }
 .fm-field textarea.field{ resize:vertical; min-height:74px; line-height:1.5; }
 
@@ -239,7 +239,7 @@
   cursor:pointer;
   transition:background .14s ease, border-color .14s ease, color .14s ease;
 }
-.fm-btn:hover{ border-color:var(--navy); color:var(--navy); background:var(--card-2); }
+@media (hover:hover) and (pointer:fine){.fm-btn:hover{ border-color:var(--navy); color:var(--navy); background:var(--card-2); }}
 .fm-btn:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
 .fm-btn:disabled{ opacity:.55; cursor:progress; }
 

@@ -6,27 +6,32 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Icon, Avatar, showToast } from '../components/ui.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Page, PageHeader, Pills, EmptyState, ListSkeleton } from '@/components/nibras/kit'
+import { Icon, Avatar, showToast, pressKey } from '../components/ui.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
-import { Loader, EmptyState } from '../components/states.jsx'
-import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
 
-// Per-activity-type glyph + tint for the row badge (the title text comes from
-// the server's `label`, so this is purely the icon).
+// Per-activity-type glyph for the row tile (the title text comes from the server's `label`, so this is purely the icon).
+// One quiet tint for every tile, like the mobile "Your activity" rows.
 const META = {
-  POST_CREATED:['compose','#426a5a'], POST_REACTION:['heart','#b3453e'], POST_COMMENT:['comment','#1f4e7e'],
-  POST_COMMENT_REACTION:['heart','#b3453e'], POST_SHARE:['share','#1f4e7e'], POST_SAVED:['bookmark','#1f4e7e'],
-  REEL_WATCH:['reels','#6b5b8a'],
-  GLOBAL_SEARCH:['search','#8a93a3'], HASHTAG_SEARCH:['hash','#1f4e7e'], MENTION_LOOKUP:['at','#6b5b8a'],
-  USER_MENTIONED:['at','#6b5b8a'], PROFILE_VIEW:['eye','#1f4e7e'], FOLLOWED_USER:['follow','#426a5a'],
-  QNA_QUESTION_CREATED:['qna','#8a93a3'], QNA_QUESTION_SAVED:['bookmark','#1f4e7e'], QNA_ANSWER_CREATED:['reply','#1f4e7e'],
-  QNA_REANSWER_CREATED:['reply','#1f4e7e'], QNA_ANSWER_REACTION:['heart','#b3453e'],
-  RESEARCH_PUBLISHED:['research','#426a5a'], RESEARCH_SAVED:['bookmark','#1f4e7e'], RESEARCH_REACTION:['heart','#b3453e'],
-  RESEARCH_COMMENT:['comment','#1f4e7e'], RESEARCH_COMMENT_REACTION:['heart','#b3453e'],
-  STORY_VIEWED:['eye','#1f4e7e'], STORY_REACTED:['heart','#b3453e'], STORY_REPLIED:['reply','#1f4e7e'], STORY_POLL_VOTED:['qna','#6b5b8a'],
-  SOUND_USED:['music','#1f4e7e'],
+  POST_CREATED:'compose', POST_REACTION:'heart', POST_COMMENT:'comment',
+  POST_COMMENT_REACTION:'heart', POST_SHARE:'share', POST_SAVED:'bookmark',
+  REEL_WATCH:'reels',
+  GLOBAL_SEARCH:'search', HASHTAG_SEARCH:'hash', MENTION_LOOKUP:'at',
+  USER_MENTIONED:'at', PROFILE_VIEW:'eye', FOLLOWED_USER:'follow',
+  QNA_QUESTION_CREATED:'qna', QNA_QUESTION_SAVED:'bookmark', QNA_ANSWER_CREATED:'reply',
+  QNA_REANSWER_CREATED:'reply', QNA_ANSWER_REACTION:'heart',
+  RESEARCH_PUBLISHED:'research', RESEARCH_SAVED:'bookmark', RESEARCH_REACTION:'heart',
+  RESEARCH_COMMENT:'comment', RESEARCH_COMMENT_REACTION:'heart',
+  STORY_VIEWED:'eye', STORY_REACTED:'heart', STORY_REPLIED:'reply', STORY_POLL_VOTED:'qna',
+  SOUND_USED:'music',
 }
+
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+const TILE = 'grid size-11 flex-none place-items-center rounded-lg bg-accent text-accent-foreground [&_.ico]:size-5'
+const ROW = 'flex min-h-16 items-center gap-3 px-4 py-2.5 sm:-mx-3 sm:px-3'
 
 // Tabs → the activity `types` they request from the server. MENTIONS is the
 // odd one out: it renders the unified mentions-OF-me feed (GET /mentions/me —
@@ -62,8 +67,6 @@ function bucketOf(createdAt) {
 
 export function ActivityPage() {
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const me = user || { initials:'Y', avc:'linear-gradient(135deg,#1f4e7e,#00172f)' }
   const [filter, setFilter] = React.useState('ALL')
   const [items, setItems] = React.useState([])
   const [loading, setLoading] = React.useState(true)
@@ -131,81 +134,81 @@ export function ActivityPage() {
   for (const a of items) { const b = bucketOf(a.createdAt); grouped.push({ a, head: b !== prevBucket ? b : null }); prevBucket = b }
 
   return (
-    <div className="main center">
-      <div className="col-main ntf-page">
-        <div className="phead">
+    <Page>
+      <PageHeader title="Your activity" subtitle="Everything you’ve posted, liked, saved, shared, watched, asked, and searched."
+        /* Clear-all erases ACTIVITY history — the mentions feed is not
+           activity rows and is not deletable, so don't offer it there. */
+        actions={items.length > 0 && !isMentions && (
+          <Button type="button" variant="ghost" size="sm" className="h-9 cursor-pointer text-danger hover:bg-danger-soft hover:text-danger [&_.ico]:size-4" onClick={clearAll}><Icon name="trash"/>Clear all</Button>
+        )}>
+        <Pills label="Activity type" value={filter} onChange={setFilter} items={FILTERS.map(([value, label]) => ({ value, label }))}/>
+      </PageHeader>
+
+      <button type="button" onClick={() => navigate('/reels/watched')} className={cn(ROW, 'w-full cursor-pointer text-start hover:bg-muted/60', FOCUS)}>
+        <span className={TILE}><Icon name="reels"/></span>
+        <span className="flex min-w-0 flex-1 flex-col"><b className="text-callout font-semibold text-foreground">Watched reels</b><span className="truncate text-sm text-muted-foreground">Your reel watch history</span></span>
+        <span className="text-muted-foreground [&_.ico]:size-4 rtl:[&_.ico]:-scale-x-100"><Icon name="chevright"/></span>
+      </button>
+
+      {loading ? <div role="status" aria-label={isMentions ? 'Loading your mentions…' : 'Loading activity…'}><ListSkeleton rows={6}/></div>
+        : !items.length ? (isMentions
+          ? <EmptyState icon="at" title="No mentions yet" text="When someone @mentions you in a post, comment, research, or Q&A, it will appear here."/>
+          : <EmptyState icon="list" title="No activity yet" text="Your actions across Nibras will appear here."/>)
+        : (
           <div>
-            <h1>Your <em>activity</em></h1>
-            <p className="sub">Everything you’ve posted, liked, saved, shared, watched, asked, and searched.</p>
-          </div>
-          <div className="flex gap-8" style={{ flexWrap:'wrap' }}>
-            <button className="btn btn-secondary" onClick={() => navigate('/reels/watched')}><Icon name="reels" className="sm"/>Watch history</button>
-            {/* Clear-all erases ACTIVITY history — the mentions feed is not
-                activity rows and is not deletable, so don't offer it there. */}
-            {items.length > 0 && !isMentions && <button className="btn btn-secondary" onClick={clearAll}><Icon name="trash" className="sm"/>Clear all</button>}
-          </div>
-        </div>
-
-        <div className="tabs">
-          {FILTERS.map(([k, lab]) => <button key={k} className={'tab ' + (filter === k ? 'on' : '')} onClick={() => setFilter(k)}>{lab}</button>)}
-        </div>
-
-        {loading ? <Loader label={isMentions ? 'Loading your mentions…' : 'Loading activity…'}/>
-          : !items.length ? (isMentions
-            ? <EmptyState icon="at" title="No mentions yet" sub="When someone @mentions you in a post, comment, research, or Q&A, it will appear here."/>
-            : <EmptyState icon="list" title="No activity yet" sub="Your actions across Nibras will appear here."/>)
-          : (
-            <div className="card t-stagger" style={{ overflow:'hidden' }}>
-              {grouped.map(({ a, head }) => {
-                if (isMentions) {
-                  // A /mentions/me row: the ACTOR's face, where it happened,
-                  // the snippet captured at mention time, and the deep link.
-                  const u = a._actor
-                  return (
-                    <React.Fragment key={a.key}>
-                      {head && <div className="ntf-group">{head}</div>}
-                      <div className={'ntf-row' + (a.deepLink ? '' : ' static')} style={{ cursor: a.deepLink ? 'pointer' : 'default' }} onClick={() => open(a)}>
-                        <div className="ntf-avatar" role={u?.id ? 'button' : undefined}
-                          onClick={(e) => { if (u?.id) { e.stopPropagation(); navigate(`/u/${u.id}`) } }}>
-                          <Avatar initials={u.initials} color={u.avc} size={42} src={u.profileImage}/>
-                          <span className="ntf-badge" style={{ background:'#6b5b8a' }}><Icon name="at" className="xs"/></span>
-                        </div>
-                        <div className="ntf-body">
-                          <p><b>{u.full}</b> <span className="muted">mentioned you {MENTION_SOURCE[a.sourceType] || ''}</span></p>
-                          {a.snippet && <p className="muted" dir="auto" style={{ marginTop:3 }}>“{a.snippet}”</p>}
-                          <small className="muted">{a.time} ago</small>
-                        </div>
-                      </div>
-                    </React.Fragment>
-                  )
-                }
-                const [icon, tint] = META[a.type] || ['bell', '#8a93a3']
+            {grouped.map(({ a, head }) => {
+              const heading = head && <h2 className="px-4 pb-1.5 pt-5 text-callout font-bold text-foreground sm:px-0">{head}</h2>
+              const rowCls = cn(ROW, 'outline-none', a.deepLink && 'cursor-pointer hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')
+              const rowProps = a.deepLink ? { role: 'link', tabIndex: 0, onClick: () => open(a), onKeyDown: (e) => { if (e.target === e.currentTarget) pressKey(e) } } : {}
+              if (isMentions) {
+                // A /mentions/me row: the ACTOR's face, where it happened,
+                // the snippet captured at mention time, and the deep link.
+                const u = a._actor
                 return (
-                  <React.Fragment key={a.id}>
-                    {head && <div className="ntf-group">{head}</div>}
-                    <div className={'ntf-row' + (a.deepLink ? '' : ' static')} style={{ cursor: a.deepLink ? 'pointer' : 'default' }} onClick={() => open(a)}>
-                      <div className="ntf-avatar">
-                        <Avatar initials={me.initials} color={me.avc} size={42} src={me.profileImage}/>
-                        <span className="ntf-badge" style={{ background: tint }}><Icon name={icon} className="xs"/></span>
+                  <React.Fragment key={a.key}>
+                    {heading}
+                    <div className={rowCls} data-nb-row {...rowProps}>
+                      <div className={cn('relative flex-none rounded-full', u?.id && 'cursor-pointer', FOCUS)} role={u?.id ? 'button' : undefined} tabIndex={u?.id ? 0 : undefined} onKeyDown={u?.id ? pressKey : undefined}
+                        aria-label={u?.id ? `${u.full || 'Member'} — profile` : undefined}
+                        onClick={(e) => { if (u?.id) { e.stopPropagation(); navigate(`/u/${u.id}`) } }}>
+                        <Avatar initials={u.initials} color={u.avc} size={44} src={u.profileImage}/>
+                        <span className="absolute -bottom-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background [&_.ico]:size-3" aria-hidden="true"><Icon name="at"/></span>
                       </div>
-                      <div className="ntf-body">
-                        <p><b>{a.label}</b>{a.subtitle && <> <span className="muted">{a.subtitle}</span></>}</p>
-                        <small className="muted">{a.time}</small>
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="text-callout leading-snug text-foreground"><b className="font-semibold">{u.full}</b> <span className="text-muted-foreground">mentioned you {MENTION_SOURCE[a.sourceType] || ''}</span></p>
+                        {a.snippet && <p className="line-clamp-2 text-sm text-muted-foreground" dir="auto">“{a.snippet}”</p>}
                       </div>
-                      <button className="icon-btn" title="Remove" onClick={(e) => { e.stopPropagation(); del(a.id) }}><Icon name="close" className="sm"/></button>
+                      <span className="flex-none text-footnote text-muted-foreground">{a.time} ago</span>
                     </div>
                   </React.Fragment>
                 )
-              })}
-            </div>
-          )}
-
-        {!loading && isMentions && mMore && (
-          <button className="btn btn-secondary ntf-more" style={{ marginTop:14 }} onClick={loadMoreMentions} disabled={mLoadingMore}>
-            {mLoadingMore ? 'Loading…' : 'Show more'}
-          </button>
+              }
+              return (
+                <React.Fragment key={a.id}>
+                  {heading}
+                  <div className={rowCls} data-nb-row {...rowProps}>
+                    <span className={TILE}><Icon name={META[a.type] || 'bell'}/></span>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <b className="truncate text-callout font-semibold text-foreground" dir="auto">{a.label}</b>
+                      {a.subtitle && <span className="line-clamp-2 text-sm text-muted-foreground" dir="auto">{a.subtitle}</span>}
+                    </div>
+                    <span className="flex-none text-footnote text-muted-foreground">{a.time}</span>
+                    <button type="button" className={cn('-me-2 grid size-11 flex-none cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-9 [&_.ico]:size-4', FOCUS)}
+                      title="Remove" aria-label={`Remove: ${a.label || 'activity'}`} onClick={(e) => { e.stopPropagation(); del(a.id) }}><Icon name="close"/></button>
+                  </div>
+                </React.Fragment>
+              )
+            })}
+          </div>
         )}
-      </div>
-    </div>
+
+      {!loading && isMentions && mMore && (
+        <div className="mt-4 flex justify-center">
+          <Button type="button" variant="secondary" className="cursor-pointer" onClick={loadMoreMentions} disabled={mLoadingMore}>
+            {mLoadingMore ? 'Loading…' : 'Show more'}
+          </Button>
+        </div>
+      )}
+    </Page>
   )
 }

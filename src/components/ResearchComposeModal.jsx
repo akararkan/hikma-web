@@ -44,7 +44,7 @@
    it is shown with the SERVER'S OWN WORDS and no Retry, because
    resubmitting identical text can only be refused identically.
 
-   Scholar / Researcher / Admin only.
+   Any signed-in user can publish research.
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -55,7 +55,7 @@ import { TagInput } from './TagInput.jsx'
 import { ModerationAlert, ModerationNotice } from './Moderation.jsx'
 import { renderMarkdown, renderPlain } from '../lib/richtext.js'
 import { isModerationError, isUnderReview, heldPublish } from '../lib/moderation.js'
-import { useAuth, hasRole } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
 import { normalizeTags } from '../api/tags.js'
 
@@ -136,7 +136,7 @@ function RmSection({ id, no, title, hint, tag, innerRef, children }) {
   )
 }
 
-/* ---- Contributor picker (§11) — researcher/scholar-only search (§9.6) ---- */
+/* ---- Contributor picker (§11) — any member can be added as a contributor ---- */
 function ContributorsField({ value, onChange, meId }) {
   const [q, setQ] = React.useState('')
   const [results, setResults] = React.useState([])
@@ -147,7 +147,7 @@ function ContributorsField({ value, onChange, meId }) {
     if (term.length < 2) { setResults([]); setLoading(false); return }
     let alive = true; setLoading(true)
     const t = setTimeout(() => {
-      api.users.searchList(term, { eligibleContributor: true, size: 8 })   // RESEARCHER / SCHOLAR only
+      api.users.searchList(term, { size: 8 })
         .then(list => { if (alive) setResults(list || []) })
         .catch(() => { if (alive) setResults([]) })
         .finally(() => { if (alive) setLoading(false) })
@@ -178,7 +178,7 @@ function ContributorsField({ value, onChange, meId }) {
             <Avatar initials={c.initials} color={c.avc} size={42} src={c.profileImage}/>
           </div>
           <div className="rm-contrib-main">
-            <div className="rm-contrib-name"><b>{c.full}</b> {c.verified && <Verify scholar/>}<span className="rm-contrib-handle">@{c.handle}</span></div>
+            <div className="rm-contrib-name"><b>{c.full}</b> {c.verified && <Verify/>}<span className="rm-contrib-handle"><bdi dir="ltr">@{c.handle}</bdi></span></div>
             <input className="inp rm-contrib-note" placeholder="Contribution note (e.g. Wrote the methodology section)"
               value={c.note} onChange={e => patch(i, 'note', e.target.value)}/>
           </div>
@@ -200,7 +200,7 @@ function ContributorsField({ value, onChange, meId }) {
 
       <div className="rm-search">
         <Icon name="search" className="sm"/>
-        <input placeholder="Search scholars & researchers to add…" value={q} onChange={e => setQ(e.target.value)}/>
+        <input placeholder="Search people to add…" value={q} onChange={e => setQ(e.target.value)}/>
         {loading && <span className="muted text-xs">…</span>}
       </div>
       {!!visible.length && (
@@ -209,8 +209,8 @@ function ContributorsField({ value, onChange, meId }) {
             <button key={u.id} className="rm-cand" onClick={() => add(u)}>
               <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
               <div className="rm-cand-tx">
-                <div className="rm-cand-name"><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
-                <div className="rm-cand-sub font-mono">@{u.handle} · {(u.role || 'member').toLowerCase()}</div>
+                <div className="rm-cand-name"><b>{u.full}</b> {u.verified && <Verify/>}</div>
+                <div className="rm-cand-sub font-mono"><bdi dir="ltr">@{u.handle}</bdi></div>
               </div>
               <span className="rm-cand-add"><Icon name="follow" className="sm"/>Add</span>
             </button>
@@ -218,7 +218,7 @@ function ContributorsField({ value, onChange, meId }) {
         </div>
       )}
       {q.trim().length >= 2 && !loading && !visible.length && (
-        <p className="rm-empty-hint">No eligible co-authors found. Only verified researchers & scholars can be added.</p>
+        <p className="rm-empty-hint">No matching people found.</p>
       )}
     </div>
   )
@@ -247,7 +247,7 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
   const [tags, setTags] = React.useState(normalizeTags(editResearch?.tags || []))
   const [visibility, setVisibility] = React.useState(editResearch?.visibility || 'PUBLIC')
   const [commentsEnabled, setComments] = React.useState(editResearch ? editResearch.commentsEnabled !== false : true)
-  const [downloadsEnabled, setDownloads] = React.useState(editResearch ? editResearch.downloadsEnabled !== false : true)
+  const downloadsEnabled = true   // no paper restricts its files (owner, 2026-12-27)
   const [scheduledAt, setScheduledAt] = React.useState(toLocalInput(editResearch?.scheduledPublishAt))
   const [publishNow, setPublishNow] = React.useState(false)
   // Right-rail "when to publish": draft | now | schedule. Derived state that
@@ -280,9 +280,8 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
   const mediaRef = React.useRef(null)
 
   /* ---- cover image ---- */
-  // The cover endpoint (and media/video) is gated to scholars/researchers; a plain
-  // USER gets a 403. Guard up-front so we never push an op that silently 403s.
-  const canCover = hasRole(user, 'SCHOLAR', 'RESEARCHER', 'ADMIN', 'SUPER_ADMIN')
+  // Cover / media / video are open to every signed-in user (no account types).
+  const canCover = !!user
   const [coverFile, setCoverFile] = React.useState(null)
   const [coverRemoved, setCoverRemoved] = React.useState(false)
   const coverRef = React.useRef(null)
@@ -423,7 +422,6 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
           },
           onSuccess: () => setMedia(prev => prev.filter(x => x._id !== m._id)),
         }))
-        if (coverFile && !canCover) showToast('Cover upload needs a Scholar or Researcher role — saved without it')
         if (coverFile && canCover) ops.push({
           id: 'cover', name: 'Uploading cover image',
           run: () => api.research.uploadCover(editResearch.id, coverFile),
@@ -478,7 +476,6 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
             })
           })
         }
-        if (coverFile && created?.id && !canCover) showToast('Cover upload needs a Scholar or Researcher role — published without it')
         if (coverFile && created?.id && canCover) ops.push({
           id: 'cover', name: 'Uploading cover image',
           run: () => api.research.uploadCover(created.id, coverFile),
@@ -717,7 +714,6 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
                     <span className="rm-cv-h font-mono">landscape · framed on the research card</span>
                   </button>
                 )}
-                {coverFile && !canCover && <small className="rm-warn"><Icon name="lock" className="xs"/> Cover image needs a Scholar / Researcher role.</small>}
 
                 {/* masthead */}
                 <div className="rm-mast">
@@ -737,7 +733,7 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
                   {videoShown ? (
                     <video className="rm-promo-vid" src={videoShown} poster={(thumbPreview || (videoRemoved ? null : existingThumb)) || undefined} controls playsInline/>
                   ) : (
-                    <button type="button" className="rm-promo-thumb" onClick={() => videoRef.current?.click()}><Icon name="play"/></button>
+                    <button aria-label="Play video" type="button" className="rm-promo-thumb" onClick={() => videoRef.current?.click()}><Icon name="play"/></button>
                   )}
                   <div className="rm-promo-tx">
                     <div className="rm-promo-t">Promo video <span className="muted">· optional</span></div>
@@ -885,10 +881,6 @@ export function ResearchComposeModal({ onClose, onCreated, editResearch = null, 
             <div className="rm-perm-row">
               <div className="rm-perm-tx"><span className="rm-perm-l">Allow comments</span><span className="rm-perm-h">Readers can discuss the work</span></div>
               <RailSwitch on={commentsEnabled} onChange={setComments}/>
-            </div>
-            <div className="rm-perm-row">
-              <div className="rm-perm-tx"><span className="rm-perm-l">Allow downloads</span><span className="rm-perm-h">Let readers save attached files</span></div>
-              <RailSwitch on={downloadsEnabled} onChange={setDownloads}/>
             </div>
 
             <div className="rm-pub-rule"/>

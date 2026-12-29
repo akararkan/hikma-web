@@ -1,0 +1,21 @@
+/* =========================================================
+   TOUCH / POINTER TARGETS — UI audit leftovers (WCAG 2.2 target size: ≥ 24 × 24 CSS px, ≥ 44 on touch where it fits).
+   Small text-like controls keep their LOOK and their place in the layout: the hit area grows with padding and the same
+   amount of negative margin, so nothing moves. The Reels overlay controls are on video, on phones, so they get the full
+   44 px. Imported after script.css; no !important.
+   ========================================================= */
+
+/* inline text controls: 18–21 px tall → ≥ 30 px hit area, layout unchanged */
+.pymk-name, .pymk-all, .xd-all { padding-block: 6px; margin-block: -6px; }
+.pc-handle { display: inline-block; padding-block: 4px; margin-block: -4px; }
+.pc-line { min-block-size: 24px; }
+a.pa-fact.lk { display: inline-flex; align-items: center; min-block-size: 24px; }
+.stx-find-input { min-block-size: 28px; }
+
+/* Reels overlay controls (on video): 44 × 44 hit areas around the existing glyphs */
+.rv-close { flex: none; min-inline-size: 44px; min-block-size: 44px; }
+.rvi-date, .rvi-name { padding-block: 12px; margin-block: -12px; min-inline-size: 24px; }
+.rvm-more { padding: 14px 8px; margin: -14px -8px; min-inline-size: 44px; min-block-size: 44px; }
+
+/* bare inputs inside a styled search wrapper: the wrapper is the visual box, so the input itself only needs to be tall enough */
+.explore-search input, .tb-search input, .stx-find input { min-block-size: 28px; }

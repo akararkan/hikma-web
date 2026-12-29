@@ -77,6 +77,8 @@ function paintTheme(choice) {
   const dark = choice === 'DARK' || (choice !== 'LIGHT' && osPrefersDark())
   if (dark) root.setAttribute('data-theme', 'dark')
   else root.removeAttribute('data-theme')
+  /* shadcn/ui and Tailwind's `dark:` variant read the `.dark` class (styles/tokens.generated.css); keep both in step. */
+  root.classList.toggle('dark', dark)
   /* Keep the browser chrome (address bar, form controls) in step. */
   root.style.colorScheme = dark ? 'dark' : 'light'
 }

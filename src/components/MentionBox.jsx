@@ -127,7 +127,7 @@ export const MentionBox = React.forwardRef(function MentionBox(
               <Avatar initials={u.initials} color={u.avc} size={32} src={u.profileImage}/>
               <span className="mention-meta">
                 <b>{u.full}</b>
-                <small>@{u.handle}{u.verified ? ' ·' : ''}</small>
+                <small><bdi dir="ltr">@{u.handle}</bdi>{u.verified ? ' ·' : ''}</small>
               </span>
             </button>
           ))}

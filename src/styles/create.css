@@ -1,0 +1,4 @@
+/* Create flow, upload tracker and progress — EMPTIED 2026-12-28 by the shadcn/Tailwind port.
+   The hub, the flow frame, the steps, the camera screen and the job UI are Tailwind + shadcn in components/create/* and
+   pages/CreatePage.jsx. The few class names other files still write (.cf-btn, .cj-tracker, .cj-dock) and the restyled
+   editors live in styles/nibras/create.css. This file stays only because styles/legacy.css imports it. */

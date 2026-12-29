@@ -1,0 +1,1151 @@
+{
+ "_comment": "Hand-derived vectors for the web ADAPTER (lib/mediaLayout.js → the cell shape MediaLayoutView draws). The decision itself is the SERVER contract in lib/mediaLayoutCore.js, refereed by layout-golden-vectors.json (58) + layout-geometry-vectors.json (86), run by tests/mediaLayoutGolden.test.js. Defaults: containerWidth 600, viewportHeight 900 (max frame height 720). Server rules reflected here: grid/mosaic frame is always 1:1 (a pair is stacked when both ratios >= 1, else side by side); Expand shows the WHOLE picture shortened to the max frame height with a fade + 'See full image'; SPLIT is honoured whenever the picture qualifies (the flag only decides whether the sheet OFFERS it); per-item Fit/Fill only applies to a carousel slide — grid cells always fill.",
+ "defaults": {
+  "containerWidth": 600,
+  "viewportHeight": 900
+ },
+ "cases": [
+  {
+   "name": "1:1 photo is shown as is",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 3000,
+     "height": 3000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "mode": "SINGLE",
+    "treatment": "ORIGINAL",
+    "frameRatio": 1,
+    "frameWidth": 600,
+    "frameHeight": 600,
+    "outsideRange": false,
+    "cellTreatments": [
+     "ORIGINAL"
+    ]
+   }
+  },
+  {
+   "name": "4:5 photo inside the range keeps its shape (width narrows to the 80% viewport cap)",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1350
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameWidth": 576,
+    "frameHeight": 720,
+    "outsideRange": false
+   }
+  },
+  {
+   "name": "exactly 3:4 is inside the range",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 3000,
+     "height": 4000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 0.75,
+    "frameWidth": 540,
+    "frameHeight": 720,
+    "outsideRange": false
+   }
+  },
+  {
+   "name": "4:3 photo",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 4000,
+     "height": 3000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.3333,
+    "frameWidth": 600,
+    "frameHeight": 450
+   }
+  },
+  {
+   "name": "3:2 photo",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 3000,
+     "height": 2000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.5,
+    "frameHeight": 400
+   }
+  },
+  {
+   "name": "16:9 photo",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.7778,
+    "frameHeight": 337.5
+   }
+  },
+  {
+   "name": "exactly 1.91:1 is inside the range",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1910,
+     "height": 1000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.91,
+    "frameHeight": 314.136,
+    "outsideRange": false
+   }
+  },
+  {
+   "name": "9:16 phone photo defaults to FIT inside a 3:4 frame with a backdrop",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1920
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 0.75,
+    "frameWidth": 540,
+    "frameHeight": 720,
+    "outsideRange": true,
+    "cells": [
+     {
+      "backdrop": true,
+      "crop": null,
+      "contentBox": {
+       "w": 0.75,
+       "h": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "9:16 photo with FILL crops to 3:4 around the centre",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1920,
+     "fitMode": "FILL"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FILL",
+    "frameRatio": 0.75,
+    "cells": [
+     {
+      "backdrop": false,
+      "crop": {
+       "x": 0,
+       "y": 0.125,
+       "w": 1,
+       "h": 0.75
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "FILL keeps the focal point (top) and never leaves the picture",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1920,
+     "fitMode": "FILL",
+     "focal": {
+      "x": 0.5,
+      "y": 0
+     }
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FILL",
+    "cells": [
+     {
+      "crop": {
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 0.75
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "1:4 screenshot EXPAND shows up to the max height with a fade",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 4000,
+     "fitMode": "EXPAND"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "EXPAND",
+    "frameWidth": 600,
+    "frameHeight": 720,
+    "frameRatio": 0.8333,
+    "cells": [
+     {
+      "truncated": true,
+      "backdrop": true,
+      "contentBox": {
+       "w": 0.3,
+       "h": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "9:16 EXPAND is truncated at 720",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1920,
+     "fitMode": "EXPAND"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "EXPAND",
+    "frameHeight": 720,
+    "cells": [
+     {
+      "truncated": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "EXPAND on a narrow container is not truncated when it already fits",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 2000,
+     "fitMode": "EXPAND"
+    }
+   ],
+   "options": {},
+   "containerWidth": 300,
+   "expect": {
+    "treatment": "EXPAND",
+    "frameWidth": 300,
+    "frameHeight": 600,
+    "cells": [
+     {
+      "truncated": false,
+      "crop": {
+       "h": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "EXPAND asked for an inside-range item stays original",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 4000,
+     "height": 3000,
+     "fitMode": "EXPAND"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.3333
+   }
+  },
+  {
+   "name": "EXPAND asked for a wide item falls back to FIT",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 2200,
+     "height": 1000,
+     "fitMode": "EXPAND"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 1.91
+   }
+  },
+  {
+   "name": "21:9 picture FIT inside 1.91:1",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 2100,
+     "height": 900
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 1.91,
+    "frameWidth": 600,
+    "frameHeight": 314.136,
+    "outsideRange": true,
+    "cells": [
+     {
+      "backdrop": true,
+      "contentBox": {
+       "w": 1,
+       "h": 0.8186
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "4:1 panorama defaults to FIT",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 4000,
+     "height": 1000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 1.91
+   }
+  },
+  {
+   "name": "4:1 panorama PAN runs wider than the card",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 4000,
+     "height": 1000,
+     "fitMode": "PAN"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "PAN",
+    "frameRatio": 1.91,
+    "frameWidth": 600,
+    "frameHeight": 314.136,
+    "cells": [
+     {
+      "panWidth": 1256.545
+     }
+    ]
+   }
+  },
+  {
+   "name": "PAN is only for pictures wider than 2.5:1 (exactly 2.5 falls back to FIT)",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 2500,
+     "height": 1000,
+     "fitMode": "PAN"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 1.91
+   }
+  },
+  {
+   "name": "4:1 panorama FILL crops the sides around the centre",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 4000,
+     "height": 1000,
+     "fitMode": "FILL"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FILL",
+    "cells": [
+     {
+      "crop": {
+       "x": 0.26125,
+       "y": 0,
+       "w": 0.4775,
+       "h": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "a tiny picture is never upscaled but is flagged",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 400,
+     "height": 300
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "cells": [
+     {
+      "tooSmall": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "an item without a size is treated as square (the box is reserved from the API normally)",
+   "items": [
+    {
+     "kind": "IMAGE"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1
+   }
+  },
+  {
+   "name": "narrow container (320) scales the frame down",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1350
+    }
+   ],
+   "options": {},
+   "containerWidth": 320,
+   "expect": {
+    "frameWidth": 320,
+    "frameHeight": 400
+   }
+  },
+  {
+   "name": "short viewport (600) caps the frame height at 480",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1350
+    }
+   ],
+   "options": {
+    "viewportHeight": 600
+   },
+   "expect": {
+    "frameWidth": 384,
+    "frameHeight": 480
+   }
+  },
+  {
+   "name": "video inside the range is a VIDEO cell shown as is",
+   "items": [
+    {
+     "kind": "VIDEO",
+     "width": 1920,
+     "height": 1080,
+     "durationMs": 14200
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "ORIGINAL",
+    "frameRatio": 1.7778,
+    "cells": [
+     {
+      "kind": "VIDEO"
+     }
+    ]
+   }
+  },
+  {
+   "name": "9:16 video fits inside 3:4 with bars",
+   "items": [
+    {
+     "kind": "VIDEO",
+     "width": 1080,
+     "height": 1920
+    }
+   ],
+   "options": {},
+   "expect": {
+    "treatment": "FIT",
+    "frameRatio": 0.75,
+    "outsideRange": true,
+    "cells": [
+     {
+      "kind": "VIDEO",
+      "backdrop": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "two squares make a carousel on a 1:1 frame",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 2000,
+     "height": 2000
+    }
+   ],
+   "options": {},
+   "expect": {
+    "mode": "CAROUSEL",
+    "frameRatio": 1,
+    "cellTreatments": [
+     "ORIGINAL",
+     "ORIGINAL"
+    ]
+   }
+  },
+  {
+   "name": "a 9:16 video after a square is FITTED, never cropped",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "VIDEO",
+     "width": 1080,
+     "height": 1920
+    }
+   ],
+   "options": {},
+   "expect": {
+    "mode": "CAROUSEL",
+    "frameRatio": 1,
+    "cellTreatments": [
+     "ORIGINAL",
+     "FIT"
+    ],
+    "cellBackdrops": [
+     false,
+     true
+    ]
+   }
+  },
+  {
+   "name": "FIRST frame mode clamps an outside-range first item into the range",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1080,
+     "height": 1920
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "frameMode": "FIRST"
+   },
+   "expect": {
+    "frameRatio": 0.75,
+    "cellTreatments": [
+     "FIT",
+     "FIT"
+    ]
+   }
+  },
+  {
+   "name": "TALLEST frame mode uses the tallest item",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 3000,
+     "height": 2000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1250
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "frameMode": "TALLEST"
+   },
+   "expect": {
+    "frameRatio": 0.8,
+    "cellTreatments": [
+     "FIT",
+     "ORIGINAL",
+     "FIT"
+    ]
+   }
+  },
+  {
+   "name": "SQUARE frame mode",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1920,
+     "height": 1080
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1250
+    }
+   ],
+   "options": {
+    "frameMode": "SQUARE"
+   },
+   "expect": {
+    "frameRatio": 1,
+    "cellTreatments": [
+     "FIT",
+     "FIT"
+    ]
+   }
+  },
+  {
+   "name": "LANDSCAPE frame mode",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1250
+    }
+   ],
+   "options": {
+    "frameMode": "LANDSCAPE"
+   },
+   "expect": {
+    "frameRatio": 1.91,
+    "frameHeight": 314.136,
+    "cellTreatments": [
+     "FIT",
+     "FIT"
+    ]
+   }
+  },
+  {
+   "name": "a carousel slide with FILL is cropped inside the shared frame",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1250,
+     "fitMode": "FILL"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "frameRatio": 1,
+    "cellTreatments": [
+     "ORIGINAL",
+     "FILL"
+    ],
+    "cells": [
+     {},
+     {
+      "crop": {
+       "x": 0,
+       "y": 0.1,
+       "w": 1,
+       "h": 0.8
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "two squares as a GRID are stacked: the grid frame is always 1:1",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "GRID"
+   },
+   "expect": {
+    "mode": "GRID",
+    "frameRatio": 1,
+    "frameWidth": 600,
+    "frameHeight": 600,
+    "cellTreatments": [
+     "FILL",
+     "FILL"
+    ],
+    "cells": [
+     {
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 0.5
+      }
+     },
+     {
+      "rect": {
+       "x": 0,
+       "y": 0.5,
+       "w": 1,
+       "h": 0.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "three items as a GRID: one large and two small",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "GRID"
+   },
+   "expect": {
+    "mode": "GRID",
+    "frameRatio": 1,
+    "cells": [
+     {
+      "rect": {
+       "x": 0,
+       "y": 0,
+       "w": 0.5,
+       "h": 1
+      }
+     },
+     {
+      "rect": {
+       "x": 0.5,
+       "y": 0,
+       "w": 0.5,
+       "h": 0.5
+      }
+     },
+     {
+      "rect": {
+       "x": 0.5,
+       "y": 0.5,
+       "w": 0.5,
+       "h": 0.5
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "four items as a 2x2 GRID",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "GRID"
+   },
+   "expect": {
+    "mode": "GRID",
+    "frameRatio": 1,
+    "cellCount": 4
+   }
+  },
+  {
+   "name": "five items as a MOSAIC show 4 tiles and +1",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "MOSAIC"
+   },
+   "expect": {
+    "mode": "MOSAIC",
+    "frameRatio": 1,
+    "cellCount": 4,
+    "cells": [
+     {
+      "overflowCount": 0
+     },
+     {},
+     {},
+     {
+      "overflowCount": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "twelve items are capped at 10 and the mosaic says +6",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "MOSAIC"
+   },
+   "expect": {
+    "mode": "MOSAIC",
+    "itemCount": 10,
+    "cellCount": 4,
+    "cells": [
+     {},
+     {},
+     {},
+     {
+      "overflowCount": 6
+     }
+    ]
+   }
+  },
+  {
+   "name": "GRID asked for six items becomes a MOSAIC",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "GRID"
+   },
+   "expect": {
+    "mode": "MOSAIC",
+    "cellCount": 4
+   }
+  },
+  {
+   "name": "MOSAIC asked for three items becomes a GRID",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    }
+   ],
+   "options": {
+    "mode": "MOSAIC"
+   },
+   "expect": {
+    "mode": "GRID",
+    "cellCount": 3
+   }
+  },
+  {
+   "name": "a grid cell always fills, whatever the per-item choice",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 1000
+    },
+    {
+     "kind": "IMAGE",
+     "width": 2000,
+     "height": 1000,
+     "fitMode": "FIT"
+    }
+   ],
+   "options": {
+    "mode": "GRID"
+   },
+   "expect": {
+    "mode": "GRID",
+    "cellTreatments": [
+     "FILL",
+     "FILL"
+    ],
+    "cellBackdrops": [
+     false,
+     false
+    ]
+   }
+  },
+  {
+   "name": "no items",
+   "items": [],
+   "options": {},
+   "expect": {
+    "cellCount": 0
+   }
+  },
+  {
+   "name": "SPLIT cuts a 1:6 screenshot into 5 slides that all sit inside the range",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 6000,
+     "fitMode": "SPLIT"
+    }
+   ],
+   "options": {
+    "enableSplit": true
+   },
+   "expect": {
+    "treatment": "SPLIT",
+    "cellCount": 5,
+    "frameRatio": 0.8333,
+    "cells": [
+     {
+      "crop": {
+       "x": 0,
+       "y": 0,
+       "w": 1,
+       "h": 0.2
+      }
+     },
+     {
+      "crop": {
+       "y": 0.2
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "SPLIT is honoured even with the offer flag off (the flag only decides what the sheet offers)",
+   "items": [
+    {
+     "kind": "IMAGE",
+     "width": 1000,
+     "height": 6000,
+     "fitMode": "SPLIT"
+    }
+   ],
+   "options": {},
+   "expect": {
+    "mode": "CAROUSEL",
+    "treatment": "SPLIT",
+    "cellCount": 5
+   }
+  }
+ ]
+}

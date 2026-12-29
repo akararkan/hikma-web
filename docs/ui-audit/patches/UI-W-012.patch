@@ -1,0 +1,45 @@
+--- a/src/styles/styles-responsive.css
++++ b/src/styles/styles-responsive.css
+@@ -517,14 +522,16 @@
+   .topbar-menu{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;color:var(--ink-soft);flex:none;margin-left:-4px;background:transparent}
+   .topbar-menu:active{background:var(--card-2)}
+   .sidebar{
+-    display:flex;position:fixed;top:0;left:0;bottom:0;z-index:118;
++    display:flex;position:fixed;top:0;inset-inline-start:0;bottom:0;z-index:118;
+     width:min(82vw,300px);height:100dvh;align-self:stretch;
+     padding:calc(16px + var(--safe-t)) 14px calc(16px + var(--safe-b)) calc(14px + var(--safe-l));
+-    background:var(--paper);border-right:1px solid var(--line);box-shadow:var(--shadow-lg);
++    background:var(--paper);border-inline-end:1px solid var(--line);box-shadow:var(--shadow-lg);
+     transform:translateX(-100%);transition:transform .28s cubic-bezier(.2,.8,.3,1);
+     overflow-y:auto;overscroll-behavior:contain;
+   }
+-  .sidebar.open{transform:none}
++  /* UI-W-012: in right-to-left the drawer lives on the right edge and slides in from it. */
++  :root[dir="rtl"] .sidebar{transform:translateX(100%)}
++  .sidebar.open,:root[dir="rtl"] .sidebar.open{transform:none}
+   /* Drawer header: brand + close */
+   .sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+   .sidebar-head .brand{display:flex;align-items:center;gap:10px;width:auto}
+--- a/src/styles/styles.css
++++ b/src/styles/styles.css
+@@ -318,6 +324,10 @@
+ .sidebar-toggle .ico{width:19px;height:19px;transition:transform .38s cubic-bezier(.22,.8,.24,1)}
+ /* chevron points left to collapse; rotates to point right to expand */
+ .app.sidebar-collapsed .sidebar-toggle .ico{transform:rotate(180deg)}
++/* UI-W-012: in right-to-left the sidebar sits on the right, so the chevron mirrors
++   ("collapse" points right, "expand" points left). */
++:root[dir="rtl"] .sidebar-toggle .ico{transform:scaleX(-1)}
++:root[dir="rtl"] .app.sidebar-collapsed .sidebar-toggle .ico{transform:scaleX(-1) rotate(180deg)}
+ .me-chip{
+   display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;
+   border-radius:999px;background:var(--card);border:1px solid var(--line);
+@@ -424,6 +437,9 @@
+     opacity:0;transform:translateX(-12px);
+     transition-delay:0s;
+   }
++  /* UI-W-012: collapse slides toward the sidebar's own edge in right-to-left too */
++  :root[dir="rtl"] .app.sidebar-collapsed .sidebar{transform:translateX(24px)}
++  :root[dir="rtl"] .app.sidebar-collapsed .sidebar > *{transform:translateX(12px)}
+ }
+ 
+ /* ---------- Page header ---------- */

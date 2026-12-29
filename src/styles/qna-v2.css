@@ -1,0 +1,13 @@
+/* =========================================================
+   Q&A v2 — what is left of the old sheet.
+
+   The question card, the detail page, the answers, the sticky answer bar and the cover picker were ported to Tailwind
+   (components/qna/*, pages/QnaPage.jsx, pages/QuestionPage.jsx) and to styles/nibras/qna.css; their rules are gone.
+   Only the list wrapper other pages still put around <QuestionCard> rows remains (SavedPage, ProfilePage).
+   ========================================================= */
+/* rows are square and sit on the page colour; the gap shows the slim grey seam between them */
+.qna-v2-list{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.qna-v2-list>*{border:1px solid var(--border);border-radius:var(--r-card)}
+
+/* the other question-card shells (explore results, tag rows): no tap flash, no double-tap zoom */
+.qna-card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}

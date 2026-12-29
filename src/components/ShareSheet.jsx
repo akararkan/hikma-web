@@ -24,9 +24,13 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react'
 import { Icon, fmt, showToast } from './ui.jsx'
+import { AppSheet } from './AppSheet.jsx'
 import { ModerationAlert } from './Moderation.jsx'
 import { isModerationError } from '../lib/moderation.js'
 import { api } from '../api/index.js'
+import { ShareV2, TYPE_OF_KIND, ShareAction, SHARE_TITLE } from './ShareSheetV2.jsx'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 
 const PATH = { post: 'posts', research: 'research', question: 'qna' }
 const SVC = {
@@ -49,11 +53,22 @@ export function openShare(opts = {}) {
   }
 }
 
+/** Guest mode mounts its own small share sheet in place of ShareHost (components/guest/GuestShare.jsx): same entry point, one door. */
+export function registerShareHost(fn) {
+  openFn = fn
+  return () => { if (openFn === fn) openFn = null }
+}
+
 export function ShareHost() {
   const [sheet, setSheet] = React.useState(null)
   React.useEffect(() => { openFn = (s) => setSheet(s); return () => { openFn = null } }, [])
+  const [legacy, setLegacy] = React.useState(null)           // sheet.id that fell back (an older server has no /share/options)
+  const fallback = React.useCallback(() => setLegacy(sheet?.id ?? null), [sheet])
   if (!sheet) return null
-  return <ShareModal key={sheet.id} sheet={sheet} onClose={() => setSheet(null)}/>
+  const v2 = !sheet.url && (sheet.contentType || TYPE_OF_KIND[sheet.kind]) && legacy !== sheet.id
+  return v2
+    ? <ShareV2 key={sheet.id} sheet={sheet} onClose={() => setSheet(null)} onFallback={fallback}/>
+    : <ShareModal key={sheet.id} sheet={sheet} onClose={() => setSheet(null)}/>
 }
 
 function ShareModal({ sheet, onClose }) {
@@ -121,64 +136,51 @@ function ShareModal({ sheet, onClose }) {
   const enc = encodeURIComponent(url)
   const encT = encodeURIComponent(title || 'Shared from Nibras')
   const SOCIAL = [
-    { key: 'wa', label: 'WhatsApp', color: '#1faf54', icon: 'message', href: `https://wa.me/?text=${encT}%20${enc}` },
-    { key: 'tg', label: 'Telegram', color: '#229ED9', icon: 'send',    href: `https://t.me/share/url?url=${enc}&text=${encT}` },
-    { key: 'x',  label: 'X',        color: '#1c2330', icon: 'share',   href: `https://twitter.com/intent/tweet?url=${enc}&text=${encT}` },
-    { key: 'em', label: 'Email',    color: '#8a93a3', icon: 'at',      href: `mailto:?subject=${encT}&body=${enc}` },
+    { key: 'wa', label: 'WhatsApp', icon: 'message', href: `https://wa.me/?text=${encT}%20${enc}` },
+    { key: 'tg', label: 'Telegram', icon: 'send',    href: `https://t.me/share/url?url=${enc}&text=${encT}` },
+    { key: 'x',  label: 'X',        icon: 'share',   href: `https://twitter.com/intent/tweet?url=${enc}&text=${encT}` },
+    { key: 'em', label: 'Email',    icon: 'at',      href: `mailto:?subject=${encT}&body=${enc}` },
   ]
   const canNative = typeof navigator !== 'undefined' && !!navigator.share
 
   return (
-    <div className="dlg-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="dlg share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
-        <div className="dlg-head">
-          <div className="dlg-ic"><Icon name="share"/></div>
-          <h3 id="share-title">Share</h3>
-          <button type="button" className="dlg-x" onClick={onClose} aria-label="Close"><Icon name="close" className="sm"/></button>
+    <AppSheet name="share" title="Share" detents={['half', 'full']} initialDetent="half" onClose={onClose}>
+      <div className="nb flex flex-col gap-3 text-start">
+        {title && <p className={SHARE_TITLE} dir="auto">{title}</p>}
+        {count != null && (
+          <div className="inline-flex w-fit items-center gap-1.5 rounded-pill bg-muted px-2.5 py-1 text-footnote font-medium tabular-nums text-muted-foreground [&_.ico]:size-3.5">
+            <Icon name="share"/>{fmt(count)} share{count === 1 ? '' : 's'}
+          </div>
+        )}
+
+        {kind === 'post' && (
+          <Textarea className="min-h-16 rounded-lg max-sm:text-base" placeholder="Add a note (optional)…" aria-label="Add a note (optional)" value={caption}
+            onChange={e => { setCaption(e.target.value); if (capErr) setCapErr(null) }}/>
+        )}
+        {/* The refusal sits with the note it is about, and the note stays put.
+            The second line is mechanics, not a hint: the copy the user just
+            asked for DID happen, and only the recorded share went with it. */}
+        {capErr && (
+          <>
+            <ModerationAlert error={capErr} onDismiss={() => setCapErr(null)}/>
+            <p className="text-xs leading-normal text-muted-foreground">
+              The link itself is fine. Only the note was refused, so nothing was attached and this share was not counted — edit the note and share again.
+            </p>
+          </>
+        )}
+
+        <div className="flex flex-wrap gap-x-1 gap-y-2" role="group" aria-label="Share to">
+          <ShareAction icon="link" label="Copy link" onClick={copy}/>
+          {canNative && <ShareAction icon="share" label="Share…" onClick={nativeShare}/>}
+          {SOCIAL.map(s => <ShareAction key={s.key} icon={s.icon} label={s.label} onClick={() => social(s.href)}/>)}
         </div>
 
-        <div className="dlg-body">
-          {title && <p className="share-title">{title}</p>}
-          {count != null && <div className="share-count"><Icon name="share" className="xs"/>{fmt(count)} share{count === 1 ? '' : 's'}</div>}
-
-          {kind === 'post' && (
-            <textarea className="field share-caption" placeholder="Add a note (optional)…" value={caption}
-              onChange={e => { setCaption(e.target.value); if (capErr) setCapErr(null) }}/>
-          )}
-          {/* The refusal sits with the note it is about, and the note stays put.
-              The second line is mechanics, not a hint: the copy the user just
-              asked for DID happen, and only the recorded share went with it. */}
-          {capErr && (
-            <>
-              <ModerationAlert error={capErr} onDismiss={() => setCapErr(null)}/>
-              <p className="muted text-xs" style={{ margin: '-4px 0 10px' }}>
-                The link itself is fine. Only the note was refused, so nothing was attached and this share was not counted — edit the note and share again.
-              </p>
-            </>
-          )}
-
-          <div className="share-grid">
-            <button type="button" className="share-act" onClick={copy}>
-              <span className="sa-ic" style={{ background: 'var(--emerald)' }}><Icon name="link"/></span>Copy link
-            </button>
-            {canNative && (
-              <button type="button" className="share-act" onClick={nativeShare}>
-                <span className="sa-ic" style={{ background: 'var(--ink-2)' }}><Icon name="share"/></span>Share…
-              </button>
-            )}
-            {SOCIAL.map(s => (
-              <button type="button" key={s.key} className="share-act" onClick={() => social(s.href)}>
-                <span className="sa-ic" style={{ background: s.color }}><Icon name={s.icon}/></span>{s.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="share-link-row">
-            <input className="field share-url" readOnly value={shown} onFocus={e => e.target.select()} aria-label="Share link"/>
-            <button type="button" className="btn btn-primary" onClick={copy}><Icon name="check" className="sm"/>Copy</button>
-          </div>
+        <div className="flex items-center gap-2 rounded-pill bg-muted py-1 pe-1 ps-4 focus-within:ring-2 focus-within:ring-ring">
+          <input readOnly value={shown} onFocus={e => e.target.select()} aria-label="Share link" dir="ltr"
+            className="min-w-0 flex-1 appearance-none border-0 bg-transparent text-sm text-muted-foreground shadow-none outline-none max-sm:text-base"/>
+          <Button type="button" size="sm" className="h-9 flex-none max-sm:h-11 max-sm:px-4 [&_.ico]:size-4" onClick={copy}><Icon name="check"/>Copy</Button>
         </div>
       </div>
-    </div>
+    </AppSheet>
   )
 }

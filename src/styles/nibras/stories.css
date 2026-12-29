@@ -1,0 +1,60 @@
+/* stories — the story stage (player + highlight viewer) and the Home tray.
+   Markup carries Tailwind classes; this sheet only holds what depends on the stage size, on state, or on motion.
+   Theme variables and logical properties only. The stage root has the `dark` class, so every variable below is the dark map. */
+
+/* ---------- 1 · stage size: the whole window on phones, a centred 9:16 card from 600px ---------- */
+.sp { --sp-h: 100dvh; --sp-w: 100vw; --sp-peek: calc(var(--sp-w) * 0.42); animation: sp-in 0.22s ease both; }
+@media (min-width: 37.5rem) {
+  .sp { --sp-h: min(calc(100dvh - 2rem), 53.75rem); --sp-w: calc(var(--sp-h) * 9 / 16); }
+}
+.sp-stage { transition: transform 0.18s ease, opacity 0.18s ease; will-change: transform; }
+/* top and bottom shade so white chrome reads on any picture */
+/* the top holds the full scrim behind the bars and the name row (small text), then lets go */
+.sp-shade { background: linear-gradient(180deg, var(--scrim) 0, var(--scrim) 3rem, transparent 30%, transparent 58%, var(--scrim) 100%); }
+.sp-media { display: block; inline-size: 100%; block-size: 100%; object-fit: contain; }
+
+/* previous / next buttons and the neighbours' cards sit beside the card, whatever its size */
+.sp-arrow-prev { inset-inline-start: max(0.5rem, calc(50% - var(--sp-w) / 2 - 4rem)); }
+.sp-arrow-next { inset-inline-end: max(0.5rem, calc(50% - var(--sp-w) / 2 - 4rem)); }
+.sp-peek-prev { inset-inline-start: calc(50% - var(--sp-w) / 2 - var(--sp-peek) - 6.75rem); }
+.sp-peek-next { inset-inline-end: calc(50% - var(--sp-w) / 2 - var(--sp-peek) - 6.75rem); }
+.sp-peek .avatar, .sp-peek-name { position: relative; }
+
+/* the avatar inside a story ring keeps a gap in the surface colour */
+.sp-ring .avatar { box-sizing: border-box; border: 2px solid var(--card); }
+/* Initials in a ringed avatar (tray card, stage header) are centred HERE as well as by the old `.avatar` rule: that rule
+   sits in the lowest layer, so any later rule that reaches the span would push the letters to the top corner. */
+.sp-ring .avatar, .fbst-ring .avatar { display: grid; place-items: center; text-align: center; line-height: 1; }
+
+/* very short landscape windows: the picture wins */
+@media (max-height: 32.5rem) and (orientation: landscape) {
+  .sp-reactions, .sp-caption { display: none; }
+}
+
+/* ---------- 2 · motion ---------- */
+.sp-frame { animation: sp-fade 0.18s ease both; }
+.sp-stage[data-nav="next"] { animation: sp-slide-next 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sp-stage[data-nav="prev"] { animation: sp-slide-prev 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+[dir="rtl"] .sp-stage[data-nav="next"] { animation-name: sp-slide-prev; }
+[dir="rtl"] .sp-stage[data-nav="prev"] { animation-name: sp-slide-next; }
+.sp.is-closing { animation: sp-out 0.24s ease forwards; pointer-events: none; }
+.sp-burst { animation: sp-burst 0.8s ease-out forwards; }
+/* a highlight's clock is a fixed length, so its live segment is timed here (duration and play state come inline) */
+.sp-fill-timed { transform: scaleX(0); animation: sp-fill linear forwards; }
+@keyframes sp-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sp-out { to { opacity: 0; transform: scale(0.97); } }
+@keyframes sp-fade { from { opacity: 0.4; } to { opacity: 1; } }
+@keyframes sp-slide-next { from { opacity: 0.2; transform: translateX(3.5rem) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes sp-slide-prev { from { opacity: 0.2; transform: translateX(-3.5rem) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes sp-burst { 0% { opacity: 0; transform: translateY(1.25rem) scale(0.6); } 25% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-7.5rem) scale(1); } }
+@keyframes sp-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-stage { transition: none; }
+  .sp-burst { animation: none; opacity: 0; }
+}
+
+/* ---------- 3 · forced colours: keep control and segment edges visible ---------- */
+@media (forced-colors: active) {
+  .sp-icon-btn, .sp-arrow, .sp-x, .sp-seen, .sp-react { border: 1px solid ButtonText; }
+  .sp-seg { border: 1px solid CanvasText; }
+}

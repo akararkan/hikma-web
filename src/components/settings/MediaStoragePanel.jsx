@@ -21,9 +21,10 @@
    exist.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { EmptyState, Loader, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { EmptyState, Loader, ErrorState } from './shared.jsx'
 import { api, MEDIA_TIERS } from '../../api/index.js'
 import { MEDIA_LIMITS } from '../../api/media.js'
 import { TIER_EDGE } from '../../lib/mediaTier.js'
@@ -71,10 +72,10 @@ function ResetToDefaults({ onDone }) {
   }
 
   return (
-    <div className="set-actions">
-      <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={run}>
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={run}>
         <Icon name="refresh" className="xs"/>{busy ? 'Resetting…' : 'Reset to defaults'}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -279,7 +280,7 @@ export function StoragePanel() {
         <>
           <div className="flex" style={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
             <div className="stx-figure">{fmtBytes(total)}</div>
-            <span className="muted text-sm">total</span>
+            <span className="text-muted-foreground text-sm">total</span>
           </div>
           <div className="stx-bar" role="img" aria-label={`Storage used: ${fmtBytes(total)}`}>
             {segs.map(s => (
@@ -293,16 +294,16 @@ export function StoragePanel() {
             ))}
           </div>
           {adj.total !== 0 && (
-            <p className="muted text-xs" style={{ marginTop: 8 }}>
+            <p className="text-muted-foreground text-xs" style={{ marginTop: 8 }}>
               Includes what you uploaded or deleted here just now — the server’s own figure catches up within the hour.
             </p>
           )}
         </>
       )}
-      <div className="set-actions" style={{ marginTop: 12 }}>
-        <button className="btn btn-ghost btn-sm" onClick={refresh} disabled={busy}>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+        <Button variant="ghost" size="sm" onClick={refresh} disabled={busy}>
           <Icon name="refresh" className="xs"/>{busy ? 'Refreshing…' : 'Refresh'}
-        </button>
+        </Button>
       </div>
     </SetCard>
   )

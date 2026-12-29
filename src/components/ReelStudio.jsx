@@ -242,7 +242,7 @@ export function ReelStudio({ file, initial, onCancel, onSave }) {
       <header className="rs-bar">
         <button className="rs-ghost" onClick={onCancel}>Cancel</button>
         <span className="rs-count">{items.length ? `${items.length}/${MAX_ITEMS}` : 'Tap a tool below'}</span>
-        <button className="btn btn-primary btn-sm" onClick={save}>Done</button>
+        <button className="rs-done" onClick={save}>Done</button>
       </header>
 
       <div className="rs-main">
@@ -280,7 +280,7 @@ export function ReelStudio({ file, initial, onCancel, onSave }) {
             placeholder="Type something…"
             onChange={e => setDraft(d => ({ ...d, text: e.target.value }))}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitText() } }}/>
-          <button className="btn btn-primary btn-sm" onClick={commitText}>Add</button>
+          <button className="rs-done" onClick={commitText}>Add</button>
         </div>
       )}
     </div>

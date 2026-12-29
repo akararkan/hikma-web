@@ -1,0 +1,60 @@
+--- a/src/styles/styles-responsive.css
++++ b/src/styles/styles-responsive.css
+@@ -73,7 +73,9 @@
+   }
+ 
+   /* Clear the bottom nav + home indicator under every page */
+-  .main{padding:14px 14px calc(88px + var(--safe-b))}
++  .main{padding:14px 14px calc(88px + var(--safe-b));--main-px:14px}
++  /* UI-W-019: the fixed bottom tab bar (60px + home indicator) must not hide the focused element */
++  :root{scroll-padding-bottom:calc(72px + var(--safe-b))}
+   .main.center{padding:14px 14px calc(88px + var(--safe-b))}
+ 
+   /* Prevent iOS auto-zoom on focus (needs ≥16px on the control) */
+--- a/src/styles/warm/settings.css
++++ b/src/styles/warm/settings.css
+@@ -279,13 +279,25 @@
+    reaching for, so it sits inside the content column's width.
+    ========================================================= */
+ .vg-banner{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--safe-b));max-width:520px;margin:0 auto;
+-  z-index:3000;padding:12px 14px;display:flex;align-items:center;gap:10px;
++  /* UI-W-013: on the shared scale (§7.2) — above the page, top bar (50) and bottom nav (60),
++     but BELOW the phone drawer (118) and dialogs. At 3000 it covered an open drawer's sign-out. */
++  z-index:var(--z-sticky);padding:12px 14px;display:flex;align-items:center;gap:10px;
+   box-shadow:0 18px 40px -18px rgba(13,21,32,.45)}
+ .vg-banner-txt{flex:1;line-height:1.4}
+ @media(max-width:720px){
+   /* above the bottom tab bar, not on it */
+   .vg-banner{left:10px;right:10px;bottom:calc(72px + var(--safe-b))}
+ }
++/* UI-W-010: while the banner floats, the end of the page must be able to scroll
++   clear of it — otherwise the last post's actions sit under the banner and
++   cannot be reached until it is dismissed. Extra bottom room only while it exists. */
++:root:has(.vg-banner) .main{padding-bottom:120px}
++/* UI-W-019: keyboard focus must not land under the floating banner either (WCAG 2.4.11) */
++:root:has(.vg-banner){scroll-padding-bottom:96px}
++@media(max-width:720px){
++  :root:has(.vg-banner) .main{padding-bottom:calc(176px + var(--safe-b))}
++  :root:has(.vg-banner){scroll-padding-bottom:calc(160px + var(--safe-b))}
++}
+ 
+ /* =========================================================
+    Overview tab — status tiles
+@@ -372,12 +387,16 @@
+   .settings-shell{display:block}
+   .set-side{
+     position:sticky;top:calc(56px + var(--safe-t));z-index:6;
+-    flex-direction:row;align-items:center;gap:8px;padding:8px 14px;margin:0 -14px 16px;
++    flex-direction:row;align-items:center;gap:8px;padding:8px var(--main-px, 14px);margin:0 calc(-1 * var(--main-px, 14px)) 16px;
+     border-radius:0;border-left:0;border-right:0;background:var(--card);
+     overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+     scroll-snap-type:x proximity;
+   }
+   .set-side::-webkit-scrollbar{display:none}
++  /* UI-W-019: a second sticky bar (this strip, 60px) sits under the 56px top bar on phones;
++     the global scroll-padding-top (76px) only clears the top bar, so keyboard focus and
++     anchors scrolled tiles UNDER the strip (focus obscured, WCAG 2.4.11). */
++  :root:has(.set-side){scroll-padding-top:calc(56px + var(--safe-t) + 76px)}
+   /* keep the grouping — it is the only thing that says Privacy owns seven of
+      these pills — but lay it flat as a divider label */
+   .set-group{display:flex;align-items:center;flex:none;margin:0 2px;padding:0;font-size:10px;opacity:.75}

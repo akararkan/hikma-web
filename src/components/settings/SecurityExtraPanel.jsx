@@ -6,11 +6,13 @@
    stx-* vocabulary.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useNavigate } from 'react-router-dom'
-import QRCode from 'qrcode'
+import { loadQr } from '../../lib/qr.js'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { Loader, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { Loader, ErrorState } from './shared.jsx'
 import { api } from '../../api/index.js'
 import { saveBlob } from '../../api/http.js'
 import { errorText, cooldownSecondsFrom } from '../../api/errors.js'
@@ -102,7 +104,7 @@ export function SecurityScorePanel() {
             <div className="stx-score-num" data-level={data.level} style={{ '--pct': data.score }}>
               <i><b>{data.score}</b><small>{LEVEL_LABEL[data.level] || humanEnum(data.level)}</small></i>
             </div>
-            <div className="muted text-sm" style={{ flex: 1, minWidth: 200 }}>
+            <div className="text-muted-foreground text-sm" style={{ flex: 1, minWidth: 200 }}>
               {LEVEL_COPY[data.level] || 'Review the items below.'}
             </div>
           </div>
@@ -116,9 +118,9 @@ export function SecurityScorePanel() {
                   {it.recommendation && <small>{it.recommendation}</small>}
                 </div>
                 {act && (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => goFix(act.to)}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => goFix(act.to)}>
                     {act.label}
-                  </button>
+                  </Button>
                 )}
               </div>
             )
@@ -153,10 +155,10 @@ function CodesReveal({ codes, onDone }) {
           each one signs you in once, in place of the 6-digit code.
         </span>
       </div>
-      <div className="set-actions">
-        <button className="btn btn-secondary btn-sm" onClick={() => copyText(codes.join('\n'), 'Recovery codes copied')}><Icon name="copy" className="xs"/>Copy all</button>
-        <button className="btn btn-secondary btn-sm" onClick={download}><Icon name="download" className="xs"/>Download .txt</button>
-        <button className="btn btn-ghost btn-sm" onClick={onDone}>Done</button>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+        <Button variant="outline" size="sm" onClick={() => copyText(codes.join('\n'), 'Recovery codes copied')}><Icon name="copy" className="xs"/>Copy all</Button>
+        <Button variant="outline" size="sm" onClick={download}><Icon name="download" className="xs"/>Download .txt</Button>
+        <Button variant="ghost" size="sm" onClick={onDone}>Done</Button>
       </div>
     </div>
   )
@@ -202,9 +204,10 @@ export function TwoFactorPanel() {
 
   React.useEffect(() => {
     if (!enrol?.provisioningUri || !canvasRef.current) return
-    QRCode.toCanvas(canvasRef.current, enrol.provisioningUri, {
+    const node = canvasRef.current
+    loadQr().then(QRCode => QRCode.toCanvas(node, enrol.provisioningUri, {
       width: 296, margin: 1, color: { dark: '#002147', light: '#FFFFFF' },
-    }).catch(() => showToast('Could not draw the QR code', 'err'))
+    })).catch(() => showToast('Could not draw the QR code', 'err'))
   }, [enrol])
 
   const begin = async () => {
@@ -293,19 +296,19 @@ export function TwoFactorPanel() {
         <div className="stx-qr">
           <div className="stx-qr-box"><canvas ref={canvasRef}/></div>
           <div className="stx-qr-side">
-            <p className="muted text-sm">Scan the code with your authenticator app (Google Authenticator, Aegis, 1Password), or type the secret in manually.</p>
+            <p className="text-muted-foreground text-sm">Scan the code with your authenticator app (Google Authenticator, Aegis, 1Password), or type the secret in manually.</p>
             <div className="stx-plate">
               <code>{enrol.secret}</code>
-              <button className="btn btn-ghost btn-sm" onClick={() => copyText(enrol.secret, 'Secret copied')}><Icon name="copy" className="xs"/>Copy</button>
+              <Button variant="ghost" size="sm" onClick={() => copyText(enrol.secret, 'Secret copied')}><Icon name="copy" className="xs"/>Copy</Button>
             </div>
             <label className="field-label" htmlFor={totpId} style={{ marginTop: 12 }}>6-digit code</label>
-            <input className="field" id={totpId} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+            <Input id={totpId} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
               placeholder="000000" value={code}
               onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
               onKeyDown={e => { if (e.key === 'Enter') verify() }}/>
-            <div className="set-actions">
-              <button className="btn btn-primary btn-sm" disabled={busy || code.trim().length !== 6} onClick={verify}><Icon name="check" className="xs"/>Verify</button>
-              <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => { setEnrol(null); setCode('') }}>Cancel</button>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+              <Button size="sm" disabled={busy || code.trim().length !== 6} onClick={verify}><Icon name="check" className="xs"/>Verify</Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setEnrol(null); setCode('') }}>Cancel</Button>
             </div>
           </div>
         </div>
@@ -316,23 +319,23 @@ export function TwoFactorPanel() {
           </ControlRow>
           <ControlRow title="Recovery codes"
             desc={`${status.recoveryCodesRemaining ?? 0} unused ${(status.recoveryCodesRemaining ?? 0) === 1 ? 'code' : 'codes'} left. Each one signs you in once if your authenticator is unavailable — without them and the app, only an administrator can restore access.`}>
-            <button className="btn btn-secondary btn-sm" onClick={regenerate}><Icon name="refresh" className="xs"/>Regenerate recovery codes</button>
+            <Button variant="outline" size="sm" onClick={regenerate}><Icon name="refresh" className="xs"/>Regenerate recovery codes</Button>
           </ControlRow>
           {codes && <CodesReveal codes={codes} onDone={() => setCodes(null)}/>}
-          <div className="set-actions">
-            <button className="btn btn-danger btn-sm" onClick={turnOff}>Turn off</button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+            <Button variant="outline" size="sm" className="border-destructive/40 text-danger hover:bg-danger-soft hover:text-danger dark:border-destructive/50" onClick={turnOff}>Turn off</Button>
           </div>
         </>
       ) : (
         <>
-          <p className="muted text-sm">
+          <p className="text-muted-foreground text-sm">
             Adds a second step to every sign-in: your password, then a 6-digit code from an
             authenticator app (Google Authenticator, Authy, 1Password, Aegis). You’ll also get ten
             single-use recovery codes for the day your phone isn’t to hand. Setup takes about a minute.
           </p>
           {codes && <CodesReveal codes={codes} onDone={() => setCodes(null)}/>}
-          <div className="set-actions">
-            <button className="btn btn-primary btn-sm" disabled={busy} onClick={begin}><Icon name="shield" className="xs"/>Turn on 2FA</button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+            <Button size="sm" disabled={busy} onClick={begin}><Icon name="shield" className="xs"/>Turn on 2FA</Button>
           </div>
         </>
       )}
@@ -368,11 +371,12 @@ export function EmailVerifyPanel() {
      discipline as the phone card: sit out 30s after every send, and stretch
      the timer to the server's own retryAfterSeconds on a 429. Four taps of
      Resend would otherwise lock the account out for the rest of the hour. */
+  const coolingDown = cooldown > 0
   React.useEffect(() => {
-    if (cooldown <= 0) return
+    if (!coolingDown) return
     const t = setInterval(() => setCooldown(s => (s > 1 ? s - 1 : 0)), 1000)
     return () => clearInterval(t)
-  }, [cooldown > 0])
+  }, [coolingDown])
 
   /* Two checkup rows and the headline score all read this one flag, so both
      refreshes go out together: refetch /users/me AND bump the score panel
@@ -440,32 +444,32 @@ export function EmailVerifyPanel() {
           <span className="stx-chip ok"><Icon name="check"/>Verified</span>
         </ControlRow>
       ) : noEmail ? (
-        <p className="muted text-sm">There is no email address on this account to verify.</p>
+        <p className="text-muted-foreground text-sm">There is no email address on this account to verify.</p>
       ) : (
         <>
           <ControlRow title={email || 'Your email address'}
             desc="Not verified yet. We'll email a 6-digit code to this address — there's nothing to type in first, because the code can only go to the address already on the account.">
-            <button className="btn btn-secondary btn-sm" disabled={busy || cooldown > 0} onClick={send}>
+            <Button variant="outline" size="sm" disabled={busy || cooldown > 0} onClick={send}>
               <Icon name="send" className="xs"/>
               {cooldown > 0 ? `Resend in ${cooldown}s` : sent ? 'Resend code' : 'Send code'}
-            </button>
+            </Button>
           </ControlRow>
           {sent && (
             <>
               <label className="field-label" htmlFor={`${uid}-code`} style={{ marginTop: 12 }}>Verification code</label>
-              <div className="flex gap-8">
-                <input className="field" id={`${uid}-code`} style={{ flex: 1 }} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+              <div className="flex gap-2">
+                <Input id={`${uid}-code`} style={{ flex: 1 }} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
                   placeholder="000000" value={code}
                   onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                   onKeyDown={e => { if (e.key === 'Enter') verify() }}/>
-                <button className="btn btn-primary btn-sm" disabled={busy || code.trim().length !== 6} onClick={verify}>
+                <Button size="sm" disabled={busy || code.trim().length !== 6} onClick={verify}>
                   <Icon name="check" className="xs"/>Verify
-                </button>
+                </Button>
               </div>
               {/* 15 minutes — NOT the phone card's 5. New accounts are sent a
                   code at registration, so a fresh signup may already have one
                   waiting before this card is ever opened. */}
-              <p className="muted text-xs" style={{ marginTop: 6 }}>
+              <p className="text-muted-foreground text-xs" style={{ marginTop: 6 }}>
                 The code expires in 15 minutes and allows 5 attempts. Nothing arriving? Check your spam
                 folder — and a new account may already have a code waiting from sign-up.
               </p>
@@ -522,11 +526,12 @@ export function PhonePanel() {
      out a short cooldown after every send — a user hammering Resend would
      otherwise burn the whole hourly budget from one screen. A 429 stretches
      the same timer to the server's own retryAfterSeconds. */
+  const coolingDown = cooldown > 0
   React.useEffect(() => {
-    if (cooldown <= 0) return
+    if (!coolingDown) return
     const t = setInterval(() => setCooldown(s => (s > 1 ? s - 1 : 0)), 1000)
     return () => clearInterval(t)
-  }, [cooldown > 0])
+  }, [coolingDown])
 
   const send = async () => {
     if (busy || cooldown > 0) return   // Enter bypasses the disabled button; resends are rate-limited
@@ -586,7 +591,7 @@ export function PhonePanel() {
 
   /* Verifying a number now does something concrete: it writes the unkeyed
      IDENTITY_PHONE hash that contact matching joins on, so people who have this
-     number saved can find the account (subject to the "Find me by phone number"
+     number saved can find the account (subject to the "Who can find me by my phone number"
      switch in Search & discovery). Signing in BY phone is still not a thing —
      OtpAuthController verifies a LOGIN code but mints no session — so the copy
      promises exactly one of the two. */
@@ -598,41 +603,41 @@ export function PhonePanel() {
           <span className="stx-chip ok"><Icon name="check"/>Verified</span>
         </ControlRow>
       ) : (
-        <p className="muted text-sm">We can’t show a previously verified number here — verifying again simply replaces whatever is on file.</p>
+        <p className="text-muted-foreground text-sm">We can’t show a previously verified number here — verifying again simply replaces whatever is on file.</p>
       )}
       <label className="field-label" htmlFor={`${uid}-phone`} style={{ marginTop: 12 }}>{current ? 'New phone number' : 'Phone number'}</label>
-      <div className="flex gap-8" style={{ flexWrap: 'wrap' }}>
-        <select className="field" aria-label="Country code" value={cc} style={{ flex: '0 1 auto', width: 'auto', maxWidth: 180 }}
+      <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+        <select className="nbs-select" aria-label="Country code" value={cc} style={{ flex: '0 1 auto', width: 'auto', maxWidth: 180 }}
           onChange={e => setCc(e.target.value)}>
           {COUNTRIES.map(c => (
             <option key={c.iso2} value={c.iso2}>{flagOf(c.iso2)} {c.name} (+{c.dial})</option>
           ))}
         </select>
-        <input className="field" id={`${uid}-phone`} style={{ flex: 1, minWidth: 140 }} type="tel" inputMode="tel" autoComplete="tel"
+        <Input id={`${uid}-phone`} style={{ flex: 1, minWidth: 140 }} type="tel" inputMode="tel" autoComplete="tel"
           placeholder="750 123 4567" value={phone}
           onChange={e => setPhone(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter') send() }}/>
-        <button className="btn btn-secondary btn-sm" disabled={busy || cooldown > 0 || !phone.trim()} onClick={send}>
+        <Button variant="outline" size="sm" disabled={busy || cooldown > 0 || !phone.trim()} onClick={send}>
           <Icon name="send" className="xs"/>
           {cooldown > 0 ? `Resend in ${cooldown}s` : sent ? 'Resend code' : 'Send code'}
-        </button>
+        </Button>
       </div>
-      <p className="muted text-xs" style={{ marginTop: 6 }}>
+      <p className="text-muted-foreground text-xs" style={{ marginTop: 6 }}>
         Typed a full number starting with + or 00? It’s sent exactly as you wrote it — the country picker is ignored.
       </p>
       {sent && (
         <>
           <label className="field-label" htmlFor={`${uid}-otp`} style={{ marginTop: 12 }}>Verification code</label>
-          <div className="flex gap-8">
-            <input className="field" id={`${uid}-otp`} style={{ flex: 1 }} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+          <div className="flex gap-2">
+            <Input id={`${uid}-otp`} style={{ flex: 1 }} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
               placeholder="000000" value={code}
               onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
               onKeyDown={e => { if (e.key === 'Enter') verify() }}/>
-            <button className="btn btn-primary btn-sm" disabled={busy || code.trim().length !== 6} onClick={verify}>
+            <Button size="sm" disabled={busy || code.trim().length !== 6} onClick={verify}>
               <Icon name="check" className="xs"/>Verify
-            </button>
+            </Button>
           </div>
-          <p className="muted text-xs" style={{ marginTop: 6 }}>
+          <p className="text-muted-foreground text-xs" style={{ marginTop: 6 }}>
             The code was emailed to {maskEmail(user?.email)} — not texted. It expires in 5 minutes and
             allows 5 attempts; check your spam folder if it hasn’t arrived.
           </p>
@@ -641,7 +646,7 @@ export function PhonePanel() {
       {bound && (
         <div className="stx-note ok">
           <Icon name="check"/>
-          <span>{bound} is now linked to your account, and people with it in their contacts can find you — unless you turn “Find me by phone number” off in Search &amp; discovery.</span>
+          <span>{bound} is now linked to your account, and people with it in their contacts can find you — unless you choose “Nobody” under Contacts and discoverability in Discovery.</span>
         </div>
       )}
     </SetCard>

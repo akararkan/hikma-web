@@ -1,5 +1,7 @@
 import React from 'react'
 import { createPortal } from 'react-dom'
+import { useCaptionTracks, defaultTrackLang } from './useCaptionTracks.js'
+import { uiLang } from '../lib/uiLang.js'
 
 function isDirectVideoUrl(src) {
   if (!src) return false
@@ -39,11 +41,15 @@ function mergeRefs(a, b) {
  *  fatal error re-dispatches as a plain element `error` event so the existing
  *  onError fallbacks (poster, hydrate-on-error) fire exactly as they would
  *  for a broken MP4. */
-function HlsVideo({ src, innerRef, autoPlay = false, ...videoProps }) {
+function HlsVideo({ src, innerRef, autoPlay = false, captionLang = null, onHls, ...videoProps }) {
   const localRef = React.useRef(null)
   // Merged so the attach effect gets the element AND the caller's videoRef
   // keeps working; memoized so re-renders don't detach/reattach the ref.
   const setRef = React.useMemo(() => mergeRefs(localRef, innerRef), [innerRef])
+  /* `onHls(instance, Hls)` hands the hls.js instance to an owner that drives quality levels / subtitles (the reels
+     viewer's Data saver and CC). A ref, so a new callback identity never tears the player down. */
+  const onHlsRef = React.useRef(onHls)
+  React.useEffect(() => { onHlsRef.current = onHls }, [onHls])
 
   React.useEffect(() => {
     const el = localRef.current
@@ -55,7 +61,11 @@ function HlsVideo({ src, innerRef, autoPlay = false, ...videoProps }) {
     if (canPlayNativeHls(el)) {
       el.src = src
       if (autoPlay) el.play?.().catch(() => { /* autoplay policy — the controls are there */ })
-      return () => { el.removeAttribute('src'); el.load?.() }
+      /* Safari exposes the master's SUBTITLES renditions as text tracks (CC menu in the native controls). Show the
+         reader's UI language by default when the video has it; never force one otherwise. */
+      const pickNative = () => { if (captionLang) showTextTrack(el, captionLang) }
+      el.addEventListener('loadedmetadata', pickNative)
+      return () => { el.removeEventListener('loadedmetadata', pickNative); el.removeAttribute('src'); el.load?.() }
     }
 
     import('hls.js')
@@ -63,6 +73,7 @@ function HlsVideo({ src, innerRef, autoPlay = false, ...videoProps }) {
         if (dead) return
         if (!Hls.isSupported()) { el.src = src; return }   // last resort: let the engine try
         hls = new Hls({ enableWorker: true })
+        onHlsRef.current?.(hls, Hls)
         hls.on(Hls.Events.ERROR, (_evt, data) => {
           if (dead || !data?.fatal) return
           /* Media errors are usually a decoder hiccup — recoverable in place.
@@ -76,16 +87,33 @@ function HlsVideo({ src, innerRef, autoPlay = false, ...videoProps }) {
           hls?.destroy(); hls = null
           el.dispatchEvent(new Event('error'))
         })
+        /* Caption tracks ride IN the master as SUBTITLES renditions (backend VIDEO_COMPRESSION.md, BF3): hls.js renders
+           them as native text tracks (CC menu in the controls). Default to the reader's UI language when present. */
+        hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_evt, data) => {
+          if (dead || !captionLang) return
+          const idx = (data?.subtitleTracks || []).findIndex(t => String(t.lang || '').toLowerCase() === captionLang)
+          if (idx >= 0) { hls.subtitleTrack = idx; hls.subtitleDisplay = true }
+          onHlsRef.current?.(hls, Hls)            // tracks known now — let the owner re-apply its caption choice
+        })
         hls.loadSource(src)
         hls.attachMedia(el)
         if (autoPlay) el.play?.().catch(() => { /* autoplay policy */ })
       })
       .catch(() => { if (!dead) el.dispatchEvent(new Event('error')) })
 
-    return () => { dead = true; hls?.destroy() }
-  }, [src, autoPlay])
+    return () => { dead = true; hls?.destroy(); onHlsRef.current?.(null) }
+  }, [src, autoPlay, captionLang])
 
   return <video ref={setRef} autoPlay={autoPlay} {...videoProps} />
+}
+/** Show the text track in `lang` (native HLS / Safari); leaves every other track as it was. */
+function showTextTrack(el, lang) {
+  const list = el?.textTracks
+  if (!list) return
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i]
+    if ((t.kind === 'subtitles' || t.kind === 'captions') && String(t.language || '').toLowerCase() === lang) { t.mode = 'showing'; return }
+  }
 }
 
 function getEmbedUrl(src) {
@@ -139,14 +167,40 @@ export function PlayableVideo({
   onEnded,
   onCanPlay,
   onTimeUpdate,
+  onWaiting,
+  onPlaying,
+  onLoadedData,
+  onPause,
   videoRef,          /* optional: exposes the underlying <video> to the parent */
   allowFullscreen = true,
   title = 'Video',
   fallbackHref,
   children,
   modal = false,
+  /* The video's asset id: its owner-uploaded WebVTT caption tracks are loaded on first play. */
+  captionsFor = null,
+  /* Caption tracks already known to the caller ([{ language, label, url }], e.g. a reel item's media.captionTracks),
+     rendered as <track> on progressive sources. */
+  extraTracks = null,
+  /* Overrides the caption language: a code to show that track, 'off' to show none, undefined = the default rule. */
+  captionLang,
+  onHls,
+  /* How the picture sits in the frame: 'cover' (default, fills) or 'contain' (the whole video, bars on the sides). */
+  fit = 'cover',
 }) {
   const embedUrl = React.useMemo(() => getEmbedUrl(src), [src])
+  const [played, setPlayed] = React.useState(false)
+  /* HLS sources carry their caption tracks inside the master playlist (SUBTITLES renditions), so the separate WebVTT
+     files are only fetched for progressive MP4 — never both (no double tracks, no extra requests). */
+  const hlsSource = isHlsUrl(src)
+  const tracks = useCaptionTracks(hlsSource ? null : captionsFor, played)
+  const hlsCaptionLang = captionLang !== undefined ? (captionLang === 'off' ? null : captionLang) : (hlsSource && captionsFor ? uiLang() : null)
+  const allTracks = hlsSource ? [] : [...tracks, ...((extraTracks || []).filter(x => !tracks.some(t => t.language === x.language)))]
+  const defaultLang = captionLang === 'off' ? null : (captionLang || defaultTrackLang(allTracks))
+  const trackEls = allTracks.map(t => (
+    <track key={t.language} kind="captions" src={t.url} srcLang={t.language} label={t.label} default={t.language === defaultLang}/>
+  ))
+  const onPlay = captionsFor && !played ? () => setPlayed(true) : undefined
   const [fullScreen, setFullScreen] = React.useState(false)
   const [hovered, setHovered] = React.useState(false)
 
@@ -209,7 +263,14 @@ export function PlayableVideo({
             onEnded={onEnded}
             onCanPlay={onCanPlay}
             onTimeUpdate={onTimeUpdate}
-            style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', background:'#000', position:'relative', zIndex:0 }}
+            onPlay={onPlay}
+            onWaiting={onWaiting}
+            onPlaying={onPlaying}
+            onLoadedData={onLoadedData}
+            onPause={onPause}
+            onHls={onHls}
+            captionLang={hlsCaptionLang}
+            style={{ width:'100%', height:'100%', objectFit: fit, display:'block', background:'#000', position:'relative', zIndex:0 }}
           />
         ) : (
           <video
@@ -227,8 +288,13 @@ export function PlayableVideo({
             onEnded={onEnded}
             onCanPlay={onCanPlay}
             onTimeUpdate={onTimeUpdate}
-            style={{ width:'100%', height:'100%', objectFit:'cover', display:'block', background:'#000', position:'relative', zIndex:0 }}
-          />
+            onPlay={onPlay}
+            onWaiting={onWaiting}
+            onPlaying={onPlaying}
+            onLoadedData={onLoadedData}
+            onPause={onPause}
+            style={{ width:'100%', height:'100%', objectFit: fit, display:'block', background:'#000', position:'relative', zIndex:0 }}
+          >{trackEls}</video>
         )}
         {controls && !poster ? (
           <div style={{ position:'absolute', inset:0, display:'grid', placeItems:'center', pointerEvents:'none', zIndex:2 }}>

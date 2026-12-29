@@ -29,6 +29,9 @@
    then the server's own `message` wins over it.
    ========================================================= */
 import { isModerationError, moderationText } from '../../lib/moderation.js'
+import { isVideoUploadError, videoErrorText, currentVideoLang } from '../../lib/videoLimit.js'
+import { chatMediaErrorText, chatText } from '../../lib/chatMedia.js'
+import { groupErrorText, isGroupErrorCode } from '../../lib/chatGroups.js'
 
 const COPY = {
   /* ---- authorization ---- */
@@ -107,6 +110,17 @@ export function chatError(e, fallback = 'Something went wrong.') {
      hand should render <ModerationAlert error={e}/> beside the box instead —
      a refusal the author has to re-read while rewriting must not scroll away. */
   if (isModerationError(e)) return moderationText(e)
+  /* Video upload contract (413 VIDEO_TOO_LARGE …): the localized sentence, not the generic 413 line. */
+  if (isVideoUploadError(e)) return videoErrorText(e, currentVideoLang())
+  if (e?.code === 'IMAGE_HEIC_UNSUPPORTED') return e.message
+  /* Chat attachments / voice / location (docs/chat/CHAT_MEDIA_LOCATION.md §6): the localized sentence by errorCode. */
+  const media = chatMediaErrorText(e, currentVideoLang())
+  if (media) return media
+  /* A file the pipeline refused (virus, type/content mismatch, archive bomb …) arrives as an attachment state, not as
+     an HTTP error: one neutral sentence, never the scanner's detail. */
+  if (e?.state === 'BLOCKED' || e?.state === 'FAILED') return chatText('chat.upload.cant_send', {}, currentVideoLang())
+  /* Group send/denial codes (announcement mode, slow mode, windows, pins, invites …). */
+  if (isGroupErrorCode(e?.code)) return groupErrorText(e)
   const mapped = e?.code && COPY[e.code]
   if (mapped) return mapped
   /* BAD_REQUEST is deliberately absent from the table: it is a validation

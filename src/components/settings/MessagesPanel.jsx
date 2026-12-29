@@ -11,9 +11,10 @@
    that really does mean "replace the block".
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { Loader, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { Loader, ErrorState } from './shared.jsx'
 import { api } from '../../api/index.js'
 import { SetCard, SubHead, ToggleRow, Seg, ControlRow, useSection } from './shared.jsx'
 import { PREFS_EVENT } from '../../lib/prefs.js'
@@ -56,10 +57,10 @@ function ResetToDefaults({ onDone }) {
   }
 
   return (
-    <div className="set-actions">
-      <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={run}>
+    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">
+      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={run}>
         <Icon name="refresh" className="xs"/>{busy ? 'Resetting…' : 'Reset to defaults'}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -220,7 +221,7 @@ function MessagesCard({ onReset }) {
 
       <ControlRow title="Chat wallpaper" desc="A flat colour behind your conversations."
         status={statusOf('wallpaper')}>
-        <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" title="Default" aria-label="Default wallpaper"
             aria-pressed={wallpaper === 'DEFAULT'}
             style={swatchStyle(

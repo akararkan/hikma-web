@@ -1,0 +1,94 @@
+/* dialogs — the app-wide overlays that are restyled rather than rewritten, plus the positions Tailwind classes
+   cannot say. Theme variables and logical properties only.
+
+   · `.toast`      the old toast host (components/states.jsx) in the theme's popover look. showToast() is unchanged.
+   · `.nb-snack`   the feed's Undo snackbar          · `.nb-banner`  the version / policy banner
+     All three float at the bottom. lib/bottomBar.js measures where they may sit and writes two variables on them:
+       --nb-fs  inline-start edge of the main column (the sidebar / rail width)
+       --nb-fb  height of whatever is pinned to the bottom of the window under them (tab bar, sticky footer, composer)
+     The fallbacks below are the shell's own sizes, used until the first measurement.
+   · `.dlg*`       the old dialog markup that other files still write (follow lists, the step-up prompt): theme
+                   surface, round corners, a circle badge. The confirm / prompt / feed dialogs no longer use it —
+                   they are Radix dialogs (components/Dialog.jsx) and only share the `.dlg-overlay` scrim. */
+
+/* ---------- floating notices: position ---------- */
+.toast, .nb-snack, .nb-banner {
+  position: fixed;
+  inset-inline: 0.75rem;
+  inset-block-end: calc(var(--nb-fb, calc(3.75rem + env(safe-area-inset-bottom))) + 0.625rem);
+  margin-inline: auto;
+}
+.toast, .nb-snack { z-index: var(--z-toast, 1400); width: max-content; max-width: min(26rem, calc(100vw - 1.5rem)); }
+.nb-banner { z-index: var(--z-sticky, 100); max-width: 32.5rem; }
+
+@media (min-width: 37.5rem) {
+  .toast, .nb-snack {
+    inset-inline: calc(var(--nb-fs, 4.5rem) + 1.5rem) auto;
+    inset-block-end: calc(var(--nb-fb, 0px) + 1.5rem);
+    margin-inline: 0;
+    max-width: min(24rem, calc(100vw - var(--nb-fs, 4.5rem) - 3rem));
+  }
+  .nb-banner {
+    inset-inline: calc(var(--nb-fs, 4.5rem) + 1rem) 1rem;
+    inset-block-end: calc(var(--nb-fb, 0px) + 1rem);
+  }
+}
+
+/* While the banner floats, the end of an old page frame must be able to scroll clear of it, and keyboard focus must
+   not land under it (WCAG 2.4.11). Ported pages already end with that much room (the kit's Page). */
+:root:has(.nb-banner) .main { padding-block-end: 7.5rem; }
+:root:has(.nb-banner) { scroll-padding-block-end: 6rem; }
+@media (max-width: 37.4375rem) {
+  :root:has(.nb-banner) .main { padding-block-end: calc(11rem + env(safe-area-inset-bottom)); }
+  :root:has(.nb-banner) { scroll-padding-block-end: calc(10rem + env(safe-area-inset-bottom)); }
+}
+
+@keyframes nb-rise { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+.nb-snack, .nb-banner { animation: nb-rise 0.2s ease-out; }
+
+/* ---------- toast: look ---------- */
+.toast {
+  display: flex; align-items: center; gap: 0.625rem;
+  padding-block: 0.625rem; padding-inline: 0.875rem 1rem;
+  border: 1px solid var(--border); border-radius: var(--r-card);
+  background: var(--popover); color: var(--popover-foreground);
+  font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; text-align: start;
+  box-shadow: var(--shadow-lg);
+  opacity: 0; pointer-events: none;
+  transform: translateY(0.75rem);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast .tic { flex: none; }
+.toast .tmsg { min-width: 0; overflow-wrap: anywhere; }
+.toast .ico { width: 1.125rem; height: 1.125rem; color: var(--success); }
+/* Tone is carried by the glyph (check / alert / cross) and its colour; the surface stays the popover in both themes. */
+.toast.t-warn, .toast.t-err { background: var(--popover); color: var(--popover-foreground); }
+.toast.t-warn .ico { color: var(--foreground); }
+.toast.t-err { border-color: color-mix(in oklch, var(--danger) 45%, var(--border)); }
+.toast.t-err .ico { color: var(--danger); }
+
+/* ---------- the scrim every dialog shares ---------- */
+.dlg-overlay { position: fixed; inset: 0; background: var(--scrim); backdrop-filter: none; }
+
+/* ---------- old dialog markup, in the theme ---------- */
+.dlg {
+  border: 1px solid var(--border); border-radius: var(--r-dialog);
+  background: var(--popover); color: var(--popover-foreground);
+  box-shadow: var(--shadow-lg);
+}
+.dlg h3, .dlg-head h3 { font-family: var(--font-sans); font-size: var(--text-lg); font-weight: 600; letter-spacing: 0; line-height: 1.3; color: var(--foreground); }
+.dlg-ic { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--accent); color: var(--accent-foreground); }
+.dlg-ic.danger { background: var(--danger-soft); color: var(--danger); }
+.dlg-x { background: transparent; color: var(--muted-foreground); }
+.dlg-x:hover { background: var(--accent); color: var(--accent-foreground); }
+.dlg-x:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dlg-msg { color: var(--muted-foreground); }
+.dlg-foot { border-block-start: 0; background: transparent; }
+@media (max-width: 600px) {
+  .dlg { border-radius: var(--r-dialog) var(--r-dialog) 0 0; border-inline-width: 0; border-block-end-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-snack, .nb-banner { animation: none; }
+}

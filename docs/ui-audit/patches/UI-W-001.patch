@@ -1,0 +1,93 @@
+--- a/src/styles/warm/dark.css
++++ b/src/styles/warm/dark.css
+@@ -162,6 +167,75 @@
+    and --emerald-deep (#2e6094) are the two button-capable blues the
+    dark contract keeps, and #f2f0f0 holds 8.1:1 on the first.
+    ========================================================= */
++/* UI-W-001 (restored): this base block was deleted together with the call/live
++   selectors in 5ef8b84 ("Remove live streaming and voice/video calling"), which
++   left every surviving plate light-on-light in dark mode. Restored from 0739ccb,
++   minus selectors whose classes no longer exist. */
++:root[data-theme="dark"] .icon-btn.tint,
++:root[data-theme="dark"] .cta-compose,
++:root[data-theme="dark"] .tab.on,
++:root[data-theme="dark"] .tab.on:hover,
++:root[data-theme="dark"] .qna-page .tab.on,
++/* NOT the profile tabs: `.tabs.has-indicator .tab` is transparent BY DESIGN —
++   the fill is a separate sliding `.tab-indicator` behind it. Plating the tab
++   here covered the indicator (and killed the slide). It is re-plated in §14. */
++:root[data-theme="dark"] .chip.on,
++:root[data-theme="dark"] .vseg.on,
++:root[data-theme="dark"] .seg.feed-seg button.on,
++:root[data-theme="dark"] .cm-tab.on,
++:root[data-theme="dark"] .avatar,
++:root[data-theme="dark"] .botnav a.mid .plus,
++:root[data-theme="dark"] .rv-mtabbar a.mid .plus,
++:root[data-theme="dark"] .set-item.on,
++:root[data-theme="dark"] .tx-ord,
++:root[data-theme="dark"] .prof-actions .btn-primary,
++:root[data-theme="dark"] .rte-fmt-pill.on,
++:root[data-theme="dark"] .rte-tab.on,
++:root[data-theme="dark"] .rte-img-btn.on,
++:root[data-theme="dark"] .rte-size-apply,
++:root[data-theme="dark"] .r-owner-bar button.primary,
++:root[data-theme="dark"] .rd-fmt-b.on,
++:root[data-theme="dark"] .rm-rail-ck,
++:root[data-theme="dark"] .rm-cta,
++/* switch ON tracks are NOT here — see §14: on dark the "on" track has to be
++   BRIGHTER than the off track, and --emerald is darker than --dk-edge. */
++:root[data-theme="dark"] .rm-step.done .rm-step-ic,
++:root[data-theme="dark"] .plate-reel .pr-play,
++:root[data-theme="dark"] .r-play,
++:root[data-theme="dark"] .rrow-play,
++:root[data-theme="dark"] .ps-heart,
++:root[data-theme="dark"] .pc-comments .cmt-box .icon-btn,
++:root[data-theme="dark"] .section-label i,
++:root[data-theme="dark"] .qd-page .section-label i,
++:root[data-theme="dark"] .sa-ic,
++:root[data-theme="dark"] .nav-item .badge,
++:root[data-theme="dark"] .nav-item.active .badge,
++:root[data-theme="dark"] .ntf-count,
++:root[data-theme="dark"] .ntf-tile,
++:root[data-theme="dark"] .icon-btn .count,
++:root[data-theme="dark"] .ch-list-tabs .tab .badge,
++:root[data-theme="dark"] .cv-kind,
++:root[data-theme="dark"] .cv-kind.channel,
++:root[data-theme="dark"] .cv-badge,
++:root[data-theme="dark"] .ch-jump-n,
++:root[data-theme="dark"] .ch-sched-n,
++:root[data-theme="dark"] .botnav-dot,
++:root[data-theme="dark"] .rq-btn.primary,
++:root[data-theme="dark"] .ch-send,
++:root[data-theme="dark"] .ch-voice-play,
++:root[data-theme="dark"] .ch-voice-rate.on,
++:root[data-theme="dark"] .cv-flw-cta,
++:root[data-theme="dark"] .ch-poll-opt.mine .ch-poll-mark,
++:root[data-theme="dark"] .rvc-send,
++:root[data-theme="dark"] .se-poll-fab.edit,
++:root[data-theme="dark"] .stx-seg-btn.on,
++:root[data-theme="dark"] .stx-tick:checked,
++:root[data-theme="dark"] .stx-day.on,
++:root[data-theme="dark"] .stx-prog i,
++:root[data-theme="dark"] .pymk-btn.is-primary{
++  background:var(--emerald);
++  border-color:var(--emerald);
++}
+ /* Hover partners of the same family (they read --navy-deep, which
+    inverts one step brighter than --navy and breaks the same way). */
+ :root[data-theme="dark"] .icon-btn.tint:hover,
+@@ -184,6 +258,14 @@
+   border-color:var(--emerald-deep);
+ }
+ /* Two plates in the family are gradients rather than flat fills. */
++:root[data-theme="dark"] .cv-badge,
++:root[data-theme="dark"] .ch-jump-n,
++:root[data-theme="dark"] .icon-btn .count,
++:root[data-theme="dark"] .ch-sched-n,
++:root[data-theme="dark"] .botnav-dot,
++:root[data-theme="dark"] .ch-voice-rate.on{
++  background:linear-gradient(160deg,var(--emerald) 0%,var(--ox-blue) 130%);
++}
+ /* Story-ring gradients read --brass-soft/--gold — both go light, which
+    is right for a ring, but the unseen ring must still out-contrast the
+    seen one against the night body. */

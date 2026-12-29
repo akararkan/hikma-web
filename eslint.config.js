@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'tools/tokens/out']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -28,6 +28,11 @@ export default defineConfig([
   {
     // Vite config runs in Node.
     files: ['vite.config.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    // The server renderer (ssr/, api/ssr.js) and the tests run in Node.
+    files: ['ssr/**/*.js', 'api/**/*.js', 'tests/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ])

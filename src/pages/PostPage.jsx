@@ -4,21 +4,33 @@
    comments live (POSTS carry no counts → local +/-1 deltas).
    ========================================================= */
 import React from 'react'
+import { canEditContent } from '../lib/roles.js'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Icon, Avatar, Verify, linkify, showToast } from '../components/ui.jsx'
+import { Icon, Avatar, Verify, linkify, showToast, pressKey } from '../components/ui.jsx'
 import { MentionBox } from '../components/MentionBox.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { openReport } from '../components/ReportDialog.jsx'
+import { openShare } from '../components/ShareSheet.jsx'
+import { FocusOnce } from '../components/guest/FocusOnce.jsx'
 import { PostCard } from '../components/PostCard.jsx'
 import { ModerationAlert, ModerationNotice } from '../components/Moderation.jsx'
-import { Loader, EmptyState, ErrorState } from '../components/states.jsx'
+import { ErrorState } from '../components/states.jsx'
+import { EmptyState } from '../components/nibras/kit.jsx'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Button } from '@/components/ui/button'
+import { CommentSort } from '../components/nibras/CommentSort.jsx'
+import { readCommentOrder, rememberCommentOrder, sortRequest, keepOwnComments, appendCommentPage } from '../lib/commentSort.js'
+import { cn } from '@/lib/utils'
 import { isNotFound, errorText, traceRef } from '../api/errors.js'
 import { authorOf } from '../lib/userView.js'
 import { isModerationError, moderationState } from '../lib/moderation.js'
 import { openComposeEdit } from '../lib/openCompose.js'
 import { useRealtime } from '../hooks/useRealtime.js'
 import { useAuth } from '../context/AuthContext.jsx'
+import { CaptionsManager } from '../components/CaptionsManager.jsx'
 import { api, applyPostDelta } from '../api/index.js'
+import { setPostLike, setPostReaction, withReaction } from '../lib/postLikes.js'
+import { searchOrigin, reportSearchSignal, READ_MS } from '../lib/searchAttribution.js'
 
 /* ----- live reply-thread helpers ------------------------------------------
    A comment-scoped SSE event carries only a commentId, and that id can name a
@@ -51,6 +63,27 @@ function dropFromThreads(m, cid) {
   return changed ? out : m
 }
 
+/* Comment order: Most relevant (people you follow first, the default) · Newest · Oldest, picked with the round
+   CommentSort menu in the heading row (owner, 2026-12-29) and remembered for posts. The SERVER sorts all three
+   (GET /posts/{id}/comments/page); a new order starts again from the first page because a cursor belongs to its sort. */
+const COMMENT_PAGE = 20
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+/* The post row's shape while it loads. */
+function PostSkeleton() {
+  return (
+    <div className="px-4 pt-3 pb-4" aria-busy="true" aria-label="Loading post…">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 flex-none rounded-full"/>
+        <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-3.5 w-2/5"/><Skeleton className="h-3 w-1/4"/></div>
+      </div>
+      <Skeleton className="mt-4 h-3.5 w-11/12"/>
+      <Skeleton className="mt-2 h-3.5 w-8/12"/>
+      <Skeleton className="mt-4 aspect-[16/10] w-full rounded-card"/>
+    </div>
+  )
+}
+
 export function PostPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -59,6 +92,12 @@ export function PostPage() {
 
   const [post, setPost] = React.useState(null)
   const [comments, setComments] = React.useState([])
+  const [cSort, setCSort] = React.useState(() => readCommentOrder('posts'))   // relevant | newest | oldest
+  const cSortRef = React.useRef(cSort)
+  const [cNext, setCNext] = React.useState(null)            // the server's cursor for the next page of THIS order
+  const [cLoading, setCLoading] = React.useState(false)
+  const cReq = React.useRef(0)
+  const ownC = React.useRef(new Set())                      // ids of comments the viewer wrote since this page loaded
   const [loading, setLoading] = React.useState(true)
   const [loadErr, setLoadErr] = React.useState(null)        // the load failure — 404 renders a tombstone, the rest retry+traceId
   const [retryTick, setRetryTick] = React.useState(0)       // bump to re-run the load effect
@@ -128,9 +167,14 @@ export function PostPage() {
     setLoadErr(null)
     seenC.current = new Set()
     delC.current = new Set()
-    Promise.all([api.posts.get(id), api.posts.comments(id).catch(() => [])])
-      .then(([p, c]) => {
+    const ask = ++cReq.current
+    ownC.current = new Set()
+    setCNext(null)
+    Promise.all([api.posts.get(id), api.posts.commentPage(id, { sort: sortRequest('posts', cSortRef.current).param, limit: COMMENT_PAGE }).catch(() => null)])
+      .then(([p, page]) => {
         if (!alive) return
+        const c = page?.items || []
+        if (ask === cReq.current) setCNext(page?.nextCursor || null)
         // A reel lives in the full-screen Reels player (TikTok/FB style): open it
         // there at the head of the feed, so the viewer can keep scrolling.
         if (p?.type === 'REEL') { navigate(`/reels/${p.id}`, { replace: true }); return }
@@ -258,10 +302,52 @@ export function PostPage() {
     clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => { api.posts.get(id).then(p => setPost(prev => prev ? { ...prev, saves: p.saves } : prev)).catch(() => {}) }, 1500)
   }
+  /* Idempotent like / reaction (lib/postLikes.js): set, not flip — the server's answer is the truth, a failure rolls back. */
   const like = () => {
-    const was = post.liked
-    setPost(p => ({ ...p, liked:!p.liked, likes:p.likes + (p.liked?-1:1) }))
-    api.posts.toggleReaction(id).catch(() => setPost(p => ({ ...p, liked:was, likes:p.likes + (was?1:-1) })))   // roll back
+    const was = !!post.liked, prev = post.myReaction
+    setPost(p => withReaction(p, !was))
+    setPostLike(id, !was)
+      .then(t => { if (t !== !was) setPost(p => withReaction(p, t)) })
+      .catch(() => setPost(p => withReaction(p, was, prev)))   // roll back
+  }
+  const react = (_pid, type) => {
+    if (post.liked && post.myReaction === type) { like(); return }
+    const was = !!post.liked, prev = post.myReaction
+    setPost(p => withReaction(p, true, type))
+    setPostReaction(id, type).catch(() => setPost(p => withReaction(p, was, prev)))
+  }
+  /* ---- comment order and paging ----
+     `cReq` numbers the requests so a slow answer for the previous order (or the previous page) can never land on the
+     list the viewer is looking at now. A comment the viewer has just written stays on screen when the order changes,
+     even if the new order would put it on a later page (lib/commentSort.js keepOwnComments). */
+  const changeSort = (order) => {
+    const next = rememberCommentOrder('posts', order)
+    cSortRef.current = next
+    setCSort(next); setCNext(null); setCLoading(true)
+    const ask = ++cReq.current
+    api.posts.commentPage(id, { sort: sortRequest('posts', next).param, limit: COMMENT_PAGE })
+      .then(page => {
+        if (ask !== cReq.current) return
+        page.items.forEach(x => seenC.current.add(x.id))
+        setComments(prev => keepOwnComments(page.items, prev, ownC.current, 'end'))
+        setCNext(page.nextCursor || null)
+      })
+      .catch(() => { if (ask === cReq.current) showToast('Could not load comments', 'err') })
+      .finally(() => { if (ask === cReq.current) setCLoading(false) })
+  }
+  const moreComments = () => {
+    if (!cNext || cLoading) return
+    const ask = ++cReq.current
+    setCLoading(true)
+    api.posts.commentPage(id, { sort: sortRequest('posts', cSortRef.current).param, cursor: cNext, limit: COMMENT_PAGE })
+      .then(page => {
+        if (ask !== cReq.current) return
+        page.items.forEach(x => seenC.current.add(x.id))
+        setComments(prev => appendCommentPage(prev, page.items))
+        setCNext(page.nextCursor || null)
+      })
+      .catch(() => { if (ask === cReq.current) showToast('Could not load more comments', 'err') })
+      .finally(() => { if (ask === cReq.current) setCLoading(false) })
   }
   const reactComment = (cid) => {
     const flip = () => setComments(cs => cs.map(c => c.id === cid ? { ...c, liked: !c.liked, likes: (c.likes || 0) + (c.liked ? -1 : 1) } : c))
@@ -273,11 +359,28 @@ export function PostPage() {
     const was = post.saved
     setPost(p => ({ ...p, saved:!p.saved, saves:p.saves + (p.saved?-1:1) }))
     showToast(was?'Removed from saved':'Saved')
+    if (!was) reportSearchSignal(id, 'SAVE')
     api.posts.toggleSave(id)
       .then(r => { if (r && typeof r.saved === 'boolean') setPost(p => ({ ...p, saved: r.saved })) })   // trust server state
       .catch(() => { setPost(p => ({ ...p, saved:was, saves:p.saves + (was?1:-1) })); showToast('Could not update saved') })   // roll back
   }
-  const share = () => { setPost(p => ({ ...p, shares:p.shares + 1 })); showToast('Share link copied'); api.posts.share(id).catch(() => {}) }
+  const share = () => { setPost(p => ({ ...p, shares:p.shares + 1 })); showToast('Share link copied'); api.posts.share(id).catch(() => {}); reportSearchSignal(id, 'SHARE') }
+
+  /* Opened from a search result? Then reading it for READ_MS of VISIBLE time is the "meaningful watch" the search
+     ranker learns from (lib/searchAttribution.js) — reported once, with the reading time. Nothing otherwise. */
+  React.useEffect(() => {
+    if (!id || !searchOrigin(id)) return undefined
+    let read = 0, last = document.visibilityState === 'visible' ? Date.now() : 0, done = false
+    const tick = () => {
+      const t = Date.now()
+      if (last) read += t - last
+      last = document.visibilityState === 'visible' ? t : 0
+      if (!done && read >= READ_MS) { done = true; reportSearchSignal(id, 'WATCH_COMPLETE', read) }
+    }
+    const iv = setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', tick); tick() }
+  }, [id])
 
   // DELETE /api/v1/posts/{id} (§6.5, author-only)
   const delPost = async () => {
@@ -403,6 +506,7 @@ export function PostPage() {
          stream then delivers a COMMENT_CREATED for a row already on screen. The
          row dedupes by id; the +1 next to it does not. */
       seenC.current.add(saved.id)
+      ownC.current.add(saved.id)                    // stays on screen whatever order is picked next
       setComments(cs => [...cs, saved])
       setPost(p => p ? { ...p, comments: (p.comments || 0) + 1 } : p)
       setText('')
@@ -414,19 +518,33 @@ export function PostPage() {
 
   /* Only the author sees anything moderation-related about their own post:
      everyone else either sees a published post or gets a 404 from this route. */
-  const iAmAuthor = !!me.id && !!post && post.author === me.id
+  const iAmAuthor = !!post && canEditContent(me, post)
   const postModState = moderationState(post)
 
   return (
-    <div className="main center">
-      <div className="col-main">
-        <button className="back-btn" onClick={() => navigate(-1)}><Icon name="chevleft" className="sm"/>Back</button>
+    /* The feed's own column (40rem, never wider): the same square post row, then the thread under a seam. */
+    <div className="nb mx-auto w-full max-w-[40rem] min-w-0 pb-24">
+      {/* After sign-up / login a held comment, reply, share or report reopens here (?focus=, lib/guest/replay.js). */}
+      <FocusOnce handlers={{
+        comment: () => document.querySelector('.nb-thread-box .field')?.focus(),
+        reply: () => document.querySelector('.nb-thread-box .field')?.focus(),
+        share: () => openShare({ kind: 'post', id, title: post?.body ? post.body.slice(0, 90) : 'this post', count: post?.shares }),
+        report: () => openReport({ targetType: 'POST', targetId: id, targetLabel: 'this post' }),
+      }}/>
+      <div>
+        <header className="sticky top-14 z-20 flex h-14 items-center gap-1 bg-background/95 px-2 backdrop-blur sm:top-0">
+          <button type="button" aria-label="Back" onClick={() => navigate(-1)}
+            className={cn('grid size-11 flex-none cursor-pointer place-items-center rounded-full text-foreground transition-colors hover:bg-muted', FOCUS)}>
+            <Icon name="chevleft" className="rtl:-scale-x-100"/>
+          </button>
+          <h1 className="text-lg font-semibold text-foreground">Post</h1>
+        </header>
 
-        {loading ? <Loader label="Loading post…"/>
+        {loading ? <PostSkeleton/>
           : !post ? (
             loadErr && !isNotFound(loadErr)
               ? <ErrorState message={errorText(loadErr, 'Could not load this post.')} traceId={traceRef(loadErr)} onRetry={() => setRetryTick(t => t + 1)}/>
-              : <EmptyState icon="feed" title="This post is no longer available" sub="It may have been removed, or the link is stale."/>
+              : <EmptyState icon="feed" title="This post is no longer available" text="It may have been removed, or the link is stale."/>
           )
           : (
             <>
@@ -440,28 +558,44 @@ export function PostPage() {
                   through onModerationCleared so this banner retires with it
                   rather than polling the same id a second time. */}
               {iAmAuthor && postModState !== 'live' && (
-                <ModerationNotice state={postModState} kind="post"/>
+                <div className="px-4 pb-2"><ModerationNotice state={postModState} kind="post"/></div>
               )}
 
               {/* `inlineComments={false}`: this page already renders the whole
                   thread below, so the card must not expand a second copy of it.
                   Its comment button (and "View all") jumps to the real one. */}
-              <PostCard post={post} onLike={like} onSave={save} onShare={share}
+              <PostCard post={post} onLike={like} onReact={react} onSave={save} onShare={share}
                 inlineComments={false} onOpenComments={focusComments}
+                clampLines={0}                       /* a post's own page shows the whole text — nothing to open */
                 observeView={false} owner={iAmAuthor} onEdit={() => openComposeEdit(post)} onDelete={delPost}
                 onModerationCleared={p => setPost(prev => (prev ? { ...prev, status: p.status } : prev))}/>
 
-              <div className="card card-pad" ref={commentsBoxRef} style={{ marginTop:14 }}>
-                <h3 className="title">
-                  <Icon name="comment" className="sm"/>Comments
-                  {live && <span className="pill role" style={{ marginLeft:8 }}><span className="ps-heart" style={{ width:8, height:8, background:'var(--emerald-glow)' }}/>Live</span>}
-                </h3>
+              {/* Owner-only: WebVTT caption tracks for each video in the post. */}
+              {iAmAuthor && (post.media || []).filter(m => m.type === 'VIDEO' && m.assetId).map(m => (
+                <div key={m.assetId} className="px-4 py-3 sm:px-0"><CaptionsManager videoId={m.assetId}/></div>
+              ))}
 
-                <div className="cmt-box" style={{ marginTop:0, marginBottom:8 }}>
+              {/* The thread is its own card under the post (owner, 2026-12-29): bordered and rounded from 600 px, a
+                  full-width row on phones. Its padding matches the post card's so the two line up. */}
+              <section className="nb-thread scroll-mt-28 border-b border-border bg-card px-4 pt-4 pb-5 sm:mt-3 sm:scroll-mt-16 sm:rounded-card sm:border" ref={commentsBoxRef} aria-labelledby="post-comments-title">
+                <div className="mb-4 flex min-h-9 items-center gap-2">
+                  <h2 id="post-comments-title" className="text-xl font-semibold text-foreground">Comments</h2>
+                  {post.comments > 0 && <span className="text-sm text-muted-foreground tabular-nums">{post.comments}</span>}
+                  <div className="ms-auto flex items-center gap-2">
+                    {live && (
+                      <span className="inline-flex h-6 items-center gap-1.5 rounded-pill bg-success-soft px-2.5 text-xs font-medium text-success">
+                        <span className="size-1.5 rounded-full bg-success" aria-hidden="true"/>Live
+                      </span>
+                    )}
+                    {(comments.length > 0 || !!cNext) && <CommentSort value={cSort} onChange={changeSort} disabled={cLoading}/>}
+                  </div>
+                </div>
+
+                <div className="cmt-box nb-thread-box">
                   <Avatar initials={me.initials} color={me.avc} size={32} src={me.profileImage}/>
                   <MentionBox className="field" placeholder="Write a thoughtful reply…" value={text}
                     onChange={e => { setCErr(null); setText(e.target.value) }} onKeyDown={e => { if (e.key==='Enter') submit() }}/>
-                  <button className="icon-btn" disabled={busy || !text.trim()} onClick={submit}><Icon name="send" className="sm"/></button>
+                  <button aria-label="Send" className="icon-btn" disabled={busy || !text.trim()} onClick={submit}><Icon name="send" className="sm"/></button>
                 </div>
                 {/* Verbatim, undecorated, and attached to the box it belongs to.
                     `onRetry` only ever renders for CONTENT_UNDER_REVIEW, which
@@ -472,32 +606,32 @@ export function PostPage() {
 
                 {comments.map((c, i) => {
                   const cu = authorOf(c)
-                  const cOwner = !!me.id && c.author === me.id && !String(c.id).startsWith('tmp-')
+                  const cOwner = canEditContent(me, c) && !String(c.id).startsWith('tmp-')
                   const editing = editingId === c.id
                   return (
                     <div key={c.id || i} className="cmt">
-                      <span role="button" style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
+                      <span aria-hidden="true" className="cursor-pointer" onClick={() => goUser(c.author)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
                       <div className="cmt-col">
                         {editing ? (
                           <>
-                            <div className="cmt-box" style={{ marginTop:0 }}>
+                            <div className="cmt-box nb-thread-box">
                               <input className="field" value={editValue} autoFocus
                                 onChange={e => { setEditErr(null); setEditValue(e.target.value) }}
                                 onKeyDown={e => { if (e.key==='Enter') saveEdit(c.id); if (e.key==='Escape') cancelEdit() }}/>
-                              <button className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(c.id)}><Icon name="check" className="sm"/></button>
-                              <button className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
+                              <button aria-label="Save" className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(c.id)}><Icon name="check" className="sm"/></button>
+                              <button aria-label="Close" className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
                             </div>
                             <ModerationAlert error={editErr} onRetry={() => saveEdit(c.id)} onDismiss={() => setEditErr(null)}/>
                           </>
                         ) : (
                           <div className="cmt-bubble">
-                            <div className="cmt-name" role="button" style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role==='SCHOLAR'}/>}</div>
-                            <p>{linkify(c.body)}</p>
+                            <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => goUser(c.author)}><b>{cu.full}</b>{cu.verified && <Verify/>}</div>
+                            <p dir="auto">{linkify(c.body)}</p>
                           </div>
                         )}
                         <div className="cmt-meta">
-                          <button onClick={() => reactComment(c.id)} style={c.liked ? { color:'var(--rose)' } : undefined}>
-                            <Icon name="heart" className="xs" style={c.liked ? { fill:'var(--rose)', stroke:'var(--rose)' } : undefined}/>{c.likes || 0}
+                          <button className={c.liked ? 'is-liked' : undefined} aria-pressed={!!c.liked} aria-label="Like" onClick={() => reactComment(c.id)}>
+                            <Icon name="heart" className="xs"/>{c.likes || 0}
                           </button>
                           <button onClick={() => {
                             const open = replyTo === c.id
@@ -507,7 +641,7 @@ export function PostPage() {
                             setReplyErr(null)      // the refusal belonged to the box we just left
                           }}>Reply</button>
                           {cOwner && !editing && <button onClick={() => startEdit(c)}>Edit</button>}
-                          {cOwner && <button onClick={() => delComment(c.id)} style={{ color:'var(--rose)' }}>Delete</button>}
+                          {cOwner && <button className="is-danger" onClick={() => delComment(c.id)}>Delete</button>}
                           {/* optimistic rows carry a tmp- id the moderators cannot resolve.
                               `subject` puts the comment's own text on the dialog's plate —
                               a thread of similar replies otherwise all read "this comment". */}
@@ -518,12 +652,12 @@ export function PostPage() {
 
                         {replyTo === c.id && (
                           <>
-                            <div className="cmt-box" style={{ marginTop:8 }}>
+                            <div className="cmt-box nb-thread-box mt-2">
                               <Avatar initials={me.initials} color={me.avc} size={28} src={me.profileImage}/>
                               <MentionBox className="field" autoFocus placeholder={replyTarget?.handle ? `Replying to @${replyTarget.handle}…` : `Reply to ${cu.full}…`} value={replyText}
                                 onChange={e => { setReplyErr(null); setReplyText(e.target.value) }}
                                 onKeyDown={e => { if (e.key==='Enter') submitReply(c.id); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyTarget(null); setReplyErr(null) } }}/>
-                              <button className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c.id)}><Icon name="send" className="sm"/></button>
+                              <button aria-label="Send" className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c.id)}><Icon name="send" className="sm"/></button>
                             </div>
                             <ModerationAlert error={replyErr} onRetry={() => submitReply(c.id)} onDismiss={() => setReplyErr(null)}/>
                           </>
@@ -539,36 +673,36 @@ export function PostPage() {
                         {openReplies[c.id] && (repliesMap[c.id] || []).map((r, ri) => {
                           const ru = authorOf(r)
                           const replyHandle = replyHandleOf(r, c)
-                          const rOwner = !!me.id && r.author === me.id && !String(r.id).startsWith('tmp-')
+                          const rOwner = canEditContent(me, r) && !String(r.id).startsWith('tmp-')
                           const rEditing = editingId === r.id
                           return (
                             <div key={r.id || ri} className="cmt cmt-reply">
-                              <span role="button" style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
+                              <span aria-hidden="true" className="cursor-pointer" onClick={() => goUser(r.author)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
                               <div className="cmt-col">
                                 {rEditing ? (
                                   <>
-                                    <div className="cmt-box" style={{ marginTop:0 }}>
+                                    <div className="cmt-box nb-thread-box">
                                       <input className="field" value={editValue} autoFocus
                                         onChange={e => { setEditErr(null); setEditValue(e.target.value) }}
                                         onKeyDown={e => { if (e.key==='Enter') saveEdit(r.id, c.id); if (e.key==='Escape') cancelEdit() }}/>
-                                      <button className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(r.id, c.id)}><Icon name="check" className="sm"/></button>
-                                      <button className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
+                                      <button aria-label="Save" className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(r.id, c.id)}><Icon name="check" className="sm"/></button>
+                                      <button aria-label="Close" className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
                                     </div>
                                     <ModerationAlert error={editErr} onRetry={() => saveEdit(r.id, c.id)} onDismiss={() => setEditErr(null)}/>
                                   </>
                                 ) : (
                                   <div className="cmt-bubble">
-                                    <div className="cmt-name" role="button" style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}{replyHandle && <span className="muted text-xs"> · <Icon name="reply" className="xs"/>@{replyHandle}</span>}</div>
-                                    <p>{linkify(r.body)}</p>
+                                    <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => goUser(r.author)}><b>{ru.full}</b>{ru.verified && <Verify/>}{replyHandle && <span className="nb-thread-to"> · <Icon name="reply" className="xs"/><bdi dir="ltr">@{replyHandle}</bdi></span>}</div>
+                                    <p dir="auto">{linkify(r.body)}</p>
                                   </div>
                                 )}
                                 <div className="cmt-meta">
-                                  <button onClick={() => reactReply(c.id, r.id)} style={r.liked ? { color:'var(--rose)' } : undefined}>
-                                    <Icon name="heart" className="xs" style={r.liked ? { fill:'var(--rose)', stroke:'var(--rose)' } : undefined}/>{r.likes || 0}
+                                  <button className={r.liked ? 'is-liked' : undefined} aria-pressed={!!r.liked} aria-label="Like" onClick={() => reactReply(c.id, r.id)}>
+                                    <Icon name="heart" className="xs"/>{r.likes || 0}
                                   </button>
                                   <button onClick={() => { setReplyTo(c.id); setReplyTarget({ handle: ru.handle, userId: r.author, commentId: r.id }); setReplyText(`@${ru.handle} `); setReplyErr(null) }}>Reply</button>
                                   {rOwner && !rEditing && <button onClick={() => startEdit(r)}>Edit</button>}
-                                  {rOwner && <button onClick={() => delReply(c.id, r.id)} style={{ color:'var(--rose)' }}>Delete</button>}
+                                  {rOwner && <button className="is-danger" onClick={() => delReply(c.id, r.id)}>Delete</button>}
                                   {!rOwner && r.id && !String(r.id).startsWith('tmp-') &&
                                     <button onClick={() => openReport({ targetType:'COMMENT', targetId:r.id, targetLabel:'this reply', subject:r.body })}>Report</button>}
                                   <span>{r.time}</span>
@@ -581,8 +715,13 @@ export function PostPage() {
                     </div>
                   )
                 })}
-                {!comments.length && <p className="muted text-sm" style={{ padding:'8px 2px' }}>Be the first to comment.</p>}
-              </div>
+                {!!cNext && (
+                  <div className="flex justify-center pt-3">
+                    <Button variant="secondary" className="h-11 rounded-pill px-5 sm:h-9" disabled={cLoading} onClick={moreComments}>{cLoading ? 'Loading…' : 'Show more comments'}</Button>
+                  </div>
+                )}
+                {!comments.length && <p className="py-6 text-center text-sm text-muted-foreground">Be the first to comment.</p>}
+              </section>
             </>
           )}
       </div>

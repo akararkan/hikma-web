@@ -1,0 +1,9462 @@
+{
+ "now": 1798545600000,
+ "actions": [
+  {
+   "action": "like",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.like",
+    "action": "like",
+    "target": {
+     "kind": "reel",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "comment_like",
+   "signedIn": false,
+   "target": {
+    "kind": "comment",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.like",
+    "action": "comment_like",
+    "target": {
+     "kind": "comment",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "comment_like",
+   "signedIn": true,
+   "target": {
+    "kind": "comment",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "follow",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.follow",
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "follow",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "save",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.save",
+    "action": "save",
+    "target": {
+     "kind": "reel",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "save",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "comment",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.comment",
+    "action": "comment",
+    "target": {
+     "kind": "reel",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "comment",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "reply",
+   "signedIn": false,
+   "target": {
+    "kind": "comment",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.comment",
+    "action": "reply",
+    "target": {
+     "kind": "comment",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "reply",
+   "signedIn": true,
+   "target": {
+    "kind": "comment",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "share_to_chat",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.share",
+    "action": "share_to_chat",
+    "target": {
+     "kind": "reel",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "share_to_chat",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "message",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.message",
+    "action": "message",
+    "target": {
+     "kind": "profile",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "message",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "contact_seller",
+   "signedIn": false,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.message",
+    "action": "contact_seller",
+    "target": {
+     "kind": "product",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "contact_seller",
+   "signedIn": true,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "add_to_cart",
+   "signedIn": false,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.buy",
+    "action": "add_to_cart",
+    "target": {
+     "kind": "product",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "add_to_cart",
+   "signedIn": true,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "buy",
+   "signedIn": false,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.buy",
+    "action": "buy",
+    "target": {
+     "kind": "product",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "buy",
+   "signedIn": true,
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "story_view",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.story",
+    "action": "story_view",
+    "target": {
+     "kind": "profile",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "story_view",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "create",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.create",
+    "action": "create",
+    "target": null
+   }
+  },
+  {
+   "action": "create",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "report",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.report",
+    "action": "report",
+    "target": {
+     "kind": "reel",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "report",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "block",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.generic",
+    "action": "block",
+    "target": {
+     "kind": "profile",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "block",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "mute",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "gate",
+    "copy": "gate.generic",
+    "action": "mute",
+    "target": {
+     "kind": "profile",
+     "id": "x1"
+    }
+   }
+  },
+  {
+   "action": "mute",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "x1"
+   },
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_reel",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_reel",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_post",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_post",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_profile",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_profile",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_product",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_product",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_store",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_store",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_tag",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_tag",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_comments",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "view_comments",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "search",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "search",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "share_link",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "share_link",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "copy_link",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "copy_link",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "set_language",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "set_language",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "set_theme",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "set_theme",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_info",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_info",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_login",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_login",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_signup",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "open_signup",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "allow"
+   }
+  },
+  {
+   "action": "delete_account",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  },
+  {
+   "action": "delete_account",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  },
+  {
+   "action": "toString",
+   "signedIn": false,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  },
+  {
+   "action": "toString",
+   "signedIn": true,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  },
+  {
+   "action": "",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  },
+  {
+   "action": "",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "unknown_action"
+   }
+  }
+ ],
+ "badTargets": [
+  {
+   "action": "like",
+   "signedIn": false,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": true,
+   "target": null,
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": false,
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": true,
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": false,
+   "target": {
+    "kind": "reel",
+    "id": "../x"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "like",
+   "signedIn": true,
+   "target": {
+    "kind": "reel",
+    "id": "../x"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "create",
+   "signedIn": false,
+   "target": {
+    "kind": "post",
+    "id": "p1"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  },
+  {
+   "action": "create",
+   "signedIn": true,
+   "target": {
+    "kind": "post",
+    "id": "p1"
+   },
+   "decision": {
+    "kind": "deny",
+    "code": "bad_target"
+   }
+  }
+ ],
+ "routes": [
+  {
+   "input": "/reels",
+   "parsed": {
+    "screen": "reels",
+    "open": true,
+    "path": "/reels",
+    "focus": null
+   },
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/reels/r1",
+   "parsed": {
+    "screen": "reel",
+    "open": true,
+    "path": "/reels/r1",
+    "focus": null
+   },
+   "sanitized": "/reels/r1",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/reels/r1?focus=comment&x=1",
+   "parsed": {
+    "screen": "reel",
+    "open": true,
+    "path": "/reels/r1?focus=comment",
+    "focus": "comment"
+   },
+   "sanitized": "/reels/r1?focus=comment",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/p/abc",
+   "parsed": {
+    "screen": "post",
+    "open": true,
+    "path": "/p/abc",
+    "focus": null
+   },
+   "sanitized": "/p/abc",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/p/%61bc",
+   "parsed": {
+    "screen": "post",
+    "open": true,
+    "path": "/p/abc",
+    "focus": null
+   },
+   "sanitized": "/p/abc",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/u/aso.karim",
+   "parsed": {
+    "screen": "profile",
+    "open": true,
+    "path": "/u/aso.karim",
+    "focus": null
+   },
+   "sanitized": "/u/aso.karim",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/u/ADMIN",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/u/a..b",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/tags/%D9%86%D8%A8%D8%B1%D8%A7%D8%B3",
+   "parsed": {
+    "screen": "tag",
+    "open": true,
+    "path": "/tags/%D9%86%D8%A8%D8%B1%D8%A7%D8%B3",
+    "focus": null
+   },
+   "sanitized": "/tags/%D9%86%D8%A8%D8%B1%D8%A7%D8%B3",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/tags/نبراس",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/shop/9",
+   "parsed": {
+    "screen": "product",
+    "open": true,
+    "path": "/shop/9",
+    "focus": null
+   },
+   "sanitized": "/shop/9",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/store/9",
+   "parsed": {
+    "screen": "store",
+    "open": true,
+    "path": "/store/9",
+    "focus": null
+   },
+   "sanitized": "/store/9",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/about",
+   "parsed": {
+    "screen": "info",
+    "open": true,
+    "path": "/about",
+    "focus": null
+   },
+   "sanitized": "/about",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/u/aso.karim/followers",
+   "parsed": {
+    "screen": "followers",
+    "open": false,
+    "path": "/u/aso.karim/followers",
+    "focus": null
+   },
+   "sanitized": "/u/aso.karim/followers",
+   "guest": {
+    "kind": "gate",
+    "returnTo": "/u/aso.karim/followers"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/chats/7",
+   "parsed": {
+    "screen": "chat",
+    "open": false,
+    "path": "/chats/7",
+    "focus": null
+   },
+   "sanitized": "/chats/7",
+   "guest": {
+    "kind": "gate",
+    "returnTo": "/chats/7"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/me",
+   "parsed": {
+    "screen": "me",
+    "open": false,
+    "path": "/me",
+    "focus": null
+   },
+   "sanitized": "/me",
+   "guest": {
+    "kind": "gate",
+    "returnTo": "/me"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "//evil.example",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/\\evil.example",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "https://evil.example",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "javascript:alert(1)",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/reels/..",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/p/%2F%2Fevil.example",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/reels#x",
+   "parsed": {
+    "screen": "reels",
+    "open": true,
+    "path": "/reels",
+    "focus": null
+   },
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "open"
+   },
+   "member": {
+    "kind": "open"
+   }
+  },
+  {
+   "input": "/login",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  },
+  {
+   "input": "/unknown",
+   "parsed": null,
+   "sanitized": "/reels",
+   "guest": {
+    "kind": "not_found"
+   },
+   "member": {
+    "kind": "not_found"
+   }
+  }
+ ],
+ "landing": [
+  {
+   "input": {
+    "session": {
+     "signedIn": false
+    }
+   },
+   "path": "/reels"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": false
+    },
+    "lastTab": "chats"
+   },
+   "path": "/reels"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": false
+    },
+    "deepLink": "/reels/r9"
+   },
+   "path": "/reels/r9"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": false
+    },
+    "deepLink": "/chats/3"
+   },
+   "path": "/reels"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": false
+    },
+    "deepLink": "//evil.example"
+   },
+   "path": "/reels"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": true
+    }
+   },
+   "path": "/home"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": true
+    },
+    "lastTab": "explore"
+   },
+   "path": "/explore"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": true
+    },
+    "lastTab": "nope"
+   },
+   "path": "/home"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": true
+    },
+    "deepLink": "/chats/3"
+   },
+   "path": "/chats/3"
+  },
+  {
+   "input": {
+    "session": {
+     "signedIn": true
+    },
+    "deepLink": "https://evil.example",
+    "lastTab": "me"
+   },
+   "path": "/me"
+  }
+ ],
+ "intents": [
+  {
+   "action": "like",
+   "target": {
+    "kind": "reel",
+    "id": "r1"
+   },
+   "returnTo": "/reels/r1?utm=x",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "like",
+     "target": {
+      "kind": "reel",
+      "id": "r1"
+     },
+     "returnTo": "/reels/r1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": {
+     "action": "like",
+     "target": {
+      "kind": "reel",
+      "id": "r1"
+     }
+    },
+    "navigate": "/reels/r1"
+   }
+  },
+  {
+   "action": "follow",
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "returnTo": "/u/aso.karim",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": {
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     }
+    },
+    "navigate": "/u/aso.karim"
+   }
+  },
+  {
+   "action": "save",
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "returnTo": "/shop/x1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "save",
+     "target": {
+      "kind": "product",
+      "id": "x1"
+     },
+     "returnTo": "/shop/x1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": {
+     "action": "save",
+     "target": {
+      "kind": "product",
+      "id": "x1"
+     }
+    },
+    "navigate": "/shop/x1"
+   }
+  },
+  {
+   "action": "comment_like",
+   "target": {
+    "kind": "comment",
+    "id": "c1"
+   },
+   "returnTo": "/p/p1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "comment_like",
+     "target": {
+      "kind": "comment",
+      "id": "c1"
+     },
+     "returnTo": "/p/p1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": {
+     "action": "comment_like",
+     "target": {
+      "kind": "comment",
+      "id": "c1"
+     }
+    },
+    "navigate": "/p/p1"
+   }
+  },
+  {
+   "action": "comment",
+   "target": {
+    "kind": "post",
+    "id": "p1"
+   },
+   "returnTo": "/p/p1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "comment",
+     "target": {
+      "kind": "post",
+      "id": "p1"
+     },
+     "returnTo": "/p/p1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/p/p1?focus=comment"
+   }
+  },
+  {
+   "action": "reply",
+   "target": {
+    "kind": "comment",
+    "id": "c1"
+   },
+   "returnTo": "/p/p1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "reply",
+     "target": {
+      "kind": "comment",
+      "id": "c1"
+     },
+     "returnTo": "/p/p1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/p/p1?focus=reply"
+   }
+  },
+  {
+   "action": "message",
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "returnTo": "/u/aso.karim",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "message",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/u/aso.karim?focus=message"
+   }
+  },
+  {
+   "action": "add_to_cart",
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "returnTo": "/shop/x1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "add_to_cart",
+     "target": {
+      "kind": "product",
+      "id": "x1"
+     },
+     "returnTo": "/shop/x1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/shop/x1?focus=cart"
+   }
+  },
+  {
+   "action": "buy",
+   "target": {
+    "kind": "product",
+    "id": "x1"
+   },
+   "returnTo": "/shop/x1",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "buy",
+     "target": {
+      "kind": "product",
+      "id": "x1"
+     },
+     "returnTo": "/shop/x1",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/shop/x1?focus=buy"
+   }
+  },
+  {
+   "action": "block",
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "returnTo": "/u/aso.karim",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "block",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/u/aso.karim"
+   }
+  },
+  {
+   "action": "create",
+   "target": null,
+   "returnTo": "/create",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "create",
+     "target": null,
+     "returnTo": "/create",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": null,
+    "navigate": "/create"
+   }
+  },
+  {
+   "action": "like",
+   "target": {
+    "kind": "reel",
+    "id": "r1"
+   },
+   "returnTo": "https://evil.example",
+   "built": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "like",
+     "target": {
+      "kind": "reel",
+      "id": "r1"
+     },
+     "returnTo": "/reels",
+     "createdAt": 1798545600000
+    }
+   },
+   "plan": {
+    "perform": {
+     "action": "like",
+     "target": {
+      "kind": "reel",
+      "id": "r1"
+     }
+    },
+    "navigate": "/reels"
+   }
+  },
+  {
+   "action": "like",
+   "target": {
+    "kind": "profile",
+    "id": "u1"
+   },
+   "returnTo": "/",
+   "built": {
+    "ok": false,
+    "code": "bad_target"
+   },
+   "plan": null
+  },
+  {
+   "action": "delete_account",
+   "target": null,
+   "returnTo": "/",
+   "built": {
+    "ok": false,
+    "code": "unknown_action"
+   },
+   "plan": null
+  }
+ ],
+ "intentParse": [
+  {
+   "name": "good",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545601000,
+   "result": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   }
+  },
+  {
+   "name": "expired",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798547400001,
+   "result": {
+    "ok": false,
+    "code": "expired"
+   }
+  },
+  {
+   "name": "last ms",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798547400000,
+   "result": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   }
+  },
+  {
+   "name": "future",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545661000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "from_the_future"
+   }
+  },
+  {
+   "name": "skew edge",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545660000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545660000
+    }
+   }
+  },
+  {
+   "name": "bad version",
+   "raw": {
+    "v": 2,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "version"
+   }
+  },
+  {
+   "name": "bad action",
+   "raw": {
+    "v": 1,
+    "action": "toString",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "unknown_action"
+   }
+  },
+  {
+   "name": "bad target",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "reel",
+     "id": "r1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "bad_target"
+   }
+  },
+  {
+   "name": "open redirect",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "https://evil.example",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "bad_return"
+   }
+  },
+  {
+   "name": "query on returnTo",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim?utm=1",
+    "createdAt": 1798545600000
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "bad_return"
+   }
+  },
+  {
+   "name": "extra keys",
+   "raw": {
+    "v": 1,
+    "action": "follow",
+    "target": {
+     "kind": "profile",
+     "id": "u1"
+    },
+    "returnTo": "/u/aso.karim",
+    "createdAt": 1798545600000,
+    "token": "s",
+    "admin": true
+   },
+   "now": 1798545600000,
+   "result": {
+    "ok": true,
+    "value": {
+     "v": 1,
+     "action": "follow",
+     "target": {
+      "kind": "profile",
+      "id": "u1"
+     },
+     "returnTo": "/u/aso.karim",
+     "createdAt": 1798545600000
+    }
+   }
+  },
+  {
+   "name": "not an object",
+   "raw": "x",
+   "now": 1798545600000,
+   "result": {
+    "ok": false,
+    "code": "shape"
+   }
+  }
+ ],
+ "nudge": {
+  "plain": {
+   "shown": [
+    [
+     8,
+     "soft"
+    ],
+    [
+     18,
+     "soft"
+    ],
+    [
+     28,
+     "soft"
+    ],
+    [
+     38,
+     "soft"
+    ],
+    [
+     48,
+     "soft"
+    ],
+    [
+     58,
+     "soft"
+    ],
+    [
+     68,
+     "soft"
+    ]
+   ],
+   "final": {
+    "day": "2026-12-29",
+    "viewedToday": 70,
+    "sinceNudge": 2,
+    "lastNudgeAt": 1798546940000,
+    "dismissals": 0
+   }
+  },
+  "dismissing": {
+   "shown": [
+    [
+     8,
+     "soft"
+    ],
+    [
+     18,
+     "soft"
+    ],
+    [
+     28,
+     "soft"
+    ],
+    [
+     48,
+     "soft"
+    ],
+    [
+     68,
+     "soft"
+    ],
+    [
+     88,
+     "soft"
+    ],
+    [
+     108,
+     "soft"
+    ],
+    [
+     128,
+     "soft"
+    ],
+    [
+     148,
+     "soft"
+    ]
+   ],
+   "final": {
+    "day": "2026-12-29",
+    "viewedToday": 150,
+    "sinceNudge": 2,
+    "lastNudgeAt": 1798548540000,
+    "dismissals": 9
+   }
+  },
+  "fastThenCooldown": {
+   "shown": [
+    [
+     8,
+     "soft"
+    ]
+   ],
+   "final": {
+    "day": "2026-12-29",
+    "viewedToday": 30,
+    "sinceNudge": 22,
+    "lastNudgeAt": 1798545607000,
+    "dismissals": 0
+   }
+  },
+  "hardWall": {
+   "shown": [
+    [
+     8,
+     "soft"
+    ],
+    [
+     18,
+     "soft"
+    ],
+    [
+     28,
+     "soft"
+    ],
+    [
+     38,
+     "soft"
+    ],
+    [
+     48,
+     "soft"
+    ],
+    [
+     51,
+     "hard"
+    ],
+    [
+     52,
+     "hard"
+    ],
+    [
+     53,
+     "hard"
+    ],
+    [
+     54,
+     "hard"
+    ],
+    [
+     55,
+     "hard"
+    ],
+    [
+     56,
+     "hard"
+    ],
+    [
+     57,
+     "hard"
+    ],
+    [
+     58,
+     "hard"
+    ],
+    [
+     59,
+     "hard"
+    ],
+    [
+     60,
+     "hard"
+    ]
+   ],
+   "final": {
+    "day": "2026-12-29",
+    "viewedToday": 60,
+    "sinceNudge": 12,
+    "lastNudgeAt": 1798546540000,
+    "dismissals": 0
+   }
+  },
+  "nextDay": {
+   "state": {
+    "day": "2026-12-30",
+    "viewedToday": 1,
+    "sinceNudge": 1,
+    "lastNudgeAt": 1798546540000,
+    "dismissals": 0
+   },
+   "show": "none"
+  }
+ },
+ "guestId": {
+  "generated": [
+   {
+    "ok": true,
+    "value": "ABEiM0RVZneImaq7zN3u_w"
+   },
+   {
+    "ok": true,
+    "value": "AAAAAAAAAAAAAAAAAAAAAA"
+   },
+   {
+    "ok": true,
+    "value": "_____________________w"
+   },
+   {
+    "ok": false,
+    "code": "need_16_bytes"
+   }
+  ],
+  "valid": [
+   {
+    "s": "AAAAAAAAAAAAAAAAAAAAAA",
+    "valid": true
+   },
+   {
+    "s": "aaaaaaaaaaaaaaaaaaaaa",
+    "valid": false
+   },
+   {
+    "s": "aaaaaaaaaaaaaaaaaaaaaa",
+    "valid": true
+   },
+   {
+    "s": "aaaaaaaaaaaaaaaaaaaaa=",
+    "valid": false
+   },
+   {
+    "s": "",
+    "valid": false
+   }
+  ]
+ },
+ "topics": [
+  {
+   "events": [
+    {
+     "tags": [
+      "Food"
+     ],
+     "watchedMs": 9000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "food"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "music"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "music"
+     ],
+     "watchedMs": 4000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "food"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "b"
+     ],
+     "watchedMs": 20000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "b"
+     ],
+     "watchedMs": 20000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "c"
+     ],
+     "watchedMs": 50000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "c"
+     ],
+     "watchedMs": 50000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "b",
+    "c"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "b"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "a"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "a"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "b"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "a",
+      "a",
+      "A"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "a"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "a"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "نبراس"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      " نبراس "
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "نبراس"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "é"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    },
+    {
+     "tags": [
+      "é"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 10000
+    }
+   ],
+   "topics": [
+    "é"
+   ]
+  },
+  {
+   "events": [
+    {
+     "tags": [
+      "a"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 0
+    },
+    {
+     "tags": [
+      "a"
+     ],
+     "watchedMs": 10000,
+     "durationMs": 0
+    }
+   ],
+   "topics": []
+  },
+  {
+   "events": [],
+   "topics": []
+  }
+ ],
+ "visibility": [
+  {
+   "name": "good reel",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "good product",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner suspended",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner not indexable",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": true,
+   "ownerVisible": true
+  },
+  {
+   "name": "product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner suspended + reel pending",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel rejected",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel removed",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel draft",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel nsfw",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel unknown moderation",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel followers only",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel private audience",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel age restricted",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel not published",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel scheduled",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel published now",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel expired",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel expires now",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel expires later",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel deleted",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel noindex",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel post kind",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + reel product status on a post",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner not indexable + reel pending",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "pending",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel rejected",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "rejected",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel unknown moderation",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "unknown",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel followers only",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "followers",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel private audience",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "private",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel not published",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": null,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel published now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 0,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel expires now",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 0,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel expires later",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": 1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel post kind",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "post",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + reel product status on a post",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "reel",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner suspended + product active",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product sold out",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product draft",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product removed",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product published (not a product status)",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product nsfw",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product age restricted",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product scheduled",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product expired",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product deleted",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner suspended + product noindex",
+   "owner": {
+    "suspended": true,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner deleted + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": true,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner private + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": true,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner opted out + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": false,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner minor + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "minor",
+    "flagged": false,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner flagged + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": true,
+    "searchIndexable": true
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": false
+  },
+  {
+   "name": "owner not indexable + product active",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product sold out",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "sold_out",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product draft",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "draft",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product removed",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "removed",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product published (not a product status)",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "published",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product nsfw",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "nsfw",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product age restricted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": true,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product scheduled",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": 1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product expired",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": -1000,
+    "deleted": false,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product deleted",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": true,
+    "noindex": false
+   },
+   "visible": false,
+   "indexable": false,
+   "ownerVisible": true
+  },
+  {
+   "name": "owner not indexable + product noindex",
+   "owner": {
+    "suspended": false,
+    "deleted": false,
+    "isPrivate": false,
+    "guestVisible": true,
+    "ageGroup": "adult",
+    "flagged": false,
+    "searchIndexable": false
+   },
+   "item": {
+    "kind": "product",
+    "status": "active",
+    "moderation": "clean",
+    "audience": "everyone",
+    "ageRestricted": false,
+    "publishedAt": -1000,
+    "expiresAt": null,
+    "deleted": false,
+    "noindex": true
+   },
+   "visible": true,
+   "indexable": false,
+   "ownerVisible": true
+  }
+ ],
+ "visibilityCounts": {
+  "cases": 249,
+  "visible": 17,
+  "indexable": 7,
+  "ownerVisible": 63
+ },
+ "profiles": [
+  {
+   "patch": {},
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "Aso Karim",
+     "avatarUrl": "https://cdn.example.test/a.jpg",
+     "bio": "Hello world",
+     "verified": true,
+     "followersCount": 10,
+     "followingCount": 5,
+     "postsCount": 3
+    }
+   }
+  },
+  {
+   "patch": {
+    "suspended": true
+   },
+   "result": {
+    "ok": false,
+    "code": "not_public"
+   }
+  },
+  {
+   "patch": {
+    "isPrivate": true
+   },
+   "result": {
+    "ok": false,
+    "code": "not_public"
+   }
+  },
+  {
+   "patch": {
+    "ageGroup": "minor"
+   },
+   "result": {
+    "ok": false,
+    "code": "not_public"
+   }
+  },
+  {
+   "patch": {
+    "guestVisible": false
+   },
+   "result": {
+    "ok": false,
+    "code": "not_public"
+   }
+  },
+  {
+   "patch": {
+    "id": "../x"
+   },
+   "result": {
+    "ok": false,
+    "code": "bad_id"
+   }
+  },
+  {
+   "patch": {
+    "username": "ADMIN"
+   },
+   "result": {
+    "ok": false,
+    "code": "bad_username"
+   }
+  },
+  {
+   "patch": {
+    "avatarUrl": "http://x.test/a.jpg"
+   },
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "Aso Karim",
+     "avatarUrl": null,
+     "bio": "Hello world",
+     "verified": true,
+     "followersCount": 10,
+     "followingCount": 5,
+     "postsCount": 3
+    }
+   }
+  },
+  {
+   "patch": {
+    "displayName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "avatarUrl": "https://cdn.example.test/a.jpg",
+     "bio": "Hello world",
+     "verified": true,
+     "followersCount": 10,
+     "followingCount": 5,
+     "postsCount": 3
+    }
+   }
+  },
+  {
+   "patch": {
+    "bio": "a‮b\u0000c"
+   },
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "Aso Karim",
+     "avatarUrl": "https://cdn.example.test/a.jpg",
+     "bio": "a b c",
+     "verified": true,
+     "followersCount": 10,
+     "followingCount": 5,
+     "postsCount": 3
+    }
+   }
+  },
+  {
+   "patch": {
+    "followersCount": -1,
+    "followingCount": 1.5,
+    "postsCount": "3"
+   },
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "Aso Karim",
+     "avatarUrl": "https://cdn.example.test/a.jpg",
+     "bio": "Hello world",
+     "verified": true,
+     "followersCount": 0,
+     "followingCount": 0,
+     "postsCount": 0
+    }
+   }
+  },
+  {
+   "patch": {
+    "verified": "true"
+   },
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "u1",
+     "username": "aso.karim",
+     "displayName": "Aso Karim",
+     "avatarUrl": "https://cdn.example.test/a.jpg",
+     "bio": "Hello world",
+     "verified": false,
+     "followersCount": 10,
+     "followingCount": 5,
+     "postsCount": 3
+    }
+   }
+  }
+ ],
+ "budgets": {
+  "page": {
+   "allowedCount": 60,
+   "firstRefused": 60,
+   "lastRetryAfterMs": 50100
+  },
+  "pageNoDevice": {
+   "allowedCount": 40,
+   "firstRefused": 40,
+   "lastRetryAfterMs": 50100
+  },
+  "search": {
+   "allowedCount": 20,
+   "firstRefused": 20,
+   "lastRetryAfterMs": 55100
+  },
+  "window": [
+   {
+    "allowed": true,
+    "remaining": 1,
+    "retryAfterMs": 0,
+    "stamps": [
+     1798545600000,
+     1798545600000
+    ]
+   },
+   {
+    "allowed": false,
+    "remaining": 0,
+    "retryAfterMs": 500,
+    "stamps": [
+     1798545600000,
+     1798545600001,
+     1798545600002
+    ]
+   },
+   {
+    "allowed": true,
+    "remaining": 0,
+    "retryAfterMs": 0,
+    "stamps": [
+     1798545600001,
+     1798545600002,
+     1798545601000
+    ]
+   },
+   {
+    "allowed": true,
+    "remaining": 2,
+    "retryAfterMs": 0,
+    "stamps": [
+     1798545601500
+    ]
+   },
+   {
+    "allowed": true,
+    "remaining": 2,
+    "retryAfterMs": 0,
+    "stamps": [
+     1798545602000
+    ]
+   },
+   {
+    "allowed": true,
+    "remaining": 2,
+    "retryAfterMs": 0,
+    "stamps": [
+     1798545602500
+    ]
+   }
+  ]
+ },
+ "cache": [
+  {
+   "endpoint": "reels_page",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "reels_page",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "reel",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "reel",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "post",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "post",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "profile",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "profile",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "profile_posts",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "profile_posts",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "products",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "products",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "product",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "product",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "tag",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "tag",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "comments",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=30, stale-while-revalidate=120",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "comments",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "search",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=30",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "search",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  },
+  {
+   "endpoint": "sitemap",
+   "credentials": false,
+   "policy": {
+    "cacheControl": "public, max-age=0, s-maxage=3600",
+    "vary": "Accept-Encoding",
+    "setCookieAllowed": false
+   }
+  },
+  {
+   "endpoint": "sitemap",
+   "credentials": true,
+   "policy": {
+    "cacheControl": "private, no-store",
+    "vary": "Authorization, Cookie",
+    "setCookieAllowed": true
+   }
+  }
+ ],
+ "strip": [
+  {
+   "input": {
+    "id": "p1",
+    "likedByMe": true,
+    "owner": {
+     "id": "u1",
+     "followedByMe": true,
+     "name": "x"
+    },
+    "comments": [
+     {
+      "id": "c1",
+      "canComment": true,
+      "replies": [
+       {
+        "id": "c2",
+        "myVote": 1
+       }
+      ]
+     }
+    ],
+    "n": 3
+   },
+   "output": {
+    "id": "p1",
+    "owner": {
+     "id": "u1",
+     "name": "x"
+    },
+    "comments": [
+     {
+      "id": "c1",
+      "replies": [
+       {
+        "id": "c2"
+       }
+      ]
+     }
+    ],
+    "n": 3
+   }
+  }
+ ],
+ "routeTable": [
+  {
+   "screen": "reels",
+   "seg": [
+    "reels"
+   ],
+   "open": true
+  },
+  {
+   "screen": "reel",
+   "seg": [
+    "reels",
+    "<^[A-Za-z0-9_-]{1,64}$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "home",
+   "seg": [
+    "home"
+   ],
+   "open": true
+  },
+  {
+   "screen": "explore",
+   "seg": [
+    "explore"
+   ],
+   "open": true
+  },
+  {
+   "screen": "search",
+   "seg": [
+    "search"
+   ],
+   "open": true
+  },
+  {
+   "screen": "post",
+   "seg": [
+    "p",
+    "<^[A-Za-z0-9_-]{1,64}$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "profile",
+   "seg": [
+    "u",
+    "<^(?!.*\\.\\.)[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "tag",
+   "seg": [
+    "tags",
+    "<^[\\p{L}\\p{M}\\p{N}_]{1,50}$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "products",
+   "seg": [
+    "shop"
+   ],
+   "open": true
+  },
+  {
+   "screen": "product",
+   "seg": [
+    "shop",
+    "<^[A-Za-z0-9_-]{1,64}$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "store",
+   "seg": [
+    "store",
+    "<^[A-Za-z0-9_-]{1,64}$>"
+   ],
+   "open": true
+  },
+  {
+   "screen": "info",
+   "seg": [
+    "about"
+   ],
+   "open": true
+  },
+  {
+   "screen": "info",
+   "seg": [
+    "terms"
+   ],
+   "open": true
+  },
+  {
+   "screen": "info",
+   "seg": [
+    "privacy"
+   ],
+   "open": true
+  },
+  {
+   "screen": "info",
+   "seg": [
+    "help"
+   ],
+   "open": true
+  },
+  {
+   "screen": "followers",
+   "seg": [
+    "u",
+    "<^(?!.*\\.\\.)[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$>",
+    "followers"
+   ],
+   "open": false
+  },
+  {
+   "screen": "followers",
+   "seg": [
+    "u",
+    "<^(?!.*\\.\\.)[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$>",
+    "following"
+   ],
+   "open": false
+  },
+  {
+   "screen": "activity",
+   "seg": [
+    "activity"
+   ],
+   "open": false
+  },
+  {
+   "screen": "notifications",
+   "seg": [
+    "notifications"
+   ],
+   "open": false
+  },
+  {
+   "screen": "chats",
+   "seg": [
+    "chats"
+   ],
+   "open": false
+  },
+  {
+   "screen": "chat",
+   "seg": [
+    "chats",
+    "<^[A-Za-z0-9_-]{1,64}$>"
+   ],
+   "open": false
+  },
+  {
+   "screen": "me",
+   "seg": [
+    "me"
+   ],
+   "open": false
+  },
+  {
+   "screen": "create",
+   "seg": [
+    "create"
+   ],
+   "open": false
+  },
+  {
+   "screen": "settings",
+   "seg": [
+    "settings"
+   ],
+   "open": false
+  },
+  {
+   "screen": "saved",
+   "seg": [
+    "saved"
+   ],
+   "open": false
+  },
+  {
+   "screen": "cart",
+   "seg": [
+    "cart"
+   ],
+   "open": false
+  }
+ ]
+}

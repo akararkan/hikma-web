@@ -16,8 +16,10 @@
    actually consumes these.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Icon, Avatar, showToast } from '../ui.jsx'
-import { EmptyState, Loader, ErrorState } from '../states.jsx'
+import { EmptyState, Loader, ErrorState } from './shared.jsx'
 import { api } from '../../api/index.js'
 import { SetCard, fmtWhen } from './shared.jsx'
 
@@ -107,33 +109,33 @@ export function MutedPanel() {
           pins a `.card-pad > .cmt-box` to the bottom of the viewport as a composer
           bar, which detached this field from its card. */}
       <div className="stx-search">
-        <input className="field" type="search" aria-label="Search people to mute"
+        <Input type="search" aria-label="Search people to mute"
           placeholder="Search people to mute…" value={q} onChange={e => searchUsers(e.target.value)}/>
       </div>
       {q && results.filter(u => !mutedIds.has(u.id)).length > 0 && (
-        <div className="rail-list" style={{ marginBottom: 12 }}>
+        <div className="flex flex-col" style={{ marginBottom: 12 }}>
           {results.filter(u => !mutedIds.has(u.id)).map(u => (
-            <div key={u.id} className="rail-row">
+            <div key={u.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
               <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
-              <div className="rail-info">
-                <div className="rail-name"><b>{u.full}</b></div>
-                <div className="rail-sub">@{u.handle}</div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-callout font-medium text-foreground"><b>{u.full}</b></div>
+                <div className="truncate text-footnote text-muted-foreground"><bdi dir="ltr">@{u.handle}</bdi></div>
               </div>
-              <button className="btn btn-primary btn-sm" onClick={() => mute(u)}><Icon name="mute" className="xs"/>Mute</button>
+              <Button size="sm" onClick={() => mute(u)}><Icon name="mute" className="xs"/>Mute</Button>
             </div>
           ))}
         </div>
       )}
       {list.length ? (
-        <div className="rail-list">
+        <div className="flex flex-col">
           {list.map(u => (
-            <div key={u.id} className="rail-row">
+            <div key={u.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
               <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
-              <div className="rail-info">
-                <div className="rail-name"><b>{u.full}</b></div>
-                <div className="rail-sub">@{u.handle}</div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-callout font-medium text-foreground"><b>{u.full}</b></div>
+                <div className="truncate text-footnote text-muted-foreground"><bdi dir="ltr">@{u.handle}</bdi></div>
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={() => unmute(u)}>Unmute</button>
+              <Button variant="outline" size="sm" onClick={() => unmute(u)}>Unmute</Button>
             </div>
           ))}
         </div>
@@ -210,25 +212,25 @@ export function KeywordsPanel() {
   return (
     <SetCard id="keywords" icon="eyeoff" title="Hidden keywords"
       sub="Words you would rather not read. Each one is stored normalised, so Arabic and Kurdish letter variants and diacritics all count as the same word — but feeds and notifications don’t filter against this list yet.">
-      <form className="flex gap-8" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); add() }}>
-        <input className="field" style={{ flex: '1 1 auto', minWidth: 0 }} placeholder="Add a word or phrase…"
+      <form className="flex gap-2" style={{ marginBottom: 12 }} onSubmit={e => { e.preventDefault(); add() }}>
+        <Input style={{ flex: '1 1 auto', minWidth: 0 }} placeholder="Add a word or phrase…"
           value={q} onChange={e => setQ(e.target.value)} maxLength={100} aria-label="Keyword to hide"/>
-        <button type="submit" className="btn btn-primary" disabled={busy || !q.trim()}>Add</button>
+        <Button type="submit" disabled={busy || !q.trim()}>Add</Button>
       </form>
       {rows.length > 0 && (
-        <p className="muted text-xs" style={{ margin: '0 0 8px' }}>{rows.length} of {KEYWORD_LIMIT} keywords</p>
+        <p className="text-muted-foreground text-xs" style={{ margin: '0 0 8px' }}>{rows.length} of {KEYWORD_LIMIT} keywords</p>
       )}
       {rows.length ? (
-        <div className="rail-list">
+        <div className="flex flex-col">
           {rows.map(row => (
-            <div key={row.id} className="rail-row">
-              <div className="rail-info">
-                <div className="rail-name"><b>{row.keyword}</b></div>
-                <div className="rail-sub">Hidden {fmtWhen(row.createdAt)}</div>
+            <div key={row.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-callout font-medium text-foreground"><b>{row.keyword}</b></div>
+                <div className="truncate text-footnote text-muted-foreground">Hidden {fmtWhen(row.createdAt)}</div>
               </div>
-              <button className="btn btn-ghost btn-sm" aria-label={`Remove ${row.keyword}`} onClick={() => remove(row)}>
+              <Button variant="ghost" size="sm" aria-label={`Remove ${row.keyword}`} onClick={() => remove(row)}>
                 <Icon name="trash" className="xs"/>
-              </button>
+              </Button>
             </div>
           ))}
         </div>

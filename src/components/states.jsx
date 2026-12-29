@@ -63,7 +63,7 @@ export function ErrorState({ message = 'Something went wrong', onRetry, actionLa
       {/* `actionLabel` exists because callers reuse onRetry for actions that
           are NOT retries (walking back to a listing) — a button that says
           "Try again" and navigates away is a small betrayal. */}
-      {onRetry && <button className="btn btn-secondary btn-sm mt-12" onClick={onRetry}><Icon name="settings" className="xs"/>{actionLabel}</button>}
+      {onRetry && <button className="btn btn-secondary btn-sm mt-3" onClick={onRetry}><Icon name="settings" className="xs"/>{actionLabel}</button>}
     </div>
   )
 }

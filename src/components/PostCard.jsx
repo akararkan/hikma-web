@@ -3,9 +3,8 @@
    Author comes from the adapter-attached `_author`.
    ========================================================= */
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { Icon, Verify, Avatar, MediaImage, linkify, fmt, showToast } from './ui.jsx'
+import { Icon, Verify, Avatar, MediaImage, linkify, fmt, showToast, pressKey } from './ui.jsx'
 import { MentionBox } from './MentionBox.jsx'
 import { openShare } from './ShareSheet.jsx'
 import { openReport } from './ReportDialog.jsx'
@@ -13,12 +12,36 @@ import { uiPrompt } from './Dialog.jsx'
 import VoicePlate from './VoicePlate.jsx'
 import { PlayableVideo } from './PlayableVideo.jsx'
 import FileChip from './FileChip.jsx'
+import OptimizedImage from './OptimizedImage.jsx'
+import WithheldMedia from './WithheldMedia.jsx'
+import MediaLayoutView from './media/MediaLayoutView.jsx'
+import MediaViewer from './media/MediaViewer.jsx'
+import { toViewerItems } from '../lib/mediaLayout.js'
 import { fileNameFromUrl } from '../lib/fileMeta.js'
+import { reelPreloadFor } from '../lib/create/shareAsReel.js'
 import { ModerationAlert, ModerationBadge, useHeldWatch } from './Moderation.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../api/index.js'
+import { stateAfterAction, isFollowingState } from '../lib/followState.js'
+import { pt } from '../lib/privacyStrings.js'
 import { isHeld, isModerationError, moderationState, moderationText } from '../lib/moderation.js'
+import { ReactionButton } from './feed/ReactionButton.jsx'
+import { setPostLike, setPostReaction, withReaction } from '../lib/postLikes.js'
+import { requireAccount } from '../lib/guest/requireAccount.js'
+import { SocialContextBar } from './feed/SocialContextBar.jsx'
+import { FeaturedComments } from './feed/FeaturedComments.jsx'
+import { openWhySeeing, openReactors, openNotInterested } from './feed/feedDialogBus.js'
+import { isFired } from './feed/reactions.js'
+import { FireHeart } from './feed/FireHeart.jsx'
+import { CardMenu, CardMenuItem, CardMenuSeparator } from './feed/CardMenu.jsx'
+import { Button } from '@/components/ui/button'
+import { useImpressionRef } from '../lib/feedImpressions.js'
+import { PostText } from './PostText.jsx'
+import { CLAMP_LINES } from '../lib/postText.js'
+import { CommentSort } from './nibras/CommentSort.jsx'
+import { readCommentOrder, rememberCommentOrder, sortRequest, keepOwnComments } from '../lib/commentSort.js'
+import { usePostText } from '../lib/postStrings.js'
 
 /* REPOST = a new post referencing the original (POST_API §6.1); self-repost
    allowed (§28). Optional caption. Shared by the card button + ⋯ menu. */
@@ -56,16 +79,28 @@ async function doRepost(post) {
 }
 
 /* ⋯ menu — Copy link (anyone) + Edit/Delete (author-only, per the
-   🟡 author-only rule on PATCH §6.4 / DELETE §6.5). Rendered through
-   a portal into <body> so the post card's `overflow:hidden` (rounded
-   media clip) and any ancestor transforms (`.rise` animation) cannot
-   crop the dropdown. Position is computed from the trigger's bounding
-   rect and flips above when room below is tight. */
-function PostMenu({ post, owner, onEdit, onDelete }) {
-  const [open, setOpen] = React.useState(false)
-  const [pos, setPos] = React.useState(null)   // { top, right } in viewport coords
-  const btnRef = React.useRef(null)
-  const item = { display:'flex', alignItems:'center', gap:10, width:'100%', padding:'9px 12px', borderRadius:9, background:'transparent', color:'var(--ink)', fontSize:14, textAlign:'left', cursor:'pointer', border:0 }
+   🟡 author-only rule on PATCH §6.4 / DELETE §6.5). A shadcn DropdownMenu (feed/CardMenu.jsx): it is portalled, so
+   nothing on the row can crop it, and placement, Escape, arrow keys and focus return are Radix's. */
+/* The visitor's menu: the link, and the two account actions that open the gate (mute, report). Nothing else is drawn. */
+function GuestPostMenu({ post }) {
+  const t = usePostText()
+  const author = authorOf(post)
+  const opener = () => (document.activeElement instanceof HTMLElement ? document.activeElement : undefined)
+  const copyLink = () => {
+    navigator.clipboard?.writeText(`${window.location.origin}/posts/${post.id}`).catch(() => {})
+    showToast('Link copied')
+  }
+  return (
+    <CardMenu label={t('options') || 'Post options'}>
+      <CardMenuItem icon="link" onSelect={copyLink}>Copy link</CardMenuItem>
+      {post.author && <CardMenuItem icon="mute" onSelect={() => requireAccount('mute', { kind: 'profile', id: String(post.author) }, { opener: opener() })}>Mute <bdi dir="ltr">@{author.handle}</bdi></CardMenuItem>}
+      <CardMenuItem icon="flag" onSelect={() => requireAccount('report', { kind: 'post', id: String(post.id) }, { opener: opener() })}>Report post</CardMenuItem>
+    </CardMenu>
+  )
+}
+
+function PostMenu({ post, owner, onEdit, onDelete, feedCtx }) {
+  const t = usePostText()
   const author = authorOf(post)
   const canMute = !owner && !!post.author
 
@@ -81,169 +116,36 @@ function PostMenu({ post, owner, onEdit, onDelete }) {
       .catch(() => showToast('Could not mute', 'err'))
   }
 
-  const itemCount = 2 + (owner ? 0 : 1) + (canMute ? 1 : 0) + (owner && onEdit ? 1 : 0) + (owner && onDelete ? 1 : 0)
-  const ESTIMATED_H = 8 + 36 * itemCount   // padding + row count
-
-  const place = () => {
-    const r = btnRef.current?.getBoundingClientRect()
-    if (!r) return
-    const vh = window.innerHeight, gap = 6
-    const below = vh - r.bottom
-    const dropUp = below < ESTIMATED_H + gap && r.top > below
-    setPos({
-      top: dropUp ? Math.max(8, r.top - ESTIMATED_H - gap) : r.bottom + gap,
-      right: Math.max(8, window.innerWidth - r.right),
-    })
-  }
-
-  const toggle = (e) => {
-    e.stopPropagation()
-    if (open) { setOpen(false); return }
-    place(); setOpen(true)
-  }
-  const close = () => setOpen(false)
-
-  React.useEffect(() => {
-    if (!open) return
-    const reposition = () => place()
-    window.addEventListener('scroll', reposition, true)
-    window.addEventListener('resize', reposition)
-    return () => {
-      window.removeEventListener('scroll', reposition, true)
-      window.removeEventListener('resize', reposition)
-    }
-  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  /* Feed v2 controls — only on a card the v2 feed composed (it carries `_story`). */
+  const story = post._story
+  const feedOn = !!feedCtx && !!story && !owner
+  const friendActor = feedOn ? story.social?.actors?.[0] : null
 
   const copyLink = () => {
     navigator.clipboard?.writeText(`${window.location.origin}/posts/${post.id}`).catch(() => {})
-    showToast('Link copied'); close()
+    showToast('Link copied')
   }
 
   return (
-    <div style={{ position:'relative' }}>
-      <button ref={btnRef} className="icon-btn" onClick={toggle} aria-label="Post options" aria-haspopup="menu" aria-expanded={open}>
-        <Icon name="more"/>
-      </button>
-      {open && pos && createPortal(
+    <CardMenu label={t('options') || 'Post options'}>
+      {feedOn && (
         <>
-          <div onClick={close} style={{ position:'fixed', inset:0, zIndex:1000, background:'transparent' }}/>
-          <div role="menu" style={{
-            position:'fixed', top:pos.top, right:pos.right, zIndex:1001,
-            minWidth:184, background:'var(--card)', border:'1px solid var(--line)',
-            borderRadius:12, boxShadow:'0 14px 34px rgba(0,0,0,.28)', padding:4,
-          }}>
-            <button style={item} onClick={copyLink}><Icon name="link" className="sm"/>Copy link</button>
-            <button style={item} onClick={() => { close(); doRepost(post) }}><Icon name="repost" className="sm"/>Repost</button>
-            {canMute && <button style={item} title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onClick={() => { close(); mute() }}><Icon name="mute" className="sm"/>Mute @{author.handle}</button>}
-            {!owner && <button style={item} onClick={() => { close(); openReport({ targetType:'POST', targetId:post.id, targetLabel:'this post' }) }}><Icon name="flag" className="sm"/>Report post</button>}
-            {owner && onEdit && <button style={item} onClick={() => { close(); onEdit(post.id) }}><Icon name="compose" className="sm"/>Edit post</button>}
-            {owner && onDelete && <button style={{ ...item, color:'var(--rose, #b3453e)' }} onClick={() => { close(); onDelete(post.id) }}><Icon name="close" className="sm"/>Delete post</button>}
-          </div>
-        </>,
-        document.body
+          <CardMenuItem icon="info" onSelect={() => openWhySeeing({ postId: post.id, onFeedback: feedCtx.onFeedback })}>Why am I seeing this?</CardMenuItem>
+          <CardMenuItem icon="sparkle" onSelect={() => feedCtx.moreLikeThis?.(post)}>More like this</CardMenuItem>
+          <CardMenuItem icon="minus" onSelect={() => feedCtx.showFewer?.(post)}>Show fewer like this</CardMenuItem>
+          <CardMenuItem icon="eyeoff" onSelect={() => feedCtx.hide?.(post)}>Hide this post</CardMenuItem>
+          <CardMenuItem icon="close" onSelect={() => openNotInterested({ post, surface: feedCtx.surface, onDone: feedCtx.onFeedback, onUndone: feedCtx.onUndone })}>Not interested…</CardMenuItem>
+          {friendActor && <CardMenuItem icon="mute" onSelect={() => feedCtx.muteFriend?.(friendActor)}>Mute {friendActor.name.split(' ')[0]}’s activity</CardMenuItem>}
+          <CardMenuSeparator/>
+        </>
       )}
-    </div>
-  )
-}
-
-/* Full-screen image viewer — opens on tapping a post image. Arrow keys /
-   on-screen chevrons cycle multi-image posts; click backdrop or Esc closes.
-   Wheel / double-click zooms (up to 4×), dragging pans while zoomed, and a
-   horizontal swipe at zoom 1 changes image. Portaled to <body>: the feed list
-   uses content-visibility, whose paint containment would otherwise trap this
-   position:fixed overlay inside the card. */
-function Lightbox({ images, index, onClose }) {
-  const [i, setI] = React.useState(index)
-  const [zoom, setZoom] = React.useState(1)
-  const [pan, setPan] = React.useState({ x: 0, y: 0 })
-  const [dragging, setDragging] = React.useState(false)
-  const drag = React.useRef(null)      // pointer origin + pan origin while panning
-  const swipe = React.useRef(null)     // touch X origin at zoom 1
-  const imgRef = React.useRef(null)
-  /* URLs that failed to load — a moderator-deleted asset must render as the
-     quiet placeholder, not the browser's broken glyph. Per-URL (not a flag) so
-     stepping to the album's surviving photos still shows them. */
-  const [deadUrls, setDeadUrls] = React.useState(() => new Set())
-
-  React.useEffect(() => setI(index), [index])
-  React.useEffect(() => { setZoom(1); setPan({ x: 0, y: 0 }) }, [i])
-  React.useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowRight') setI(x => (x + 1) % images.length)
-      else if (e.key === 'ArrowLeft') setI(x => (x - 1 + images.length) % images.length)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [images.length, onClose])
-  /* Lock the page scroll behind the viewer for its lifetime. */
-  React.useEffect(() => {
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [])
-  /* Wheel zoom needs a non-passive listener — React's onWheel can't preventDefault. */
-  React.useEffect(() => {
-    const el = imgRef.current
-    if (!el) return
-    const onWheel = (e) => {
-      e.preventDefault()
-      setZoom(z => {
-        const next = Math.min(4, Math.max(1, z * (e.deltaY < 0 ? 1.18 : 1 / 1.18)))
-        if (next === 1) setPan({ x: 0, y: 0 })
-        return next
-      })
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
-
-  if (!images.length) return null
-  const step = (d, e) => { e?.stopPropagation(); setI(x => (x + d + images.length) % images.length) }
-  const toggleZoom = (e) => {
-    e.stopPropagation()
-    if (zoom > 1) { setZoom(1); setPan({ x: 0, y: 0 }) } else setZoom(2.2)
-  }
-  const onPointerDown = (e) => {
-    if (zoom <= 1) return
-    e.preventDefault(); e.stopPropagation()
-    drag.current = { px: e.clientX, py: e.clientY, x: pan.x, y: pan.y }
-    setDragging(true)
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-  }
-  const onPointerMove = (e) => {
-    if (!drag.current) return
-    setPan({ x: drag.current.x + (e.clientX - drag.current.px), y: drag.current.y + (e.clientY - drag.current.py) })
-  }
-  const onPointerUp = () => { drag.current = null; setDragging(false) }
-  const onTouchStart = (e) => { if (zoom === 1 && e.touches.length === 1) swipe.current = e.touches[0].clientX }
-  const onTouchEnd = (e) => {
-    if (swipe.current == null || zoom !== 1 || images.length < 2) { swipe.current = null; return }
-    const dx = e.changedTouches[0].clientX - swipe.current
-    swipe.current = null
-    if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1)
-  }
-
-  return createPortal(
-    <div className="lightbox" onClick={onClose} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <button className="lb-close" onClick={onClose} aria-label="Close"><Icon name="close"/></button>
-      {images.length > 1 && <button className="lb-nav lb-prev" onClick={e => step(-1, e)} aria-label="Previous"><Icon name="chevleft"/></button>}
-      {deadUrls.has(images[i])
-        ? <span className="img-dead" role="img" aria-label="Image unavailable" onClick={e => e.stopPropagation()}>
-            <Icon name="image"/><small>Image unavailable</small>
-          </span>
-        : <img ref={imgRef} src={images[i]} alt="" draggable={false}
-            className={'lb-img' + (zoom > 1 ? ' is-zoomed' : '') + (dragging ? ' is-dragging' : '')}
-            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
-            onClick={e => e.stopPropagation()}
-            onDoubleClick={toggleZoom}
-            onError={() => setDeadUrls(prev => new Set(prev).add(images[i]))}
-            onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp} onPointerCancel={onPointerUp}/>}
-      {images.length > 1 && <button className="lb-nav lb-next" onClick={e => step(1, e)} aria-label="Next"><Icon name="chevright"/></button>}
-      {images.length > 1 && <div className="lb-count">{i + 1} / {images.length}</div>}
-    </div>,
-    document.body
+      <CardMenuItem icon="link" onSelect={copyLink}>Copy link</CardMenuItem>
+      <CardMenuItem icon="repost" onSelect={() => doRepost(post)}>Repost</CardMenuItem>
+      {canMute && <CardMenuItem icon="mute" title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onSelect={mute}>Mute <bdi dir="ltr">@{author.handle}</bdi></CardMenuItem>}
+      {!owner && <CardMenuItem icon="flag" onSelect={() => openReport({ targetType:'POST', targetId:post.id, targetLabel:'this post' })}>Report post</CardMenuItem>}
+      {owner && onEdit && <CardMenuItem icon="compose" onSelect={() => onEdit(post.id)}>Edit post</CardMenuItem>}
+      {owner && onDelete && <CardMenuItem icon="trash" danger onSelect={() => onDelete(post.id)}>Delete post</CardMenuItem>}
+    </CardMenu>
   )
 }
 
@@ -287,14 +189,15 @@ function RepostEmbed({ post }) {
     >
       <div className="rp-head">
         <Avatar initials={u.initials} color={u.avc} size={20} src={u.profileImage}/>
-        <span className="rp-name">{u.full}</span>
-        {u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
-        <span className="rp-handle">@{u.handle}</span>
-        <span className="rp-time">· {orig.time}</span>
+        <span className="rp-name" dir="auto" title={u.full}>{u.full}</span>
+        {u.verified && <Verify/>}
+        <span className="rp-handle" dir="ltr">@{u.handle}</span>
+        <span className="rp-time"><span aria-hidden="true">· </span><span dir="auto">{orig.time}</span></span>
         {/* names the box: this is the ORIGINAL a repost is carrying */}
         <Icon name="repost" className="rp-mark xs"/>
       </div>
-      {orig.body && <p className="rp-body">{linkify(orig.body)}</p>}
+      {/* A preview: three lines, no "See more" — the whole quote is the control that opens the original. */}
+      {orig.body && <div className="rp-body" dir="auto"><PostText text={orig.body} lines={CLAMP_LINES.embed} toggle={false}/></div>}
       {isVoice ? (
         <span className="rp-chip"><Icon name="mic" className="xs"/>Voice note</span>
       ) : m && (
@@ -329,7 +232,7 @@ function VoicePostOrbit({ post }) {
     return () => { alive = false }
   }, [post.id, post.audioUrl])
   return (
-    <div style={{ margin: '0 16px 14px' }}>
+    <div className="pc-voice">
       <VoicePlate src={url} seed={url || post.id}/>
     </div>
   )
@@ -337,15 +240,27 @@ function VoicePostOrbit({ post }) {
 
 /* Single-image posts: the photo renders at its own aspect ratio — never
    cropped, never stretched — capped in height so tall portraits stay readable. */
-function NaturalImage({ src, label, onOpen }) {
+function NaturalImage({ media, src, label, onOpen, priority = false }) {
+  /* Pipeline media (opt* variants / ThumbHash / known size) → <picture> with the frame reserved up front; legacy media
+     (no variants, no size) keeps the plain <img> it always had, so nothing about old posts changes. */
+  const rich = media && (media.variants || media.thumbhash || media.dominantColor || (media.width && media.height))
+  /* A legacy picture has no size until its bytes arrive: until then the cell holds a stable 3:2 box (the usual camera
+     shape) instead of 0 px, so the feed does not jump by the picture's full height when it lands (UI-W-022); the box is
+     released to the picture's own shape the moment it has loaded. */
+  const [loaded, setLoaded] = React.useState(false)
+  const [key, setKey] = React.useState(src)
+  if (key !== src) { setKey(src); setLoaded(false) }
   return (
-    <div className="pm-cell pm-natural" data-label={label}>
-      <MediaImage src={src} loading="lazy" onClick={onOpen} style={{ width: '100%' }}/>
+    <div className={'pm-cell pm-natural' + (!rich && !loaded ? ' is-sizing' : '')} data-label={label}>
+      {rich
+        ? <OptimizedImage media={media} use="feed" onClick={onOpen} style={{ width: '100%' }} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined}/>
+        : <MediaImage src={src} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} onClick={onOpen} onLoad={() => setLoaded(true)} style={{ width: '100%' }}/>}
     </div>
   )
 }
 
-function PostMedia({ post, onOpenReel, onOpenImage }) {
+function PostMedia({ post, mine = false, onOpenReel, onOpenImage, onOpenAt, priority = false }) {
+  const navigate = useNavigate()
   if (post.type === 'VOICE_POST') {
     return <VoicePostOrbit post={post}/>
   }
@@ -355,6 +270,8 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
   // REEL → a tappable cover that opens the full-screen reels viewer for THIS reel
   if (post.type === 'REEL' && post.media?.length) {
     const m = post.media[0]
+    /* Quarantine: a reel whose media the server has not approved is a quiet tile (owner: status + appeal), never a player. */
+    if (m.withheld) return <figure className="pc-plate"><WithheldMedia assetId={m.assetId} ratio={m.width && m.height ? m.width / m.height : 9 / 16}/></figure>
     return (
       <figure className="pc-plate">
       <div className="post-media count-1">
@@ -362,7 +279,7 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
           {/* A PHOTO reel has no clip to frame — handing its image to the video
               player would render a broken <video>. It is a cover, so show it. */}
           {m.url && m.type === 'IMAGE'
-            ? <MediaImage className="pm-reel-cover" src={m.url} loading="lazy"/>
+            ? <OptimizedImage media={m} use="feed" className="pm-reel-cover"/>
             : m.url
               ? <PlayableVideo src={m.url} poster={m.poster} muted controls={false} autoPlay={false} className="pm-reel-cover" wrapperClassName="pm-reel-video" style={{ borderRadius:0 }} modal />
               : <span className="pm-reel-bg" style={{ background: m.bg }}/>}
@@ -378,21 +295,38 @@ function PostMedia({ post, onOpenReel, onOpenImage }) {
        FileChip row under the visual grid — same renderer as chat bubbles. */
     const docs = post.media.filter(m => m.type === 'OTHER' && m.url)
     const visuals = post.media.filter(m => !docs.includes(m))
+    const richImg = (m) => m.type === 'IMAGE' && m.url && (m.variants || m.thumbhash || m.dominantColor)
+    /* New posts carry a `layout` (create-flow): the whole picture in its true shape, drawn by the SAME component the
+       composer previews with. Legacy posts (no `layout`) and anything held by moderation keep the rendering below. */
+    const layoutOn = !!post.layout && !!visuals.length && visuals.every(m => (m.type === 'IMAGE' || m.type === 'VIDEO') && m.url && !m.withheld)
     return (
       <figure className="pc-plate">
-      {!!visuals.length && (
+      {layoutOn && <MediaLayoutView items={visuals} layout={post.layout} onOpen={onOpenAt} priority={priority}
+        onShareAsReel={mine ? (() => {
+          const pre = reelPreloadFor(visuals.find(m => m.type === 'VIDEO'), post.id)
+          if (pre) navigate('/create/reel/record', { state: { preloadVideo: pre } })
+        }) : undefined}/>}
+      {!layoutOn && !!visuals.length && (
       <div className={'post-media count-' + visuals.length}>
         {visuals.map((m, i) => (
-          m.type === 'VIDEO' && m.url ? (
-            <div key={i} className="pm-cell" style={{ aspectRatio: m.ratio || '16/10', background:'#000' }}>
-              <PlayableVideo src={m.url} poster={m.poster} controls preload="metadata" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} modal />
+          m.withheld ? (
+            <div key={i} className="pm-cell pm-withheld"><WithheldMedia assetId={m.assetId} ratio={m.width && m.height ? m.width / m.height : undefined}/></div>
+          ) : m.type === 'VIDEO' && m.url ? (
+            <div key={i} className="pm-cell" style={{ aspectRatio: m.ratio || '16/10', background:'#000', position:'relative' }}>
+              <PlayableVideo src={m.url} poster={m.poster} controls preload="metadata" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} modal captionsFor={m.assetId || null} />
+              {/* Quality-first pipeline: playable already (progressive MP4), better renditions still being made (PARTIAL). */}
+              {m.processing && <span className="pm-proc" role="status">Optimizing video…</span>}
             </div>
           ) : m.type === 'IMAGE' && m.url && visuals.length === 1 ? (
-            <NaturalImage key={i} src={m.url} label={m.label} onOpen={() => onOpenImage(m.url)}/>
+            <NaturalImage key={i} media={m} src={m.url} label={m.label} priority={priority && i === 0} onOpen={() => onOpenImage(m.fullUrl || m.url)}/>
+          ) : richImg(m) ? (
+            <div key={i} className="pm-cell" data-label={m.label} style={{ aspectRatio: m.ratio || '16/10', cursor: 'zoom-in', overflow: 'hidden' }} onClick={() => onOpenImage(m.fullUrl || m.url)}>
+              <OptimizedImage media={m} use="feed" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading={priority && i === 0 ? 'eager' : 'lazy'} fetchPriority={priority && i === 0 ? 'high' : undefined}/>
+            </div>
           ) : (
             <div key={i} className="pm-cell ph-bg" data-label={m.label} style={{ background: m.bg, aspectRatio: m.ratio || '16/10', cursor: m.type === 'IMAGE' && m.url ? 'zoom-in' : undefined }}
-              onClick={m.type === 'IMAGE' && m.url ? () => onOpenImage(m.url) : undefined}>
-              {m.type === 'VIDEO' && <button className="pm-play"><Icon name="play"/></button>}
+              onClick={m.type === 'IMAGE' && m.url ? () => onOpenImage(m.fullUrl || m.url) : undefined}>
+              {m.type === 'VIDEO' && <button aria-label="Play video" className="pm-play"><Icon name="play"/></button>}
             </div>
           )
         ))}
@@ -435,23 +369,34 @@ function ExploreCaption() {
    filtered server-side to non-followed authors — so nothing is fetched to seed
    it, and a failed call rolls the button back rather than lying. */
 function ExploreFollowBtn({ authorId, authorName }) {
-  const [following, setFollowing] = React.useState(false)
+  // 'NONE' | 'FOLLOWING' | 'REQUESTED' — a private author turns the follow into a pending request (PRIVATE_ACCOUNTS.md)
+  const [state, setState] = React.useState('NONE')
   const [busy, setBusy] = React.useState(false)
   if (!authorId) return null
   const toggle = (e) => {
     e.stopPropagation()
     if (busy) return
-    const next = !following
-    setFollowing(next); setBusy(true)
-    ;(next ? api.users.follow(authorId) : api.users.unfollow(authorId))
-      .then(() => showToast(next ? `Following ${authorName}` : `Unfollowed ${authorName}`))
-      .catch(() => { setFollowing(!next); showToast('Could not update following') })
+    const prev = state
+    const action = prev === 'NONE' ? 'follow' : prev === 'REQUESTED' ? 'cancel' : 'unfollow'
+    setState(action === 'follow' ? 'FOLLOWING' : 'NONE'); setBusy(true)
+    const req = action === 'follow' ? api.users.follow(authorId)
+      : action === 'cancel' ? api.users.cancelFollowRequest(authorId).catch(err => { if (err?.status === 404 || err?.status === 405) return api.users.unfollow(authorId); throw err })
+      : api.users.unfollow(authorId)
+    req
+      .then((res) => {
+        const next = stateAfterAction(res, prev, action)
+        const shown = next === 'REQUESTED' ? 'REQUESTED' : isFollowingState(next) ? 'FOLLOWING' : 'NONE'
+        setState(shown)
+        showToast(shown === 'REQUESTED' ? pt('requestSent') : action === 'cancel' ? pt('requestCancelled') : shown === 'FOLLOWING' ? `${pt('followingNow')} · ${authorName}` : `${pt('unfollowed')} · ${authorName}`)
+      })
+      .catch((err) => { setState(prev); showToast(err?.code === 'FOLLOW_REQUEST_RATE_LIMITED' ? pt('rateLimited') : pt('updateFailed')) })
       .finally(() => setBusy(false))
   }
   return (
-    <button className={'btn btn-sm pc-follow ' + (following ? 'btn-secondary' : 'btn-primary')} disabled={busy} onClick={toggle}>
-      {following ? 'Following' : 'Follow'}
-    </button>
+    <Button type="button" size="sm" variant={state === 'NONE' ? 'default' : 'secondary'} className="pc-follow h-11 px-4 sm:h-8" disabled={busy} onClick={toggle}
+      aria-pressed={state !== 'NONE'} title={state === 'REQUESTED' ? pt('cancelRequest') : undefined}>
+      {state === 'REQUESTED' ? pt('requested') : state === 'FOLLOWING' ? pt('following') : pt('follow')}
+    </Button>
   )
 }
 
@@ -467,10 +412,50 @@ function ExploreFollowBtn({ authorId, authorName }) {
  *   itself (see below), so a page that renders its own banner from the same post
  *   subscribes here rather than running a second poller against the same id.
  */
-export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owner = false, onEdit, onDelete, observeView = true, inlineComments = true, onModerationCleared, reelScope }) {
+export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComments, owner = false, onEdit, onDelete, observeView = true, inlineComments = true, clampLines = CLAMP_LINES.post, onModerationCleared, reelScope, feedCtx, priority = false }) {
   const [shares, setShares] = React.useState(post.shares)
   const u = authorOf(post)
-  const { user } = useAuth() || {}
+  const { user, signedIn } = useAuth() || {}
+  /* GUEST MODE: a visitor reads. Like, comment, save, repost-less sharing and the menu's account actions open the sign-up gate; no view is counted. */
+  const guest = signedIn === false
+  const gate = (action, target) => requireAccount(action, target, { opener: document.activeElement instanceof HTMLElement ? document.activeElement : undefined })
+  const postTarget = { kind: 'post', id: String(post.id) }
+
+  /* Likes on surfaces whose parent does not own the row's counters (profile, user profile, …): the card keeps a
+     local override and talks to the idempotent v2 like / react endpoints itself (lib/postLikes.js). A parent that
+     passes `onLike` stays the single owner, exactly as before. */
+  const [rx, setRx] = React.useState({ id: post.id, view: null })
+  if (rx.id !== post.id) setRx({ id: post.id, view: null })     // recycled row: never inherit a neighbour's like
+  const selfOwned = !onLike
+  const shown = selfOwned && rx.view ? { ...post, ...rx.view } : post
+  const rxBusy = React.useRef(false)
+  const selfApply = (liked, type) => setRx(r => {
+    const base = { ...post, ...(r.view || {}) }
+    const next = withReaction(base, liked, type)
+    return { id: post.id, view: { liked: next.liked, likes: next.likes, myReaction: next.myReaction } }
+  })
+  const selfLike = () => {
+    if (guest) { gate('like', postTarget); return }
+    if (rxBusy.current || !user?.id) return
+    const was = !!shown.liked, prev = shown.myReaction
+    rxBusy.current = true
+    selfApply(!was)
+    setPostLike(post.id, !was)
+      .then(truth => { if (truth !== !was) selfApply(truth) })
+      .catch(() => { selfApply(was, prev); showToast('Could not update your like', 'err') })
+      .finally(() => { rxBusy.current = false })
+  }
+  const selfReact = (_id, type) => {
+    if (guest) { gate('like', postTarget); return }
+    if (rxBusy.current || !user?.id) return
+    if (shown.liked && shown.myReaction === type) { selfLike(); return }
+    const was = !!shown.liked, prev = shown.myReaction
+    rxBusy.current = true
+    selfApply(true, type)
+    setPostReaction(post.id, type)
+      .catch(() => { selfApply(was, prev); showToast('Could not update your reaction', 'err') })
+      .finally(() => { rxBusy.current = false })
+  }
 
   /* ---- moderation: the author's own view of a held post -------------------
      A held post is a normal post that nobody but its author can see. It never
@@ -511,16 +496,17 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
     }
   })
   const navigate = useNavigate()
-  const goAuthor = () => post.author && navigate(`/u/${post.author}`)
-  /* Long captions collapse to ~7 lines behind "See more". Decided from the
-     text itself (length / newlines) rather than by measuring the rendered
-     box: cards further down the list sit inside content-visibility-skipped
-     subtrees where clientHeight reads 0, so a measurement there would lie. */
-  const longBody = !!post.body && (post.body.length > 560 || post.body.split('\n').length > 8)
-  const [expanded, setExpanded] = React.useState(false)
-  const [lightbox, setLightbox] = React.useState(null)
-  const imgs = React.useMemo(() => (post.media || []).filter(m => m.type === 'IMAGE' && m.url).map(m => m.url), [post.media])
-  const openImage = (url) => setLightbox(Math.max(0, imgs.indexOf(url)))
+  const goAuthor = () => { const to = guest ? (u.handle || post.author) : post.author; if (to) navigate(`/u/${to}`) }
+  /* Long captions collapse behind "See more" — decided by MEASURING the drawn text (PostText), never by its length:
+     the same caption is three lines on a desktop column and nine on a phone. Cards further down the list are skipped
+     by content-visibility:auto; reading their size lays that one card out, so the answer is right from the first
+     paint, and a later change of width is picked up by PostText's ResizeObserver when the card comes near the screen. */
+  const t = usePostText()
+  const audience = t.audience(post.visibility)
+  const [lightbox, setLightbox] = React.useState(null)          // { index, rect } | null
+  const viewerItems = React.useMemo(() => toViewerItems(post.media), [post.media])
+  const openAt = (index, rect) => setLightbox({ index, rect: rect || null })
+  const openImage = (url) => openAt(Math.max(0, viewerItems.findIndex(v => v.url === url || v.fullUrl === url)))
   /* A reel opened from a profile grid stays inside that profile's reels
      (`?by=` — see ReelsPage); from the feed it opens on top of discover. */
   const openReel = () => navigate(reelScope === 'author' && post.author ? `/reels/${post.id}?by=${encodeURIComponent(post.author)}` : `/reels/${post.id}`)
@@ -532,8 +518,11 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
   React.useEffect(() => { setViews(post.views || 0) }, [post.views])
   const cardRef = React.useRef(null)
   const viewedRef = React.useRef(false)
+  /* Feed v2: a qualified impression (≥50% visible for ≥1 s) tells the ranker this card was SEEN. */
+  const impressionRef = useImpressionRef(post.id, index, !!feedCtx?.impressions && !!post._story)
+  const setCardRef = React.useCallback((n) => { cardRef.current = n; impressionRef(n) }, [impressionRef])   // stable: a new function per render would re-arm the observer every time
   React.useEffect(() => {
-    if (!observeView) return
+    if (!observeView || guest) return
     const el = cardRef.current
     if (!el || viewedRef.current) return
     let timer
@@ -548,7 +537,7 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
     }, { threshold: [0, 0.5, 1] })
     io.observe(el)
     return () => { clearTimeout(timer); io.disconnect() }
-  }, [post.id, observeView])
+  }, [post.id, observeView, guest])
 
   // Inline comments + comment reactions — expand under the card (lazy-loaded).
   const [showC, setShowC] = React.useState(false)
@@ -558,11 +547,40 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
   const [cErr, setCErr] = React.useState(null)             // moderation refusal on the comment box
   const [cCount, setCCount] = React.useState(post.comments || 0)
   React.useEffect(() => { setCCount(post.comments || 0) }, [post.comments])
+  /* Comment order (owner, 2026-12-29: the feed card has the same menu as the post page): Most relevant · Newest ·
+     Oldest, remembered for posts, sorted by the SERVER (GET /posts/{id}/comments/page). `cReq` numbers the requests so
+     a slow answer for the previous order never lands on the list on screen; a comment the viewer has just written
+     stays at the top whatever order is picked (lib/commentSort.js keepOwnComments). */
+  const [cSort, setCSort] = React.useState(() => readCommentOrder('posts'))
+  const [cLoading, setCLoading] = React.useState(false)
+  const cReq = React.useRef(0)
+  const ownC = React.useRef(new Set())
+  const loadComments = (order, first) => {
+    const ask = ++cReq.current
+    setCLoading(true)
+    api.posts.commentPage(post.id, { sort: sortRequest('posts', order).param, limit: 20 })
+      .then(page => { if (ask === cReq.current) setComments(prev => keepOwnComments(page.items, prev, ownC.current, 'start')) })
+      .catch(() => {
+        if (ask !== cReq.current) return
+        if (first) setComments(prev => prev ?? [])
+        else showToast('Could not load comments', 'err')
+      })
+      .finally(() => { if (ask === cReq.current) setCLoading(false) })
+  }
+  const changeSort = (order) => {
+    const next = rememberCommentOrder('posts', order)
+    setCSort(next)
+    loadComments(next, false)
+  }
   const toggleComments = () => {
     /* The page owns the thread — hand off instead of growing a second one. */
-    if (!inlineComments) { onOpenComments?.(post.id); return }
+    if (!inlineComments || guest) { onOpenComments?.(post.id); return }
     setShowC(s => !s)
-    if (comments == null) api.posts.comments(post.id, { pageSize: 20 }).then(r => setComments(r || [])).catch(() => setComments([]))
+    if (comments == null) {
+      const order = readCommentOrder('posts')      // the order last picked anywhere (another card, the post page)
+      setCSort(order)
+      loadComments(order, true)
+    }
   }
   /* Comments are scored like everything else, but their response carries NO
      moderation marker of any kind: CommentResponse has no status field and the
@@ -576,7 +594,7 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
     const v = cText.trim(); if (!v || cBusy) return
     setCBusy(true); setCErr(null)
     api.posts.addComment(post.id, { text: v })
-      .then(saved => { setComments(cs => [saved, ...(cs || [])]); setCText(''); setCCount(n => n + 1) })
+      .then(saved => { ownC.current.add(saved.id); setComments(cs => [saved, ...(cs || [])]); setCText(''); setCCount(n => n + 1) })
       .catch(e => { if (isModerationError(e)) setCErr(e); else showToast('Could not post comment', 'err') })
       .finally(() => setCBusy(false))
   }
@@ -586,48 +604,57 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
   }
 
   return (
-    <article ref={cardRef} className={'post-card rise' + (post.source === 'EXPLORE' ? ' is-explore' : '') + (flagged ? ' mod-held' : '')} style={{ animationDelay: `${index * 60}ms` }}>
+    <article ref={setCardRef} className={'post-card' + (post.source === 'EXPLORE' ? ' is-explore' : '') + (flagged ? ' mod-held' : '')}>
       {post.source === 'EXPLORE' && <ExploreCaption/>}
+      {post._story?.social && post._story.social.placement !== 'FOOTER' && (
+        <SocialContextBar social={post._story.social} onPress={() => openReactors({ postId: post.id })}/>
+      )}
+      {/* The app's author row (mobile AuthorRow): avatar · name + seal over "@handle · time · audience" · menu.
+          Everything that can be long sits in .pc-who, the one part of the row that is allowed to shrink. */}
       <header className="pc-head">
-        <span role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>
+        <span aria-hidden="true" onClick={goAuthor} style={{ cursor:'pointer' }}>
           <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
         </span>
         <div className="pc-who">
-          <div className="pc-line" role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>
-            <b>{u.full}</b>
-            {u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
+          <div className="pc-line" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor} style={{ cursor:'pointer' }}>
+            <b className="pc-name" dir="auto" title={u.full}>{u.full}</b>
+            {u.verified && <Verify/>}
           </div>
           <div className="pc-meta">
-            <span>{u.role === 'SCHOLAR' ? 'Scholar' : u.role === 'RESEARCHER' ? 'Researcher' : 'Member'}</span>
-            <span className="pc-dot"/>
-            <span className="pc-handle" role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>@{u.handle}</span>
-            {/* On the meta line rather than in .pc-side: that row wraps and this
-                one does not, so a chip up there would squeeze the time and the
-                ⋯ menu on a narrow card. Only the author ever sees it. */}
+            {/* One line, as in the app: the handle gives way first (ellipsis), then the time; the dots and the
+                audience mark never shrink. The handle's box is dir="ltr" (a handle is always Latin), so on an Arabic
+                page it is still cut at its END — "@rojin.rea…", not "…in.reads". */}
+            <span className="pc-meta-main">
+              <span className="pc-handle" dir="ltr" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor} style={{ cursor:'pointer' }}>@{u.handle}</span>
+              {post.time && <span className="pc-sep" aria-hidden="true">·</span>}
+              {/* dir="auto": "12 Mar" must not be re-ordered to "Mar 12" on an Arabic page, and an Arabic time reads RTL */}
+              {post.time && <span className="pc-time" dir="auto">{post.time}</span>}
+              <span className="pc-sep" aria-hidden="true">·</span>
+              <span className="pc-audience" title={audience} role="img" aria-label={audience}>
+                <Icon name={post.visibility === 'PUBLIC' ? 'globe' : post.visibility === 'FOLLOWERS' ? 'users' : 'lock'} className="xs"/>
+              </span>
+            </span>
+            {/* Only the author ever sees it. It is outside the one-line group, so on a narrow card it drops to a second
+                line instead of squeezing the handle, the name or the menu. */}
             {flagged && <ModerationBadge state={modState}/>}
           </div>
         </div>
-        {post.source === 'EXPLORE' && <ExploreFollowBtn authorId={post.author} authorName={u.full}/>}
+        {post.source === 'EXPLORE' && !guest && <ExploreFollowBtn authorId={post.author} authorName={u.full}/>}
         <div className="pc-side">
-          <span className="pc-time">{post.time}</span>
-          <Icon name={post.visibility === 'PUBLIC' ? 'globe' : post.visibility === 'FOLLOWERS' ? 'users' : 'lock'} className="xs"/>
-          <PostMenu post={post} owner={owner} onEdit={onEdit} onDelete={onDelete}/>
+          {guest ? <GuestPostMenu post={post}/> : <PostMenu post={post} owner={owner} onEdit={onEdit} onDelete={onDelete} feedCtx={feedCtx}/>}
         </div>
       </header>
 
+      {/* .pc-body is the padded wrapper (dir="auto" lets the older :dir(rtl) font rule follow the text); the text
+          box and its "See more" are PostText's. */}
       {post.body && (
-        <div className={'pc-body' + (longBody && !expanded ? ' is-clamped' : '')} dir="auto">{linkify(post.body)}</div>
-      )}
-      {longBody && (
-        <button className="pc-more" onClick={() => setExpanded(x => !x)} aria-expanded={expanded}>
-          {expanded ? 'See less' : 'See more'}
-        </button>
+        <div className="pc-body" dir="auto"><PostText text={post.body} lines={clampLines}/></div>
       )}
       {post.location && (
-        <div className="pc-loc"><Icon name="pin" className="xs"/>{post.location}</div>
+        <div className="pc-loc" title={post.location}><Icon name="pin" className="xs"/><span className="pc-loc-text" dir="auto">{post.location}</span></div>
       )}
 
-      <PostMedia post={post} onOpenReel={openReel} onOpenImage={openImage}/>
+      <PostMedia post={post} mine={mine} onOpenReel={openReel} onOpenImage={openImage} onOpenAt={openAt} priority={priority}/>
 
       {/* Nobody can like, comment on, repost or share what nobody can see, so
           while the post is held every engagement affordance is genuinely dead.
@@ -635,49 +662,72 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
           rather than being removed, so the row does not reflow under the
           reader's finger the moment the verdict lands. */}
       <div className={'pc-actions' + (flagged ? ' mod-off' : '')}>
-        <button className={'pca ' + (post.liked ? 'on' : '')} onClick={() => onLike?.(post.id)} aria-label="Like" disabled={flagged} aria-disabled={flagged}>
-          {/* keyed on the value: a change remounts the number and plays the
-              brief rise-in, so likes tick instead of snapping */}
-          <Icon name="heart"/><span key={post.likes} className="pca-n">{fmt(post.likes)}</span>
-        </button>
-        <button className={'pca ' + (showC ? 'active' : '')} onClick={toggleComments} disabled={flagged} aria-disabled={flagged}>
+        <ReactionButton post={shown} onLike={onLike || selfLike} onReact={onReact || (selfOwned ? selfReact : undefined)} disabled={flagged}/>
+        <button className={'pca ' + (showC ? 'active' : '')} data-action="comment" onClick={toggleComments} disabled={flagged} aria-disabled={flagged}
+          aria-label={t('comments', cCount)} aria-expanded={inlineComments ? showC : undefined}>
           <Icon name="comment"/><span key={cCount} className="pca-n">{fmt(cCount)}</span>
         </button>
-        <button className="pca" onClick={() => doRepost(post)} aria-label="Repost" disabled={flagged} aria-disabled={flagged}>
-          <Icon name="repost"/>
-        </button>
-        <button className="pca" disabled={flagged} aria-disabled={flagged}
+        {!guest && (
+          <button className="pca" data-action="repost" onClick={() => doRepost(post)} aria-label={t('repost')} disabled={flagged} aria-disabled={flagged}>
+            <Icon name="repost"/>
+          </button>
+        )}
+        {/* .pca-label is hidden by a container query when the CARD is narrow (styles/post-card.css); the button keeps
+            its name through aria-label, so nothing changes for a screen reader. */}
+        <button className="pca" data-action="share" aria-label={t('share', shares)} disabled={flagged} aria-disabled={flagged}
           onClick={() => openShare({ kind:'post', id:post.id, title: post.body ? post.body.slice(0, 90) : 'this post', count: shares, onShared: setShares })}>
-          <Icon name="share"/><span>Share</span>
+          <Icon name="share"/><span className="pca-label">{t('share')}</span>
         </button>
         {views > 0 && (
-          <span className="pc-views" title={`${fmt(views)} views`}><Icon name="eye" className="xs"/><span>{fmt(views)}</span></span>
+          <span className="pc-views" title={`${fmt(views)} ${t('views')}`}><Icon name="eye" className="xs"/><span>{fmt(views)}</span></span>
         )}
-        <button className={'pca pca-end ' + (post.saved ? 'saved' : '')} onClick={() => onSave?.(post.id)} disabled={flagged} aria-disabled={flagged}>
-          <Icon name="bookmark"/><span>Save</span>
+        <button className={'pca pca-end ' + (post.saved ? 'saved' : '')} data-action="save" onClick={() => (guest ? gate('save', postTarget) : onSave?.(post.id))} disabled={flagged} aria-disabled={flagged}
+          aria-label={post.saved ? t('unsave') : t('save')} aria-pressed={!!post.saved}>
+          <Icon name="bookmark"/><span className="pca-label">{t('save')}</span>
         </button>
       </div>
 
+      {post._story?.reactionTypes?.length > 0 && post.likes > 0 && (
+        <button type="button" className="pc-rx" onClick={() => openReactors({ postId: post.id })} aria-label="See who reacted">
+          {/* two marks at most: a heart, and the fired heart when somebody held it */}
+          <span className="pc-rx-marks" aria-hidden="true">
+            {post._story.reactionTypes.some(x => !isFired(x)) && <Icon name="heart" className="xs"/>}
+            {post._story.reactionTypes.some(isFired) && <FireHeart/>}
+          </span>
+          <span>{post._story.namedLikers?.length ? `${post._story.namedLikers[0]}${post.likes > 1 ? ` and ${fmt(post.likes - 1)} others` : ''}` : `${fmt(post.likes)} reactions`}</span>
+        </button>
+      )}
+      {post._story?.social && post._story.social.placement === 'FOOTER' && (
+        <SocialContextBar social={post._story.social} placement="FOOTER" onPress={() => openReactors({ postId: post.id })}/>
+      )}
+      {!showC && post._story?.featured?.length > 0 && (
+        <FeaturedComments comments={post._story.featured} total={cCount}
+          onPressAll={() => onOpenComments?.(post.id)} onPressAuthor={(id) => id && navigate(`/u/${id}`)}/>
+      )}
+
       {showC && (
-        <div className="pc-comments t-stagger">
-          <div className="pc-clabel">Comments — {fmt(cCount)}</div>
-          {comments == null ? <div className="muted text-sm" style={{ padding:'10px 2px' }}>Loading comments…</div>
-            : !comments.length ? <div className="muted text-sm" style={{ padding:'10px 2px' }}>No comments yet — be the first.</div>
+        <div className="pc-comments">
+          <div className="flex min-h-9 items-center justify-between gap-2">
+            <div className="pc-clabel">{t('comments')} · {fmt(cCount)}</div>
+            {comments?.length > 0 && <CommentSort value={cSort} onChange={changeSort} disabled={cLoading}/>}
+          </div>
+          {comments == null ? <div className="pc-cnote">Loading comments…</div>
+            : !comments.length ? <div className="pc-cnote">No comments yet — be the first.</div>
             : comments.map(c => {
               const cu = authorOf(c)
               return (
                 <div key={c.id} className="cmt">
-                  <span role="button" style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}>
+                  <span role="button" tabIndex={0} onKeyDown={pressKey} style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}>
                     <Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/>
                   </span>
                   <div className="cmt-col">
                     <div className="cmt-bubble">
-                      <div className="cmt-name"><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role === 'SCHOLAR'}/>}</div>
-                      <p>{linkify(c.body)}</p>
+                      <div className="cmt-name"><b dir="auto" title={cu.full}>{cu.full}</b>{cu.verified && <Verify/>}</div>
+                      <p dir="auto">{linkify(c.body)}</p>
                     </div>
                     <div className="cmt-meta">
-                      <button onClick={() => reactComment(c.id)} style={c.liked ? { color:'var(--rubric)' } : undefined}>
-                        <Icon name="heart" className="xs" style={c.liked ? { fill:'var(--rubric)', stroke:'var(--rubric)' } : undefined}/>{c.likes || 0}
+                      <button className={c.liked ? 'is-liked' : undefined} aria-pressed={!!c.liked} onClick={() => reactComment(c.id)}>
+                        <Icon name="heart" className="xs"/>{c.likes || 0}
                       </button>
                       <button onClick={() => onOpenComments?.(post.id)}>Reply</button>
                       <span className="cmt-when">{c.time}</span>
@@ -704,7 +754,7 @@ export function PostCard({ post, onLike, onSave, index = 0, onOpenComments, owne
         </div>
       )}
 
-      {lightbox !== null && <Lightbox images={imgs} index={lightbox} onClose={() => setLightbox(null)}/>}
+      {lightbox !== null && viewerItems.length > 0 && <MediaViewer items={viewerItems} index={lightbox.index} originRect={lightbox.rect} onClose={() => setLightbox(null)}/>}
     </article>
   )
 }

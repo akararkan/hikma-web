@@ -5,12 +5,11 @@
    three presentations, because the same suggestion has to
    appear in three places at three sizes:
 
-     <PymkCarousel/>  the Facebook card strip — big portrait
-                      photo, name, reason, a full-width primary
-                      action and a quiet Remove. Injected into
-                      the feed.
-     <PymkRail/>      the right-column list — 60px plate, name,
-                      reason, inline actions.
+     <PymkCarousel/>  the card strip — round face, name, reason,
+                      a pill Follow and a quiet ✕. Injected into
+                      the feed as one square row.
+     <PymkRail/>      the right-column list — face, name,
+                      reason, pill Follow, quiet ✕.
      <PymkGrid/>      the /people page — the same cards, wrapped
                       instead of scrolled.
 
@@ -36,6 +35,10 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from './nibras/kit.jsx'
 import { Icon, Avatar, Verify, fmt, showToast } from './ui.jsx'
 import { pymkDue, markPymkShown } from '../lib/pymkTimer.js'
 import { api } from '../api/index.js'
@@ -54,7 +57,7 @@ import { api } from '../api/index.js'
  * The fallback rows carry no `reason`, and the card says so honestly
  * ("Popular on IKA") rather than inventing a mutual count.
  */
-export function usePeopleSuggestions({ limit = 12, enabled = true } = {}) {
+function usePeopleSuggestions({ limit = 12, enabled = true } = {}) {
   const [people, setPeople] = React.useState(null)   // null = loading
   const [error, setError] = React.useState(false)
 
@@ -135,51 +138,63 @@ export function usePeopleSuggestions({ limit = 12, enabled = true } = {}) {
 
 /** The why-line. Falls back to something true rather than to nothing: a card
  *  with a blank second line reads as a rendering bug. */
-function ReasonLine({ person, className = 'pymk-why' }) {
-  const text = person.reason
+function ReasonLine({ person, className, short = false }) {
+  const full = person.reason
     || (person.mutual > 0 ? `${fmt(person.mutual)} mutual ${person.mutual === 1 ? 'connection' : 'connections'}` : '')
     || (person._fallback ? 'Popular on Nibras' : `@${person.handle}`)
-  return <span className={className} title={text}>{text}</span>
+  /* `short` (the narrow rail): the strongest signal only — the engine joins them with " · ", best first. The whole
+     sentence stays in the tooltip and on the cards. */
+  const text = short ? full.split(' · ')[0] : full
+  /* the handle fallback is a Latin run inside possibly RTL UI — isolate it (UI-W-005) */
+  return <span className={cn('text-footnote leading-snug text-muted-foreground', className)} title={full} dir={text.startsWith('@') ? 'ltr' : undefined}>{text}</span>
 }
 
-/** One Facebook-style card: portrait photo plate, name, why, actions. */
-function PymkCard({ person, onFollow, onDismiss, navigate }) {
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+function NameLink({ person, onOpen, className }) {
+  return (
+    <button type="button" onClick={onOpen} className={cn('flex max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-sm text-callout font-semibold text-foreground hover:underline', FOCUS, className)}>
+      <b className="truncate font-semibold" dir="auto">{person.full}</b>
+      {person.verified && <Verify/>}
+    </button>
+  )
+}
+
+function FollowButton({ person, onFollow, className }) {
+  return (
+    <Button type="button" size="sm" variant={person.isFollowing ? 'secondary' : 'default'} disabled={person._busy}
+      aria-pressed={!!person.isFollowing} className={className} onClick={() => onFollow(person.candidateId)}>
+      {person.isFollowing ? 'Following' : 'Follow'}
+    </Button>
+  )
+}
+
+/** The quiet dismiss: a small round ✕. It is a permanent "not this person" — see the header. */
+function DismissButton({ person, onDismiss, className }) {
+  return (
+    <button type="button" aria-label={`Remove ${person.full} from suggestions`} title="Remove"
+      onClick={(e) => { e.stopPropagation(); onDismiss(person.candidateId) }}
+      className={cn('grid flex-none cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', FOCUS, className)}>
+      <Icon name="close" className="xs"/>
+    </button>
+  )
+}
+
+/** One suggestion card: a round face, the name, the why, a pill Follow and the quiet dismiss in the corner.
+ *  Cards live OUTSIDE the square feed rows' rule, so they keep their radius. */
+function PymkCard({ person, onFollow, onDismiss, navigate, className }) {
   const open = () => navigate(`/u/${person.candidateId}`)
   return (
-    <article className="pymk-card">
-      <button className="pymk-x" aria-label={`Remove ${person.full} from suggestions`}
-        onClick={(e) => { e.stopPropagation(); onDismiss(person.candidateId) }}>
-        <Icon name="close" className="xs"/>
+    /* a div, not an <article>: J/K steps through the feed's articles, and a suggestion is not a post */
+    <div className={cn('relative flex min-w-0 flex-col items-center rounded-card border border-border bg-card px-3 pt-5 pb-3 text-center', className)}>
+      <DismissButton person={person} onDismiss={onDismiss} className="absolute end-0 top-0 size-11 sm:end-1 sm:top-1 sm:size-8"/>
+      <button type="button" onClick={open} aria-label={`View ${person.full}'s profile`} className={cn('cursor-pointer rounded-full', FOCUS)}>
+        <Avatar initials={person.initials} color={person.avc} size={72} src={person.profileImage}/>
       </button>
-
-      {/* The photo plate is a square, like Facebook's — a suggestion is a
-          person to look at, so the avatar gets the space, not the chrome. */}
-      <button className="pymk-photo" onClick={open} aria-label={`View ${person.full}'s profile`}>
-        {person.profileImage
-          ? <img src={person.profileImage} alt="" loading="lazy"/>
-          : <span className="pymk-photo-fb" style={{ background: person.avc }}>{person.initials}</span>}
-      </button>
-
-      <div className="pymk-body">
-        <button className="pymk-name" onClick={open}>
-          <b>{person.full}</b>
-          {person.verified && <Verify scholar={person.role === 'SCHOLAR'}/>}
-        </button>
-        <ReasonLine person={person}/>
-      </div>
-
-      <div className="pymk-acts">
-        <button
-          className={'pymk-btn ' + (person.isFollowing ? 'is-done' : 'is-primary')}
-          disabled={person._busy}
-          onClick={() => onFollow(person.candidateId)}
-        >
-          <Icon name={person.isFollowing ? 'followed' : 'follow'} className="xs"/>
-          {person.isFollowing ? 'Following' : 'Follow'}
-        </button>
-        <button className="pymk-btn" onClick={() => onDismiss(person.candidateId)}>Remove</button>
-      </div>
-    </article>
+      <NameLink person={person} onOpen={open} className="mt-2.5 justify-center"/>
+      <ReasonLine person={person} className="mt-0.5 line-clamp-2 min-h-[2.6em]"/>
+      <FollowButton person={person} onFollow={onFollow} className="mt-3 h-11 w-full sm:h-9"/>
+    </div>
   )
 }
 
@@ -193,8 +208,11 @@ function PymkCard({ person, onFollow, onDismiss, navigate }) {
  *
  *  It is also ON A CLOCK (lib/pymkTimer.js): at most one appearance per
  *  cooldown, so the feed is mostly just the feed. Pass `timed={false}` for a
- *  surface where the strip is the point rather than an interruption. */
-export function PymkCarousel({ limit = 12, title = 'People you may know', onSeeAll, timed = true }) {
+ *  surface where the strip is the point rather than an interruption.
+ *
+ *  `after` is drawn under the strip only when the strip itself is drawn — the feed passes its seam bar, so a strip
+ *  that is not due leaves no doubled seam behind. */
+export function PymkCarousel({ limit = 12, title = 'People you may know', onSeeAll, timed = true, after = null }) {
   const navigate = useNavigate()
   /* Decided ONCE, at mount, and frozen for this mount's lifetime — re-reading
      the clock on every render could make the strip vanish under the reader's
@@ -206,7 +224,9 @@ export function PymkCarousel({ limit = 12, title = 'People you may know', onSeeA
 
   const scrollBy = (dir) => {
     const el = stripRef.current
-    if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: 'smooth' })
+    if (!el) return
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    el.scrollBy({ left: (rtl ? -dir : dir) * Math.max(240, el.clientWidth * 0.8), behavior: 'smooth' })
   }
 
   const shown = due && !hidden && !loading && !!people?.length
@@ -221,28 +241,66 @@ export function PymkCarousel({ limit = 12, title = 'People you may know', onSeeA
     if (timed) markPymkShown()      // "not now" and "seen it" are the same state
   }
 
+  /* UI-W-004: when the strip IS due, hold its loaded height while the suggestions load — inserting a tall section
+     into the feed afterwards shifted every post below it (CLS up to 0.19 on large screens). Still renders nothing
+     when not due or hidden. */
+  if (due && !hidden && loading) return <><section className="nb min-h-[19.5rem] bg-background" aria-busy="true" aria-label={title}/>{after}</>
   if (!shown) return null
+  const NAV = cn('hidden size-9 flex-none cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground [@media(hover:hover)]:grid', FOCUS)
   return (
-    <section className="pymk rise" aria-label={title}>
-      <header className="pymk-head">
-        <h3>{title}</h3>
-        <button className="pymk-all" onClick={onSeeAll || (() => navigate('/people'))}>See all</button>
-        {timed && (
-          <button className="pymk-hide" aria-label="Hide suggestions for now" title="Hide for now" onClick={hideForNow}>
-            <Icon name="close" className="xs"/>
-          </button>
-        )}
-      </header>
-      <div className="pymk-strip-wrap">
-        <button className="pymk-nav prev" aria-label="Scroll back" onClick={() => scrollBy(-1)}><Icon name="chevleft" className="sm"/></button>
-        <div className="pymk-strip" ref={stripRef}>
+    <>
+      <section className="nb min-h-[19.5rem] bg-background py-3" aria-label={title}>
+        <header className="flex items-center gap-1 ps-4 pe-2 pb-2">
+          <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-foreground">{title}</h3>
+          <button type="button" className={NAV} aria-label="Scroll back" onClick={() => scrollBy(-1)}><Icon name="chevleft" className="sm rtl:-scale-x-100"/></button>
+          <button type="button" className={NAV} aria-label="Scroll forward" onClick={() => scrollBy(1)}><Icon name="chevright" className="sm rtl:-scale-x-100"/></button>
+          <button type="button" className={cn('h-11 cursor-pointer rounded-pill px-3 text-sm font-semibold text-link hover:bg-muted sm:h-9', FOCUS)} onClick={onSeeAll || (() => navigate('/people'))}>See all</button>
+          {timed && (
+            <button type="button" aria-label="Hide suggestions for now" title="Hide for now" onClick={hideForNow}
+              className={cn('grid size-11 flex-none cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:size-9', FOCUS)}>
+              <Icon name="close" className="xs"/>
+            </button>
+          )}
+        </header>
+        <div ref={stripRef} className="flex snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none]">
           {people.map(p => (
-            <PymkCard key={p.candidateId} person={p} onFollow={toggleFollow} onDismiss={dismiss} navigate={navigate}/>
+            <PymkCard key={p.candidateId} person={p} onFollow={toggleFollow} onDismiss={dismiss} navigate={navigate} className="w-40 flex-none snap-start"/>
           ))}
         </div>
-        <button className="pymk-nav next" aria-label="Scroll forward" onClick={() => scrollBy(1)}><Icon name="chevright" className="sm"/></button>
+      </section>
+      {after}
+    </>
+  )
+}
+
+/** A right-rail card: round (cards outside the feed keep their radius), a plain title, then its rows. */
+export function RailCard({ title, action, className, children, ...rest }) {
+  return (
+    <section className={cn('nb rounded-card border border-border bg-card p-4', className)} {...rest}>
+      <div className="mb-2 flex min-h-8 items-center gap-2">
+        <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-card-foreground">{title}</h3>
+        {action}
       </div>
+      {children}
     </section>
+  )
+}
+
+/** Placeholder for a right-rail card while its data loads: same card chrome and
+ *  heading, skeleton rows, and the loaded card's height reserved so nothing below it
+ *  moves when the data arrives (UI-W-004). `icon` is accepted for older call sites and not drawn. */
+export function RailSkeleton({ title, minHeight, rows = 4, avatar = false }) {
+  return (
+    <RailCard title={title} style={{ minHeight }} aria-busy="true">
+      <div className="flex flex-col gap-4 pt-1" aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex items-center gap-3">
+            {avatar && <Skeleton className="size-11 flex-none rounded-full"/>}
+            <div className="flex min-w-0 flex-1 flex-col gap-2"><Skeleton className="h-3.5 w-3/5"/><Skeleton className="h-3 w-4/5"/></div>
+          </div>
+        ))}
+      </div>
+    </RailCard>
   )
 }
 
@@ -251,36 +309,32 @@ export function PymkCarousel({ limit = 12, title = 'People you may know', onSeeA
 export function PymkRail({ limit = 5, title = 'People you may know' }) {
   const navigate = useNavigate()
   const { people, loading, toggleFollow, dismiss } = usePeopleSuggestions({ limit })
-  if (loading || !people?.length) return null
+  /* UI-W-004: reserve the card's loaded height while suggestions load — rendering
+     nothing and then a tall card pushed every rail card below it down (CLS). */
+  if (loading) return <RailSkeleton title={title} minHeight={limit * 68 + 100} rows={limit} avatar/>
+  if (!people?.length) return null
   return (
-    <div className="card card-pad">
-      <h3 className="title"><Icon name="users" className="sm"/> {title}</h3>
-      <div className="pymk-rail t-stagger">
-        {people.map(p => (
-          <div key={p.candidateId} className="pymk-row">
-            <button className="pymk-row-plate" onClick={() => navigate(`/u/${p.candidateId}`)} aria-label={p.full}>
-              <Avatar initials={p.initials} color={p.avc} size={56} src={p.profileImage}/>
-            </button>
-            <div className="pymk-row-body">
-              <button className="pymk-name" onClick={() => navigate(`/u/${p.candidateId}`)}>
-                <b>{p.full}</b>
-                {p.verified && <Verify scholar={p.role === 'SCHOLAR'}/>}
+    <RailCard title={title}>
+      <ul className="flex flex-col">
+        {people.map(p => {
+          const open = () => navigate(`/u/${p.candidateId}`)
+          return (
+            <li key={p.candidateId} className="flex items-center gap-2.5 py-2">
+              <button type="button" tabIndex={-1} aria-hidden="true" onClick={open} className="flex-none cursor-pointer rounded-full">
+                <Avatar initials={p.initials} color={p.avc} size={40} src={p.profileImage}/>
               </button>
-              <ReasonLine person={p} className="pymk-why"/>
-              <div className="pymk-row-acts">
-                <button className={'pymk-btn ' + (p.isFollowing ? 'is-done' : 'is-primary')}
-                  disabled={p._busy} onClick={() => toggleFollow(p.candidateId)}>
-                  <Icon name={p.isFollowing ? 'followed' : 'follow'} className="xs"/>
-                  {p.isFollowing ? 'Following' : 'Follow'}
-                </button>
-                <button className="pymk-btn" onClick={() => dismiss(p.candidateId)}>Remove</button>
+              <div className="flex min-w-0 flex-1 flex-col items-start">
+                <NameLink person={p} onOpen={open}/>
+                <ReasonLine person={p} short className="max-w-full truncate"/>
               </div>
-            </div>
-          </div>
-        ))}
-      </div>
-      <button className="btn btn-secondary btn-sm btn-block mt-12" onClick={() => navigate('/people')}>See all</button>
-    </div>
+              <FollowButton person={p} onFollow={toggleFollow} className="h-8 flex-none px-3 text-footnote"/>
+              <DismissButton person={p} onDismiss={dismiss} className="-me-2.5 -ms-1.5 size-8"/>
+            </li>
+          )
+        })}
+      </ul>
+      <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => navigate('/people')}>See all</Button>
+    </RailCard>
   )
 }
 
@@ -290,20 +344,26 @@ export function PymkRail({ limit = 5, title = 'People you may know' }) {
 export function PymkGrid({ limit = 40 }) {
   const navigate = useNavigate()
   const { people, loading, error, toggleFollow, dismiss, reload } = usePeopleSuggestions({ limit })
+  const GRID = 'nb grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3'
 
-  if (loading) return <div className="pymk-grid">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="pymk-card is-skeleton"/>)}</div>
-  if (error) return <p className="muted">Couldn’t load suggestions. <button className="pymk-all" onClick={reload}>Try again</button></p>
+  if (loading) return <div className={GRID} aria-busy="true">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-card"/>)}</div>
+  if (error) {
+    return (
+      <p className="nb text-sm text-muted-foreground">Couldn’t load suggestions.{' '}
+        <button type="button" className={cn('cursor-pointer rounded-sm font-semibold text-link hover:underline', FOCUS)} onClick={reload}>Try again</button>
+      </p>
+    )
+  }
   if (!people.length) {
     return (
-      <div className="pymk-empty">
-        <Icon name="users" className="lg"/>
-        <b>No suggestions yet</b>
-        <p className="muted">Follow a few people, join a group, or sync your contacts — suggestions are built from the connections you already have.</p>
+      <div className="nb">
+        <EmptyState icon="users" title="No suggestions yet"
+          text="Follow a few people, join a group, or sync your contacts — suggestions are built from the connections you already have."/>
       </div>
     )
   }
   return (
-    <div className="pymk-grid">
+    <div className={GRID}>
       {people.map(p => (
         <PymkCard key={p.candidateId} person={p} onFollow={toggleFollow} onDismiss={dismiss} navigate={navigate}/>
       ))}

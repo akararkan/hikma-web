@@ -24,7 +24,8 @@
      hover rail exposes (the rail itself is hidden under 720px).
    ========================================================= */
 import React from 'react'
-import { Icon, Avatar, Verify, MediaImage, linkify, showToast } from '../ui.jsx'
+import { Icon, Avatar, Verify, TagLink, MentionLink, showToast } from '../ui.jsx'
+import { chatSegments } from '../../lib/searchText.js'
 import { openReport } from '../ReportDialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
 import { Popover, useMenuRoving } from './Popover.jsx'
@@ -32,8 +33,36 @@ import { systemNoticeOf } from './systemEvents.js'
 import { VoiceNote } from './VoiceNote.jsx'
 import { durationOf } from './mediaPrefs.js'
 import { gteId } from '../../api/ids.js'
-import { PollCard, LocationCard, ContactCard, VideoNote } from './PostExtras.jsx'
+import { PollCard, ContactCard, VideoNote } from './PostExtras.jsx'
+import { LocationCard } from './LocationCards.jsx'
+import { AttachmentFile, FreshImage } from './AttachmentFile.jsx'
+import { GoneMedia, ViewOnceMedia } from './ViewOnce.jsx'
+import { isGoneMedia } from '../../lib/chatExtras.js'
+import { LinkPreviewCard } from './LinkPreview.jsx'
+import { ReelLinkCard } from '../reels/ReelLinkCard.jsx'
+import { reelIdFromText } from '../../lib/reelView.js'
+import { storyMarkerFromText, stripStoryMarker } from '../../lib/storyMarker.js'
+import { StoryLinkCard } from '../story/StoryLinkCard.jsx'
+import { useChatPrefs, shouldAutoDownload } from './useChatPrefs.js'
+import { useFollowing } from './useFollowing.js'
+import { useSystemCatalog } from './useSystemCatalog.js'
+import { renderSystemMessage } from '../../lib/chatGroups.js'
+import { EVENT_SYSTEM_KEYS } from '../../lib/chatEventsModel.js'
+import { OPEN_EVENT } from '../../lib/chatExtras.js'
+import { fmtBytes } from '../../lib/fileMeta.js'
+import { currentVideoLang } from '../../lib/videoLimit.js'
 import FileChip from '../FileChip.jsx'
+import { SharedCard } from './SharedCard.jsx'
+import { useNscText } from '../../lib/nscStrings.js'
+import { emojiOnlyCount } from '../../lib/chat/status.js'
+import { exactTime } from '../../lib/chat/dates.js'
+
+/* A member's name colour in a group: one of 8 accessible tokens (no yellow), chosen by id so it is stable everywhere (spec §15.3). */
+function memberSlot(id) {
+  let h = 0
+  for (const ch of String(id || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return (h % 8) + 1
+}
 
 /* Reaction strip offered on hover — mirrors the platform's reaction set. */
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🤲']
@@ -71,21 +100,20 @@ function clockOf(iso) {
   return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
-/* URLs first, then the platform's #tag/@mention linkifier on what's left —
-   composing this way keeps chat consistent with posts while still making a
-   pasted link clickable (linkify alone doesn't touch bare URLs). */
-const URL_RE = /(https?:\/\/[^\s<]+)/g
+/* URLs first, then the platform's #tag/@mention grammar on what's left (lib/searchText.js → chatSegments) —
+   chat links Arabic, Sorani and Kurmanji tags exactly like posts, and a pasted link stays clickable. */
 function renderText(text) {
   if (!text) return null
-  return text.split(URL_RE).map((part, i) => {
-    if (URL_RE.test(part)) {
-      URL_RE.lastIndex = 0
+  return chatSegments(text).map((seg, i) => {
+    if (seg.kind === 'url') {
       return (
-        <a key={i} href={part} target="_blank" rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}>{part}</a>
+        <a key={i} href={seg.text} target="_blank" rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}>{seg.text}</a>
       )
     }
-    return <React.Fragment key={i}>{linkify(part)}</React.Fragment>
+    if (seg.kind === 'tag') return <TagLink key={i} tag={seg.text}/>
+    if (seg.kind === 'mention') return <MentionLink key={i} handle={seg.text}/>
+    return <React.Fragment key={i}>{seg.text}</React.Fragment>
   })
 }
 
@@ -149,7 +177,38 @@ function VideoTile({ m, onOpen, label }) {
   )
 }
 
-function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
+/** A tile standing in for media that is NOT shown until the reader asks: hidden because it comes from someone they don't
+ *  follow (the "blur" preference), or not downloaded automatically on this connection (auto-download preference). */
+function HeldMedia({ reason, count, bytes, onShow }) {
+  return (
+    <button type="button" className={'ch-held ' + reason} onClick={(e) => { e.stopPropagation(); onShow() }}>
+      <Icon name={reason === 'blur' ? 'eyeoff' : 'download'}/>
+      <span>
+        {reason === 'blur'
+          ? `Hidden — from someone you don't follow. Tap to view${count > 1 ? ` (${count})` : ''}`
+          : `${count > 1 ? `${count} items` : 'Photo or video'}${bytes ? ` · ${fmtBytes(bytes)}` : ''} — tap to download`}
+      </span>
+    </button>
+  )
+}
+
+function MediaBlock({ media: allMedia, messageId, mine, senderName, senderId, conversationId, onOpenMedia }) {
+  const { myId } = useChat()
+  /* BF1: refs whose bytes are gone (deleted / expired / taken down / blocked) and view-once refs (no url ever) are
+     pulled out first — neither may reach the grid, the voice player or a download chip. */
+  const gone = allMedia.filter(isGoneMedia)
+  const once = allMedia.filter(m => !isGoneMedia(m) && m.viewOnce)
+  const media = allMedia.filter(m => !isGoneMedia(m) && !m.viewOnce)
+  const { prefs } = useChatPrefs()
+  const following = useFollowing(myId)
+  const [revealed, setRevealed] = React.useState(false)
+  const visualsAll = media.filter(m => m.kind === 'IMAGE' || m.kind === 'VIDEO')
+  const unknownSender = !mine && !!following && !!senderId && !following.has(String(senderId))
+  const holdReason = revealed || !visualsAll.length ? null
+    : (prefs.blurUnknownMedia && unknownSender) ? 'blur'
+    : (!mine && !shouldAutoDownload(prefs, visualsAll.some(m => m.kind === 'VIDEO') ? 'video' : 'photos')) ? 'download'
+    : null
+  const heldBytes = visualsAll.reduce((a, m) => a + (m.bytes || 0), 0)
   /* VIDEO_NOTE is a video on the wire but never in the album grid — it is the
      round one, and dropping it into the grid would square it off. It is pulled
      out FIRST so the three filters below stay mutually exclusive. */
@@ -165,9 +224,14 @@ function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
 
   return (
     <>
+      {gone.map((m, i) => <GoneMedia key={m.attachmentId || `g${i}`} media={m}/>)}
+      {once.map((m, i) => <ViewOnceMedia key={m.attachmentId || `o${i}`} media={m} mine={mine}/>)}
       {notes.map((m, i) => <VideoNote key={m.storageKey || i} media={m}/>)}
 
-      {!!shown.length && (
+      {!!shown.length && holdReason && (
+        <HeldMedia reason={holdReason} count={visuals.length} bytes={heldBytes} onShow={() => setRevealed(true)}/>
+      )}
+      {!!shown.length && !holdReason && (
         <div className={`ch-media n-${shown.length}`}>
           {shown.map((m, i) => (
             m.kind === 'VIDEO' ? (
@@ -197,8 +261,8 @@ function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
                     message row survives — the tile must go placeholder, never
                     broken-glyph (the intrinsic size is kept so scroll anchoring
                     still measures right). */}
-                <MediaImage src={m.thumbnailUrl || m.url || undefined} alt={m.altText || ''} loading="lazy"
-                  width={m.width || undefined} height={m.height || undefined}/>
+                <FreshImage src={m.thumbnailUrl || m.url || undefined} media={m} conversationId={conversationId}
+                  alt={m.altText || ''} loading="lazy" width={m.width || undefined} height={m.height || undefined}/>
                 {i === shown.length - 1 && overflow > 0 && (
                   <span className="ch-asset-more">+{overflow}</span>
                 )}
@@ -215,13 +279,15 @@ function MediaBlock({ media, messageId, mine, senderName, onOpenMedia }) {
       {/* Shared renderer: type badge/icon + name + size; PDFs preview in a
           tab, everything else downloads. Same chip as post cards + trays. */}
       {files.map((m, i) => (
-        <FileChip
-          key={m.storageKey || i}
-          name={m.fileName}
-          size={m.bytes}
-          mime={m.mime}
-          href={m.url || undefined}
-        />
+        m.storageKey && conversationId
+          ? <AttachmentFile key={m.storageKey || i} media={m} conversationId={conversationId}/>
+          : <FileChip
+              key={m.storageKey || i}
+              name={m.fileName}
+              size={m.bytes}
+              mime={m.mime}
+              href={m.url || undefined}
+            />
       ))}
     </>
   )
@@ -239,6 +305,12 @@ export function MessageBubble({
   showSender,
   runStart,
   runEnd,
+  position,            // 'single' | 'first' | 'middle' | 'last' — from lib/chat/layoutMessages (spec §16.1)
+  showTime = true,     // the time + receipt live on the LAST message of a stack; a tap reveals any other
+  selecting = false,   // select mode (spec §18.5): a check mark + tint, never colour alone
+  selected = false,
+  onToggleSelect,
+  onSelect,            // 'Select' in the actions menu
   canModerate,
   canPin,
   isPinned,
@@ -266,6 +338,8 @@ export function MessageBubble({
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [reactOpen, setReactOpen] = React.useState(false)
   const [sheetOpen, setSheetOpen] = React.useState(false)   // touch: long-press action sheet
+  const { t: nt, lang: nlang, digits } = useNscText()
+  const [reveal, setReveal] = React.useState(false)        // tap reveals the exact time + status of a message inside a stack
   const wrapRef = React.useRef(null)
   const pressRef = React.useRef(null)
   const reactBtnRef = React.useRef(null)
@@ -277,6 +351,9 @@ export function MessageBubble({
      HERE, above the system-message early return, per the rules of hooks. */
   const qrRove = useMenuRoving(reactOpen)
   const menuRove = useMenuRoving(menuOpen)
+  /* SYSTEM messages carry { k, p }: rendered from the reader-language catalog with names isolated. Called HERE, above the
+     system-message early return, per the rules of hooks; a no-op for every other message. */
+  const sysCatalog = useSystemCatalog(!!msg.isSystem && !!msg.systemParams)
 
   // The wire has no avatar for a sender — ask the directory for the rest of
   // the card. Only the bubble that actually renders an avatar needs to.
@@ -374,7 +451,9 @@ export function MessageBubble({
      the body is empty, instead of flattening an ownership transfer and a title
      tweak into the same "Conversation updated". */
   if (msg.isSystem) {
-    const notice = systemNoticeOf(msg)
+    const fallback = systemNoticeOf(msg)
+    const localized = renderSystemMessage(msg.systemParams, sysCatalog, currentVideoLang())
+    const notice = localized ? { ...fallback, text: localized } : fallback
     return (
       <div className="ch-system">
         {/* The pill is `.ch-system span` (chat.css §5) — the glyph belongs
@@ -384,6 +463,16 @@ export function MessageBubble({
           <Icon name={notice.icon} className="ch-system-ico" aria-hidden="true"/>
           {notice.text}
         </span>
+        {/* Group events / meeting points (backend CHAT_GROUPS §11): the line carries the event id — the card is read
+            fresh (the timeline never stores RSVPs). Decoupled through a window event so the list stays prop-free. */}
+        {EVENT_SYSTEM_KEYS.has(msg.systemParams?.k) && msg.systemParams?.p?.eventId && (
+          <button type="button" className="ch-system-link"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT, {
+              detail: { eventId: msg.systemParams.p.eventId, conversationId: msg.conversationId },
+            }))}>
+            View event
+          </button>
+        )}
       </div>
     )
   }
@@ -392,6 +481,23 @@ export function MessageBubble({
   const hasText = !!(msg.body || '').trim()
   const onlyMedia = !hasText && media.length > 0 && !msg.deleted
   const isVisualOnly = onlyMedia && media.every(m => m.kind === 'IMAGE' || m.kind === 'VIDEO')
+  /* 1–3 emoji and nothing else: no bubble, shown large (spec §15.2 / §17). */
+  const emojiOnly = !msg.deleted && !msg.replyTo && !msg.forwardedFrom && !media.length && !msg.poll && !msg.location && !msg.contact && !msg.share
+    ? emojiOnlyCount(msg.body) : 0
+  /* ONE accessible name per message (spec §24.1): who, when, what, reactions, status. */
+  const what = msg.deleted ? nt('ch.deleted')
+    : (msg.body || '').trim() ? (msg.body.length > 160 ? `${msg.body.slice(0, 160)}…` : msg.body)
+    : msg.share ? nt('ch.a11y.shared')
+    : msg.location ? nt('ch.a11y.location')
+    : ({ IMAGE: 'ch.a11y.photo', VIDEO: 'ch.a11y.video', VOICE: 'ch.a11y.voice', FILE: 'ch.a11y.file' }[media[0]?.kind] ? nt({ IMAGE: 'ch.a11y.photo', VIDEO: 'ch.a11y.video', VOICE: 'ch.a11y.voice', FILE: 'ch.a11y.file' }[media[0].kind]) : '')
+  const reactionTotal = (msg.reactions || []).reduce((a, r) => a + (r.count || 0), 0)
+  const ariaStatus = msg.failed ? nt('ch.st.failed') : (mine && msg.pending ? nt('ch.st.sending') : '')
+  const rowLabel = [
+    nt('ch.a11y.message', { who: mine ? nt('ch.a11y.me') : senderName, time: exactTime(Date.parse(msg.createdAt), { lang: nlang, digits }), what }),
+    reactionTotal ? nt('ch.a11y.reactions', { count: reactionTotal }) : '',
+    ariaStatus,
+  ].filter(Boolean).join(', ')
+  const showMeta = showTime || reveal || msg.pending || msg.failed || selecting
 
   /* ----- who removed it -----
      A tombstone that says only "This message was deleted" leaves the room
@@ -410,10 +516,11 @@ export function MessageBubble({
     ? senderName
     : (deleterCard?.full || deleterCard?.handle || null)
   const deletedNote = !msg.deleted ? null
-    : !deleterId ? 'This message was deleted'
+    : msg.systemEvent === 'REMOVED_BY_ADMIN' ? 'Removed by an admin'
+    : !deleterId ? nt('ch.deleted')
       : String(deleterId) === String(myId) ? 'You deleted this message'
         : deleterName ? `${deleterName} deleted this message`
-          : 'This message was deleted'
+          : nt('ch.deleted')
 
   /* Receipt ladder: pending → sent → delivered → read. Only for my own
      messages, and only once the server has assigned a real id. */
@@ -447,11 +554,11 @@ export function MessageBubble({
 
   const menuItems = []
   if (!msg.deleted && !msg.pending) {
-    menuItems.push({ key: 'reply', label: 'Reply', icon: 'reply', run: () => onReply?.(msg) })
+    menuItems.push({ key: 'reply', label: nt('ch.menu.reply'), icon: 'reply', run: () => onReply?.(msg) })
     if (hasText) {
       menuItems.push({
         key: 'copy',
-        label: 'Copy text',
+        label: nt('ch.menu.copy'),
         icon: 'copy',
         run: async () => {
           try { await navigator.clipboard.writeText(msg.body); showToast('Copied') }
@@ -459,11 +566,15 @@ export function MessageBubble({
         },
       })
     }
-    menuItems.push({ key: 'forward', label: 'Forward', icon: 'forward', run: () => onForward?.(msg) })
+    /* A view-once message can't be forwarded (server: VIEW_ONCE_NOT_FORWARDABLE) — don't offer it. */
+    if (!(msg.media || []).some(m => m.viewOnce)) {
+      menuItems.push({ key: 'forward', label: nt('ch.menu.forward'), icon: 'forward', run: () => onForward?.(msg) })
+    }
+    if (onSelect) menuItems.push({ key: 'select', label: nt('ch.menu.select'), icon: 'checks', run: () => onSelect(msg) })
     /* VoiceNote surfaces no anchor, and since every audio row renders as the
        player (mediaFrom normalises AUDIO→VOICE) this menu is the only place a
        received recording — a lecture, a nasheed — can be SAVED. */
-    const audio = (msg.media || []).filter(m => m.kind === 'VOICE' && m.url)
+    const audio = (msg.media || []).filter(m => m.kind === 'VOICE' && m.url && !m.viewOnce && !m.gone)
     if (audio.length) {
       menuItems.push({
         key: 'saveaudio',
@@ -534,10 +645,29 @@ export function MessageBubble({
         'ch-row' +
         (mine ? ' mine' : '') +
         (runStart ? ' run-start' : '') +
-        (runEnd ? ' run-end' : '')
+        (runEnd ? ' run-end' : '') +
+        (position ? ` pos-${position}` : '') +
+        (isGroup ? ' in-group' : '') +
+        (emojiOnly ? ' emoji-only' : '') +
+        (showMeta ? ' show-meta' : '') +
+        (selecting ? ' selecting' : '') +
+        (selected ? ' selected' : '')
       }
       data-mid={msg.id}
+      role={selecting ? 'checkbox' : 'group'}
+      aria-checked={selecting ? selected : undefined}
+      aria-label={rowLabel}
+      tabIndex={-1}
+      onClick={selecting ? (e) => { e.preventDefault(); onToggleSelect?.(msg) } : undefined}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (selecting) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onToggleSelect?.(msg) } return }
+        if (e.key === 'Enter' && !msg.deleted && !msg.pending) { e.preventDefault(); hydrate(); setMenuOpen(true) }     // Enter opens the actions (spec §24.1)
+      }}
     >
+      {selecting && (
+        <span className="ch-selbox" aria-hidden="true">{selected && <Icon name="check" className="xs"/>}</span>
+      )}
       {/* avatar column — always occupies space so bubbles in a run stay
           aligned. The spacer class is `ghost`, NOT `hidden`: styles.css ships
           a global `.hidden{display:none!important}` utility that collapses
@@ -565,9 +695,9 @@ export function MessageBubble({
 
       <div className="ch-stack">
         {showSender && isGroup && !mine && (
-          <div className="ch-sender" dir="auto">
+          <div className="ch-sender" dir="auto" style={{ color: `var(--chat-m${memberSlot(msg.senderId)})` }}>
             {senderName}
-            {sender?.verified && <Verify scholar={sender.role === 'SCHOLAR'}/>}
+            {sender?.verified && <Verify/>}
           </div>
         )}
 
@@ -578,8 +708,10 @@ export function MessageBubble({
             (msg.failed ? ' failed' : '') +
             (msg.deleted ? ' deleted' : '') +
             (isVisualOnly ? ' media-only' : '') +
+            (emojiOnly ? ` emoji-only n${emojiOnly}` : '') +
             (flash ? ' flash' : '')
           }
+          onClick={(e) => { if (selecting || e.defaultPrevented) return; if (e.target.closest('a,button,input,textarea,video,audio,img,[role=button]')) return; setReveal(v => !v) }}
           onTouchStart={startPress}
           onTouchEnd={endPress}
           onTouchMove={endPress}
@@ -597,13 +729,6 @@ export function MessageBubble({
             setMenuOpen(true)
           }}
         >
-          {/* Who + when, for ears: visually the answer is alignment and color,
-              which a screen reader cannot see — every bubble now opens with
-              its provenance. user-select:none (the class) keeps drag-copies
-              clean, same rule as .ch-meta. */}
-          <span className="sr-only ch-srmeta">
-            {mine ? 'You' : senderName}, {clockOf(msg.createdAt)}.{' '}
-          </span>
           {msg.deleted ? (
             <span className="ch-text ch-deleted-note">
               <Icon name="eyeoff" className="ch-deleted-ico" aria-hidden="true"/>
@@ -612,7 +737,7 @@ export function MessageBubble({
           ) : (
             <>
               {msg.forwardedFrom && (
-                <div className="ch-fwdmark"><Icon name="forward"/>Forwarded</div>
+                <div className="ch-fwdmark"><Icon name="forward"/>{nt('ch.forwarded')}</div>
               )}
 
               {msg.replyTo && (
@@ -648,7 +773,8 @@ export function MessageBubble({
 
               {!!media.length && (
                 <MediaBlock media={media} messageId={msg.id} mine={mine}
-                  senderName={senderName} onOpenMedia={onOpenMedia}/>
+                  senderName={senderName} senderId={msg.senderId} conversationId={msg.conversationId}
+                  onOpenMedia={onOpenMedia}/>
               )}
 
               {/* Typed payloads. Each is keyed on its OWN field rather than on
@@ -657,12 +783,18 @@ export function MessageBubble({
               {msg.poll && (
                 <PollCard msg={msg} poll={msg.poll} canClose={canModerate || mine} onPoll={onPoll}/>
               )}
-              {msg.location && <LocationCard location={msg.location}/>}
+              {msg.location && <LocationCard location={msg.location} mine={mine}/>}
               {msg.contact && <ContactCard contact={msg.contact} onOpenProfile={onOpenProfile}/>}
+              {msg.share && <SharedCard share={msg.share}/>}
 
               {hasText && (
-                <span className="ch-text" dir="auto">{renderText(msg.body)}</span>
+                <span className="ch-text" dir="auto">{renderText(storyMarkerFromText(msg.body) ? stripStoryMarker(msg.body) : msg.body)}</span>
               )}
+              {hasText && !msg.pending && !msg.failed && (storyMarkerFromText(msg.body)
+                ? <StoryLinkCard {...storyMarkerFromText(msg.body)}/>      // a story reply / reaction renders as a story card (STORY_PLAYBACK §6)
+                : reelIdFromText(msg.body)
+                  ? <ReelLinkCard reelId={reelIdFromText(msg.body)}/>      // a shared reel renders as a reel card (REELS_VIEWER §2)
+                  : <LinkPreviewCard conversationId={msg.conversationId} body={msg.body}/>)}
             </>
           )}
 
@@ -676,19 +808,19 @@ export function MessageBubble({
             {msg.editedAt && !msg.deleted && (
               // The WHEN of the edit exists in the data; a hover away, not hidden.
               <span className="ch-meta-edited" title={`Edited ${new Date(msg.editedAt).toLocaleString()}`}>
-                edited
+                {nt('ch.edited')}
               </span>
             )}
             {msg.failed
-              ? <span className="ch-meta-failed">failed</span>
-              : <span>{clockOf(msg.createdAt)}</span>}
+              ? <span className="ch-meta-failed">{nt('ch.st.failed')}</span>
+              : <span title={exactTime(Date.parse(msg.createdAt), { lang: nlang, digits })}>{clockOf(msg.createdAt)}</span>}
             {receipt}
           </span>
         </div>
 
         {msg.failed && (
           <button type="button" className="ch-retry" onClick={() => onRetry?.(msg)}>
-            <Icon name="repost" className="sm"/> Tap to retry
+            <Icon name="repost" className="sm"/> {nt('ch.retry')}
           </button>
         )}
 
@@ -717,7 +849,7 @@ export function MessageBubble({
       </div>
 
       {/* hover rail — hidden on touch by CSS, replaced by long-press */}
-      {!msg.deleted && !msg.pending && (
+      {!msg.deleted && !msg.pending && !selecting && (
         <div className={'ch-tools' + (menuOpen || reactOpen ? ' open' : '')}>
           <div className="ch-tool-wrap">
             <button

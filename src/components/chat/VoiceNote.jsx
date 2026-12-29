@@ -36,6 +36,8 @@
    ========================================================= */
 import React from 'react'
 import { Icon, showToast } from '../ui.jsx'
+import { api } from '../../api/index.js'
+import { attachVoiceSession } from '../../lib/mediaSession.js'
 import {
   SPEEDS, speedLabel, durationOf, getMediaPrefs, setMediaPref, subscribeMediaPrefs,
   isVoicePlayed, markVoicePlayed, pauseOtherVoices, playNextVoice, measureDuration,
@@ -72,6 +74,9 @@ function peaksOf(waveform, seed) {
       const peak = Math.max(...out)
       if (peak > 0.05) return out.map(v => Math.min(1, v / peak))
     } catch { /* fall through to the synthetic shape */ }
+    /* A near-silent recording (or a bad payload) falls through with its flat bars already pushed: drop them, or the
+       strip draws 80 bars — 40 flat ones and then the synthetic 40 — at half width. */
+    out.length = 0
   }
   // Deterministic pseudo-random from the id — same bars on every device.
   // The id is a Snowflake STRING; Number() on it is lossy but that is fine
@@ -442,7 +447,14 @@ export function VoiceNote({ media, messageId, mine, senderName }) {
           ensureMeasured()
           startedRef.current = true
           setPlaying(true)
-          if (!heard) { markVoicePlayed(messageId); setHeard(true) }
+          if (!heard) {
+            markVoicePlayed(messageId); setHeard(true)
+            /* Tell the sender ("heard") — only possible once the wire carries the attachment id; the server then
+               applies both people's read-receipt settings. Fire-and-forget: a failure never touches playback. */
+            if (!mine && media.attachmentId) api.chatMedia.heard(media.attachmentId)
+          }
+          // Lock-screen / notification controls (Media Session API), where the browser has them.
+          attachVoiceSession(audioRef.current, { senderName, durationMs: media.durationMs })
         }}
         onPause={() => setPlaying(false)}
         onWaiting={() => setBuffering(true)}

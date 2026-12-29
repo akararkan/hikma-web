@@ -5,7 +5,7 @@
 /* ---------- editor frame ---------- */
 .rte{
   border:1px solid var(--line);
-  border-radius:14px;
+  border-radius:var(--r-card);
   background:var(--card);
   box-shadow:var(--shadow-sm);
   overflow:hidden;
@@ -55,12 +55,12 @@
 .rte-preview{
   padding:18px 20px;background:var(--card);overflow:auto;
 }
-.rte-empty{color:var(--muted);font-style:italic;margin:0}
+.rte-empty{color:var(--muted-ink);font-style:italic;margin:0}
 
 /* footer hint */
 .rte-hint{
   display:flex;align-items:flex-start;gap:7px;
-  padding:8px 14px;font-size:11.5px;color:var(--muted);line-height:1.5;
+  padding:8px 14px;font-size:11.5px;color:var(--muted-ink);line-height:1.5;
   background:var(--card-2);border-top:1px solid var(--line-soft);
 }
 .rte-hint .ico{margin-top:1px;flex:none;color:var(--ink-soft)}
@@ -87,7 +87,7 @@
    scholarly weight/italic treatment as the semantic ones. */
 .prose strong,.prose b{font-weight:600;color:var(--ink)}
 .prose em,.prose i{font-style:italic}
-.prose s,.prose del,.prose strike{text-decoration:line-through;color:var(--muted)}
+.prose s,.prose del,.prose strike{text-decoration:line-through;color:var(--muted-ink)}
 .prose u{text-decoration:underline;text-decoration-color:var(--brass);text-underline-offset:3px}
 /* <mark> highlight (semantic twin of the class-based hl-* spans) */
 .prose mark{background:#fff59d;padding:.05em .15em;border-radius:3px;color:inherit}
@@ -160,7 +160,8 @@
    window.confirm. Sits at z-index 200 (above modals at 120).
    ============================================================ */
 .dlg-overlay{
-  position:fixed;inset:0;z-index:200;
+  /* above an open AppSheet (a confirm raised from inside a sheet must be reachable): --z-modal + 10 on the shared scale */
+  position:fixed;inset:0;z-index:calc(var(--z-modal,1300) + 10);
   background:rgba(13,21,32,.5);backdrop-filter:blur(8px) saturate(120%);
   display:flex;align-items:center;justify-content:center;
   padding:20px;
@@ -171,7 +172,7 @@
 .dlg{
   width:100%;max-width:460px;
   background:var(--card);border:1px solid var(--line);
-  border-radius:var(--r-xl);
+  border-radius:var(--r-dialog);
   box-shadow:0 30px 80px -20px rgba(13,21,32,.45), 0 12px 30px -16px rgba(13,21,32,.25);
   display:flex;flex-direction:column;                             /* sticky head/foot, scrolling middle */
   max-height:calc(100dvh - 40px);
@@ -233,45 +234,6 @@
 }
 .btn-danger:hover{background:#a73a35;transform:translateY(-1px)}
 
-/* ---------- Share sheet ---------- */
-.share-sheet .dlg-body{padding-bottom:18px}
-.share-title{
-  font-size:14px;color:var(--ink-soft);line-height:1.45;margin-bottom:10px;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-}
-.share-count{
-  display:inline-flex;align-items:center;gap:6px;margin-bottom:14px;
-  padding:5px 11px;border-radius:999px;background:var(--card-2);border:1px solid var(--line);
-  font-size:12.5px;font-weight:600;color:var(--emerald-deep);
-}
-.share-count .ico{width:13px;height:13px}
-.share-caption{min-height:64px;margin-bottom:14px;font-size:14.5px;line-height:1.5}
-.share-grid{
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;
-}
-.share-act{
-  display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 6px;
-  border-radius:14px;background:var(--card-2);border:1px solid var(--line-soft);
-  font-size:12px;font-weight:600;color:var(--ink-2);transition:.15s;
-}
-.share-act:hover{background:var(--paper-2);border-color:#c2c1bf;transform:translateY(-1px)}
-.share-act:active{transform:scale(.96)}
-.sa-ic{
-  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;
-  box-shadow:0 4px 12px -4px rgba(13,21,32,.35);
-}
-.sa-ic .ico{width:20px;height:20px}
-.share-link-row{display:flex;gap:8px;align-items:center}
-.share-url{
-  flex:1;min-width:0;background:var(--card-2);border-color:var(--line-soft);
-  font-size:13px;color:var(--ink-soft);font-family:var(--mono);
-}
-.share-link-row .btn{flex:none}
-@media(max-width:460px){
-  .share-grid{grid-template-columns:repeat(3,1fr);gap:7px}
-  .share-act{padding:11px 4px;font-size:11.5px}
-  .sa-ic{width:40px;height:40px}
-}
 .btn-danger:disabled{opacity:.5;cursor:not-allowed;transform:none}
 
 /* ----- Size & Family picker triggers ----- */
@@ -332,7 +294,7 @@
 .rte-size-row:hover{background:var(--card-2)}
 .rte-size-row.on{background:rgba(31,78,126,.12);color:var(--emerald-deep);box-shadow:inset 0 0 0 1px rgba(31,78,126,.28)}
 .rte-size-num{font-family:var(--serif);font-weight:600;color:var(--ink);min-width:42px;line-height:1.1}
-.rte-size-hint{font-size:11px;color:var(--muted);font-family:var(--sans);letter-spacing:.2px}
+.rte-size-hint{font-size:11px;color:var(--muted-ink);font-family:var(--sans);letter-spacing:.2px}
 .rte-size-row.on .rte-size-num{color:var(--emerald-deep)}
 .rte-size-row.on .rte-size-hint{color:var(--emerald)}
 
@@ -375,7 +337,7 @@
   border-inline-start:3px solid var(--brass);     /* flips to the right edge for RTL blocks */
   color:var(--ink-soft);font-style:italic;
   background:rgba(0,33,71,.05);
-  border-radius:8px;
+  border-radius:var(--r-card);
 }
 .prose blockquote > p{margin:.4em 0}
 
@@ -390,7 +352,7 @@
   margin:1.2em 0;
   background:linear-gradient(180deg,#232b3a,#161c28);
   color:#f2f0f0;
-  padding:14px 16px;border-radius:12px;
+  padding:14px 16px;border-radius:var(--r-card);
   overflow-x:auto;font-size:13.5px;line-height:1.55;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.04), 0 8px 22px -16px rgba(0,0,0,.4);
 }
@@ -412,7 +374,7 @@
 .prose table{
   border-collapse:collapse;width:100%;table-layout:fixed;   /* match the editor so column widths render the same */
   margin:1.2em 0;font-family:var(--sans);font-size:14px;
-  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   overflow:hidden;
 }
 .prose thead th{
@@ -430,7 +392,7 @@
 /* images + media */
 .prose img{
   display:block;max-width:100%;height:auto;
-  margin:1.2em auto;border-radius:10px;
+  margin:1.2em auto;border-radius:var(--r-card);
   box-shadow:0 12px 30px -16px rgba(13,21,32,.35);
 }
 
@@ -489,22 +451,12 @@
 .rte-wysiwyg-tools{flex-wrap:wrap;gap:1px;padding:8px 10px}
 
 /* block-style <select> in the toolbar */
-.rte-block-select{
-  height:32px;padding:0 26px 0 10px;border-radius:8px;
-  border:1px solid var(--line);background:var(--card);
-  font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink-2);
-  cursor:pointer;
-  appearance:none;-webkit-appearance:none;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 9l6 6 6-6' fill='none' stroke='%237a8783' stroke-width='2'/></svg>");
-  background-repeat:no-repeat;background-position:right 6px center;background-size:14px;
-}
-.rte-block-select:focus{outline:none;border-color:var(--emerald-bright);box-shadow:0 0 0 3px rgba(31,78,126,.12)}
 
 /* ----- popover (colour, table) ----- */
 .rte-pop-wrap{position:relative;display:inline-flex}
 .rte-popover{
-  position:absolute;top:calc(100% + 6px);left:0;z-index:120;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  position:absolute;top:calc(100% + 6px);left:0;z-index:var(--z-dropdown,1000);
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   box-shadow:var(--shadow-lg);
   padding:10px;
   animation:rte-pop .14s ease-out;
@@ -548,43 +500,7 @@
    Research composer · save progress + partial-failure banner
    ============================================================ */
 
-.cm-saving{padding:8px 4px}
-.cm-saving-head{
-  display:flex;align-items:center;gap:12px;margin-bottom:14px;
-}
-.cm-saving-head h4{
-  font-family:var(--serif);font-size:18px;font-weight:600;color:var(--ink);
-  letter-spacing:-.2px;
-}
-.cm-saving-note{margin-top:14px}
-
 .cm-step-list{list-style:none;display:flex;flex-direction:column;gap:8px;padding:0;margin:0}
-.cm-step-list-compact{margin-top:10px;gap:6px}
-
-.cm-step{
-  display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;
-  padding:8px 10px;border-radius:9px;
-  background:var(--card-2);border:1px solid transparent;
-  transition:.18s;
-}
-.cm-step.running{background:rgba(31,78,126,.07);border-color:rgba(31,78,126,.22)}
-.cm-step.done   {background:var(--card-2);opacity:.85}
-.cm-step.failed {background:rgba(179,69,62,.06);border-color:rgba(179,69,62,.28)}
-
-.cm-step-name{font-size:13.5px;font-weight:500;color:var(--ink-2)}
-.cm-step.pending .cm-step-name{color:var(--muted)}
-.cm-step.done    .cm-step-name{color:var(--ink-soft)}
-.cm-step.failed  .cm-step-name{color:var(--rose)}
-
-.cm-step-icon{
-  width:24px;height:24px;border-radius:50%;flex:none;
-  display:grid;place-items:center;
-  background:var(--card);border:1px solid var(--line);color:var(--muted);
-}
-.cm-step.running .cm-step-icon{background:rgba(31,78,126,.12);border-color:rgba(31,78,126,.32);color:var(--emerald)}
-.cm-step.done    .cm-step-icon{background:var(--emerald);border-color:var(--emerald-deep);color:#fff}
-.cm-step.failed  .cm-step-icon{background:rgba(179,69,62,.12);border-color:rgba(179,69,62,.4);color:var(--rose)}
-.cm-step-icon .ico{stroke-width:2.4}
 
 .cm-step-err{
   grid-column:2;font-size:11.5px;color:var(--rose);
@@ -592,18 +508,11 @@
 }
 
 /* mini spinner — used for running step + saving head */
-.cm-mini-spin{
-  display:inline-block;width:16px;height:16px;border-radius:50%;
-  border:2px solid var(--emerald);border-top-color:transparent;
-  animation:cm-spin .7s linear infinite;
-}
-.cm-mini-spin.sm{width:11px;height:11px;border-width:1.8px}
-@keyframes cm-spin{to{transform:rotate(360deg)}}
 
 /* error banner shown after critical or partial failure */
 .cm-save-err{
   display:grid;grid-template-columns:44px 1fr;gap:14px;
-  padding:16px 18px;border-radius:14px;margin-bottom:18px;
+  padding:16px 18px;border-radius:var(--r-card);margin-bottom:18px;
   border:1px solid;
 }
 .cm-save-err.partial{
@@ -614,20 +523,6 @@
   background:linear-gradient(135deg,rgba(179,69,62,.07),rgba(179,69,62,.14));
   border-color:rgba(179,69,62,.4);
 }
-.cm-save-err-ic{
-  width:44px;height:44px;border-radius:12px;
-  display:grid;place-items:center;flex:none;
-}
-.cm-save-err.partial  .cm-save-err-ic{background:rgba(0,33,71,.18);color:#163e66}
-.cm-save-err.critical .cm-save-err-ic{background:rgba(179,69,62,.18);color:var(--rose)}
-.cm-save-err-body b{
-  display:block;font-family:var(--serif);font-size:16px;font-weight:600;
-  color:var(--ink);margin-bottom:2px;
-}
-.cm-save-err.critical .cm-save-err-body b{color:var(--rose)}
-.cm-save-err.partial  .cm-save-err-body b{color:#163e66}
-.cm-save-err-body p{font-size:13.5px;color:var(--ink-soft);line-height:1.5}
-.cm-save-err-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 
 /* ----- table size picker ----- */
 .rte-table-popover{padding:12px}
@@ -640,7 +535,7 @@
 }
 .rte-table-cell.on{background:var(--emerald);border-color:var(--emerald-deep)}
 .rte-table-label{
-  margin-top:8px;text-align:center;font-size:12px;color:var(--muted);
+  margin-top:8px;text-align:center;font-size:12px;color:var(--muted-ink);
   font-family:var(--sans);font-variant-numeric:tabular-nums;
 }
 
@@ -653,7 +548,7 @@
 /* default: inline image, flows with text */
 .prose img{
   display:inline-block;max-width:100%;height:auto;
-  vertical-align:middle;border-radius:10px;
+  vertical-align:middle;border-radius:var(--r-card);
   box-shadow:0 12px 30px -16px rgba(13,21,32,.35);
 }
 /* SQUARE wrap — text flows around the floated image */
@@ -732,17 +627,7 @@
    left-aligned LTR — automatically, with no language tagging.
    `overflow-wrap` keeps long RTL words from overflowing bubbles.
    ============================================================= */
-.pc-body,.rp-body,
-.qd-body,.ans-body,
-.rvm-caption,
-.prose,
-/* `.prose div` is essential: the WYSIWYG composer wraps each line in a <div>
-   (contenteditable's default block), so without it those line-blocks miss the
-   per-paragraph direction resolution and an RTL (Arabic/Kurdish) body renders
-   left-aligned / reversed on the reader page. */
-.prose p,.prose div,.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6,
-.prose p,.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6,
-.prose li,.prose blockquote,.prose td,.prose th,.prose pre,.prose dd,.prose dt{
+.pc-body,.rp-body,.ans-body,.prose,.prose p,.prose div,.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6,.prose p,.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6,.prose li,.prose blockquote,.prose td,.prose th,.prose pre,.prose dd,.prose dt{
   unicode-bidi:plaintext;            /* each block resolves its OWN direction… */
   text-align:start;                  /* …and aligns to that direction's start edge */
   /* NOTE: must be `break-word`, not `anywhere` — combined with unicode-bidi:plaintext,
@@ -768,22 +653,21 @@
 /* Titles authored by users (Q&A questions, research papers) follow their
    own script direction too. Card titles in lists stay clamped/ellipsised
    by their existing rules; we only add the bidi resolution + alignment. */
-.qd-head h1,.rd-hero-title,.qna-card h3,.r-card h3,.qna-q{
+.rd-hero-title,.r-card h3{
   unicode-bidi:plaintext;
   text-align:start;
 }
 
 /* Content compose fields auto-flip while typing Arabic/Kurdish (paired with
    dir="auto" on the elements). Latin input is unaffected (start = left). */
-textarea.field,.cm-area,.rte-area{
+textarea.field,.rte-area{
   unicode-bidi:plaintext;
   text-align:start;
 }
 
 /* Arabic script reads more comfortably with a touch more leading; nudge it
    up only where the element actually resolves to RTL (modern browsers). */
-.pc-body:dir(rtl),.rp-body:dir(rtl),.qd-body:dir(rtl),.ans-body:dir(rtl),
-.prose:dir(rtl),.prose p:dir(rtl){
+.pc-body:dir(rtl),.rp-body:dir(rtl),.ans-body:dir(rtl),.prose:dir(rtl),.prose p:dir(rtl){
   line-height:1.8;
 }
 

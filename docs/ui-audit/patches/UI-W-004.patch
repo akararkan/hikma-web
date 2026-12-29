@@ -1,0 +1,217 @@
+--- a/src/components/PeopleYouMayKnow.jsx
++++ b/src/components/PeopleYouMayKnow.jsx
+@@ -221,6 +222,10 @@
+     if (timed) markPymkShown()      // "not now" and "seen it" are the same state
+   }
+ 
++  /* UI-W-004: when the strip IS due, hold its loaded height (≈372–391px across widths) while the
++     suggestions load — inserting a ~380px section into the feed afterwards shifted every post
++     below it (CLS up to 0.19 on large screens). Still renders nothing when not due or hidden. */
++  if (due && !hidden && loading) return <section className="pymk pymk-skel" aria-busy="true" aria-label={title} style={{ minHeight: 380 }}/>
+   if (!shown) return null
+   return (
+     <section className="pymk rise" aria-label={title}>
+@@ -243,6 +248,20 @@
+         <button className="pymk-nav next" aria-label="Scroll forward" onClick={() => scrollBy(1)}><Icon name="chevright" className="sm"/></button>
+       </div>
+     </section>
++  )
++}
++
++/** Placeholder for a right-rail card while its data loads: same card chrome and
++ *  heading, rows of the shared settings skeleton, and the loaded card's height
++ *  reserved so nothing below it moves when the data arrives (UI-W-004). */
++export function RailSkeleton({ icon, title, minHeight, rows = 4 }) {
++  return (
++    <div className="card card-pad rail-skel" style={{ minHeight }} aria-busy="true">
++      <h3 className="title"><Icon name={icon} className="sm"/> {title}</h3>
++      <div className="stx-skel" aria-hidden="true">
++        {Array.from({ length: rows }, (_, i) => <span key={i} className="stx-skel-row"/>)}
++      </div>
++    </div>
+   )
+ }
+ 
+@@ -251,7 +270,10 @@
+ export function PymkRail({ limit = 5, title = 'People you may know' }) {
+   const navigate = useNavigate()
+   const { people, loading, toggleFollow, dismiss } = usePeopleSuggestions({ limit })
+-  if (loading || !people?.length) return null
++  /* UI-W-004: reserve the card's loaded height while suggestions load — rendering
++     nothing and then a ~525px card pushed every rail card below it down (CLS). */
++  if (loading) return <RailSkeleton icon="users" title={title} minHeight={523} rows={limit}/>
++  if (!people?.length) return null
+   return (
+     <div className="card card-pad">
+       <h3 className="title"><Icon name="users" className="sm"/> {title}</h3>
+--- a/src/pages/ExplorePage.jsx
++++ b/src/pages/ExplorePage.jsx
+@@ -39,6 +39,9 @@
+ import { PymkRail } from '../components/PeopleYouMayKnow.jsx'
+ import { api, hitHref } from '../api/index.js'
+ 
++/* Typical trending-chip widths (px) — the loading strip wraps into the same rows as the real one. */
++const TREND_SKEL_W = [120, 106, 142, 158, 118, 116, 144, 113, 134, 103, 125, 126]
++
+ const SIZE = 12
+ 
+ /* Recent searches — client-only (there is no server history read; the GLOBAL_
+@@ -286,9 +289,10 @@
+   const [soundCard, setSoundCard] = React.useState(null)   // ?sound=<id> deep link
+   const [playing, setPlaying] = React.useState(null)
+   const [sounds, setSounds] = React.useState([])
+-  const [featured, setFeatured] = React.useState([])
+-  const [reels, setReels] = React.useState([])
++  const [featured, setFeatured] = React.useState(null)   // null = loading (UI-W-004)
++  const [reels, setReels] = React.useState(null)         // null = loading (UI-W-004)
+   const [trending, setTrending] = React.useState([])
++  const [trendLoaded, setTrendLoaded] = React.useState(false)   // UI-W-004: hold the strip's space until the first answer
+ 
+   const audioRef = React.useRef(null)
+   /* One in-flight search at a time. Without this, a slow early response can
+@@ -453,6 +457,7 @@
+   React.useEffect(() => {
+     api.tags.trending({ scope: SCOPE_OF[filter] || 'ALL', limit: 12 })
+       .then(setTrending).catch(() => {})
++      .finally(() => setTrendLoaded(true))
+   }, [filter])
+ 
+   /* ?sound=<id> — a sound hit has nowhere else to land, so the deep link
+@@ -477,7 +482,7 @@
+         return !seen.has(k) && seen.add(k)
+       }).slice(0, 5))
+     }).catch(() => {})
+-    api.research.feed({ size: 3 }).then(setFeatured).catch(() => {})
++    api.research.feed({ size: 3 }).then(r => setFeatured(r || [])).catch(() => setFeatured([]))
+     ;(async () => {
+       let r = []
+       try { r = await api.reels.forYou({ pageSize: 9 }) } catch { /* not deployed */ }
+@@ -690,6 +695,18 @@
+               </section>
+             )}
+ 
++            {!trendLoaded && (
++              /* Same box as the loaded strip (heading + 12 chip-sized placeholders), so the
++                 columns below do not jump when the tags arrive (UI-W-004). */
++              <section className="xd-strip" aria-busy="true">
++                <div className="xd-head">
++                  <h3 className="x-kick"><Icon name="trending" className="sm"/> Trending tags</h3>
++                </div>
++                <div className="xd-tags" aria-hidden="true">
++                  {TREND_SKEL_W.map((w, i) => <span key={i} className="xd-tag xd-tag-skel" style={{ width: w }}/>)}
++                </div>
++              </section>
++            )}
+             {!!trending.length && (
+               <section className="xd-strip">
+                 <div className="xd-head">
+@@ -719,7 +736,12 @@
+                     <h3 className="x-kick"><Icon name="reels" className="sm"/> Trending reels</h3>
+                     <button className="xd-all" onClick={() => navigate('/reels')}>See all</button>
+                   </div>
+-                  {reels.length ? (
++                  {reels === null ? (
++                    /* Same grid, same row heights — the column below does not move when reels arrive (UI-W-004). */
++                    <div className="xd-reels" aria-busy="true">
++                      {Array.from({ length: 9 }, (_, i) => <span key={i} className={'xd-reel xd-reel-skel' + (i === 0 ? ' lead' : '')} aria-hidden="true"/>)}
++                    </div>
++                  ) : reels.length ? (
+                     <div className="xd-reels">
+                       {reels.map((r, i) => (
+                         <button key={r.id} className={'xd-reel' + (i === 0 ? ' lead' : '')} onClick={() => navigate(`/reels/${r.id}`)}>
+@@ -742,7 +764,7 @@
+                     <h3 className="x-kick"><Icon name="research" className="sm"/> Featured research</h3>
+                     <button className="xd-all" onClick={() => navigate('/research')}>See all</button>
+                   </div>
+-                  {featured.length ? (<>
++                  {featured === null ? <div className="r-hero xd-hero-skel" aria-busy="true"/> : featured.length ? (<>
+                     <article className="r-hero" onClick={() => navigate(`/research/${featured[0].id}`)}>
+                       <span className="rh-ph" style={{ background: featured[0].cover }}/>
+                       <div className="rh-panel">
+--- a/src/pages/FeedPage.jsx
++++ b/src/pages/FeedPage.jsx
+@@ -33,7 +33,7 @@
+ import { FeedResearchCard, FeedQuestionCard } from '../components/FeedCards.jsx'
+ import { StoryViewer } from '../components/StoryViewer.jsx'
+ import { StoriesRail } from '../components/StoriesRail.jsx'
+-import { PymkCarousel, PymkRail } from '../components/PeopleYouMayKnow.jsx'
++import { PymkCarousel, PymkRail, RailSkeleton } from '../components/PeopleYouMayKnow.jsx'
+ import { EmptyState } from '../components/states.jsx'
+ import { authorOf } from '../lib/userView.js'
+ import { useStoryTray, invalidateTray } from '../lib/storyTray.js'
+@@ -94,6 +94,7 @@
+ const TREND_PAGE = 5
+ function TrendingCard({ navigate }) {
+   const [tags, setTags] = React.useState([])
++  const [loaded, setLoaded] = React.useState(false)
+   const [page, setPage] = React.useState(0)
+   React.useEffect(() => {
+     let alive = true
+@@ -106,6 +107,7 @@
+         setTags((rows || []).filter(t => t.tag && !seen.has(t.tag) && seen.add(t.tag)))
+       })
+       .catch(() => {})
++      .finally(() => { if (alive) setLoaded(true) })
+     load()
+     const refetch = setInterval(load, 180000)   // 3 min
+     return () => { alive = false; clearInterval(refetch) }
+@@ -117,6 +119,9 @@
+     const rot = setInterval(() => setPage(p => (p + 1) % pages), 5000)
+     return () => clearInterval(rot)
+   }, [tags.length, pages])
++  /* UI-W-004: reserve the loaded card's height (title + 5 rows + dots) until the
++     first answer — returning null and then a 317px card shifted the whole rail. */
++  if (!loaded) return <RailSkeleton icon="trending" title="Trending topics" minHeight={317} rows={TREND_PAGE}/>
+   if (!tags.length) return null
+   const start = page * TREND_PAGE
+   let shown = tags.slice(start, start + TREND_PAGE)
+@@ -149,10 +154,12 @@
+ }
+ 
+ function FeedRail({ navigate }) {
+-  const [questions, setQuestions] = React.useState([])
++  const [questions, setQuestions] = React.useState(null)   // null = loading (UI-W-004)
+   React.useEffect(() => {
+     let alive = true
+-    api.qna.feed({ limit: 4 }).then(r => { if (alive) setQuestions((r.items || []).filter(q => q.status === 'OPEN').slice(0, 3)) }).catch(() => {})
++    api.qna.feed({ limit: 4 })
++      .then(r => { if (alive) setQuestions((r.items || []).filter(q => q.status === 'OPEN').slice(0, 3)) })
++      .catch(() => { if (alive) setQuestions([]) })
+     return () => { alive = false }
+   }, [])
+   return (
+@@ -165,6 +172,7 @@
+           recommendation and a random user. */}
+       <PymkRail limit={5}/>
+ 
++      {questions === null ? <RailSkeleton icon="qna" title="Open questions" minHeight={489} rows={3}/> : (
+       <div className="card card-pad">
+         <h3 className="title"><Icon name="qna" className="sm"/> Open questions</h3>
+         {questions.length ? (
+@@ -180,6 +188,7 @@
+         ) : <p className="muted text-sm">No open questions right now.</p>}
+         <button className="btn btn-secondary btn-sm btn-block mt-12" onClick={() => navigate('/qna')}>Browse all questions</button>
+       </div>
++      )}
+ 
+       <div className="card card-pad">
+         <h3 className="title"><Icon name="reels" className="sm"/> Discover</h3>
+--- a/src/styles/styles-user.css
++++ b/src/styles/styles-user.css
+@@ -1263,6 +1263,7 @@
+   border-radius:999px;background:var(--card);border:1px solid var(--line);
+   transition:.15s;
+ }
++.xd-tag-skel{display:inline-block;height:36px;background:var(--card-2);border-color:transparent;pointer-events:none}
+ .xd-tag:hover{border-color:var(--emerald-bright);transform:translateY(-1px)}
+ .xd-tag i{font-style:normal;font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--muted)}
+ .xd-tag b{font-size:13.5px;font-weight:600;color:var(--ink)}
+@@ -1286,6 +1287,8 @@
+   background:#0d1520;border:1px solid var(--line);text-align:left;
+ }
+ .xd-reel.lead{grid-column:span 2;grid-row:span 2}
++.xd-reel-skel{background:var(--card-2);pointer-events:none}   /* loading tile (UI-W-004) */
++.xd-hero-skel{background:var(--card-2);min-height:188px;pointer-events:none}
+ .xd-reel-ov{
+   position:absolute;inset:0;display:grid;place-items:center;
+   background:linear-gradient(transparent 55%,rgba(4,10,18,.72));

@@ -1,0 +1,240 @@
+/* reels — the viewer's stage mechanics (track, 9:16 slot, scrims, seek bar, small animations) and the sheets whose
+   inner markup is restyled rather than rewritten (share, QR, collection, download, remix). The chrome itself (top
+   controls, rail, caption, comments, sheet shell) is Tailwind in JSX. Theme variables and logical properties only.
+
+   THE STAGE IS DARK IN BOTH THEMES, as on mobile (features/reels/components/skin.ts → STAGE). The theme has no opaque
+   "stage" role, so the one dark here is the theme's own scrim made opaque; everything else is mixed from it and from
+   overlay-foreground. Where relative colours are missing, three layers of the scrim stand in. */
+.nb-reels {
+  --nbr-stage: var(--scrim);
+  --nbr-ink: var(--overlay-foreground);
+  --nbr-ink-soft: color-mix(in oklch, var(--overlay-foreground) 78%, transparent);
+  --nbr-line: color-mix(in oklch, var(--overlay-foreground) 26%, transparent);
+  --nbr-glass: color-mix(in oklch, var(--nbr-stage) 62%, transparent);
+  --nbr-shade: color-mix(in oklch, var(--nbr-stage) 80%, transparent);
+  --nbr-rail: 3.5rem;
+  --nbr-gap: 1rem;
+  background: linear-gradient(var(--scrim), var(--scrim)), linear-gradient(var(--scrim), var(--scrim)), var(--scrim);
+  color: var(--nbr-ink);
+}
+@supports (color: oklch(from white l c h / 1)) {
+  .nb-reels { --nbr-stage: oklch(from var(--scrim) l c h / 1); background: var(--nbr-stage); }
+}
+.nb-reels .nbr-shadow { text-shadow: 0 1px 3px var(--nbr-shade); }
+
+/* ───────────── track and cells: one full-height cell per reel, the track slides to the active one ───────────── */
+.nbr-stage { user-select: none; -webkit-user-select: none; touch-action: none; }
+.nbr-track { position: absolute; inset: 0; transition: transform 0.38s cubic-bezier(0.22, 0.9, 0.24, 1); will-change: transform; backface-visibility: hidden; }
+.nbr-track.is-dragging { transition: none; }
+.nbr-cell { position: absolute; inset: 0; contain: layout paint; }
+/* hidden buffer for the next clip: it must stay rendered or the browser skips the preload */
+.nbr-preload { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; z-index: -1; object-fit: cover; }
+
+/* The frame centres a 9:16 slot. Phones: the slot is the whole stage (edge to edge). From 600 px the slot keeps 9:16,
+   leaves room for the rail on the end side and the same room on the start side, so the VIDEO stays centred. */
+.nbr-frame { position: absolute; inset: 0; display: grid; place-items: center; container-type: size; }
+.nbr-slot { position: relative; inline-size: 100cqi; block-size: 100cqb; }
+.nbr-card { position: absolute; inset: 0; overflow: hidden; background: var(--nbr-stage); }
+@media (width >= 37.5rem) {
+  .nbr-frame { padding: 4.25rem 1rem 1rem; }
+  .nbr-slot {
+    --nbr-side: calc(var(--nbr-rail) + var(--nbr-gap));
+    inline-size: min(100cqi - 2 * var(--nbr-side), 100cqb * 9 / 16);
+    block-size: min(100cqb, (100cqi - 2 * var(--nbr-side)) * 16 / 9);
+  }
+  .nbr-card { border-radius: var(--r-card); box-shadow: 0 0 0 1px var(--nbr-line), 0 1.5rem 4rem -1rem var(--nbr-shade); }
+}
+.nbr-peek .nbr-bg { filter: brightness(0.6) saturate(0.9); }
+.nbr-bg { position: absolute; inset: 0; background: linear-gradient(160deg, color-mix(in oklch, var(--nbr-ink) 12%, var(--nbr-stage)), var(--nbr-stage)) center / cover no-repeat; }
+.nbr-center { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 2.5rem; text-align: center; font-family: var(--font-serif); font-size: 1.375rem; line-height: 1.3; }
+
+/* media */
+.nbr-media { position: absolute; inset: 0; overflow: hidden; background: var(--nbr-stage); cursor: pointer; }
+.nbr-ambient { position: absolute; inset: -7%; z-index: 0; pointer-events: none; background: var(--nbr-stage) center / cover no-repeat; filter: blur(46px) saturate(1.2) brightness(0.55); transform: scale(1.16); }
+.nbr-video { animation: nbr-in 0.42s ease both; }
+.nbr-still { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; animation: nbr-in 0.42s ease both, nbr-drift 30s ease-in-out infinite alternate; }
+.nbr-still:not(.is-live) { animation-play-state: paused; }
+.nbr-media .rv-ov.is-drift { animation-name: nbr-drift; }
+@keyframes nbr-in { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes nbr-drift { from { transform: scale(1.02) translate3d(0, 0, 0); } to { transform: scale(1.1) translate3d(-1.5%, -2%, 0); } }
+
+/* top and bottom shade so the controls read over any footage */
+.nbr-scrim {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: linear-gradient(180deg,
+    color-mix(in oklch, var(--nbr-stage) 55%, transparent) 0%, color-mix(in oklch, var(--nbr-stage) 16%, transparent) 12%,
+    transparent 26%, transparent 50%,
+    color-mix(in oklch, var(--nbr-stage) 24%, transparent) 66%, color-mix(in oklch, var(--nbr-stage) 60%, transparent) 84%,
+    color-mix(in oklch, var(--nbr-stage) 90%, transparent) 100%);
+}
+
+/* the info block's own shade: clear at its top edge, dark enough from 3rem down for white text on a white frame
+   (measured, see docs/web/REPORT.md) — whatever the block's height */
+.nbr-metawrap {
+  background: linear-gradient(to top,
+    color-mix(in oklch, var(--nbr-stage) 82%, transparent) 0, color-mix(in oklch, var(--nbr-stage) 72%, transparent) calc(100% - 3rem),
+    color-mix(in oklch, var(--nbr-stage) 40%, transparent) calc(100% - 1.5rem), transparent 100%);
+}
+
+/* spinner, pause glyph, play/pause flash, double-tap heart */
+.nbr-spin { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.nbr-spin i { inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; border: 3px solid var(--nbr-line); border-block-start-color: var(--nbr-ink); animation: nbr-spin 0.8s linear infinite; }
+.nbr-spin.is-late { opacity: 0; animation: nbr-fade 0.2s ease 0.45s forwards; }
+@keyframes nbr-spin { to { transform: rotate(360deg); } }
+@keyframes nbr-fade { from { opacity: 0; } to { opacity: 1; } }
+.nbr-flash { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.nbr-flash > span { display: grid; place-items: center; inline-size: 4.5rem; block-size: 4.5rem; border-radius: 50%; background: var(--nbr-glass); animation: nbr-flash 0.55s ease-out forwards; }
+@keyframes nbr-flash { 0% { opacity: 0; transform: scale(0.55); } 18% { opacity: 1; transform: scale(1.04); } 55% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+.nbr-burst { position: absolute; z-index: 7; pointer-events: none; transform: translate(-50%, -50%); animation: nbr-burst 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+.nbr-burst .ico { inline-size: 6.5rem; block-size: 6.5rem; fill: var(--like); stroke: var(--like); filter: drop-shadow(0 6px 18px var(--nbr-shade)); }
+@keyframes nbr-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-12deg); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(6deg); }
+  50% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+  100% { opacity: 0; transform: translate(-50%, -150%) scale(1.05); }
+}
+.nbr-like-pop { animation: nbr-pop 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
+@keyframes nbr-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+.nbr-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--nbr-ink) 8%, transparent) 50%, transparent 70%); animation: nbr-sheen 1.5s ease-in-out infinite; }
+@keyframes nbr-sheen { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+.nbr-follow-done { animation: nbr-out 1.2s ease forwards; }
+@keyframes nbr-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* the caption: links inside it are underlined white, never the page's link blue */
+.nbr-caption a { color: var(--nbr-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.nbr-caption[data-open="true"] { user-select: text; -webkit-user-select: text; }
+.nbr-meta { scrollbar-width: none; }
+.nbr-meta::-webkit-scrollbar { display: none; }
+
+/* ───────────── seek bar: the media timeline stays left to right in both directions (dir="ltr" on the element) ───────────── */
+.nbr-seek { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 6; padding: 0.875rem 0.875rem 0.5rem; cursor: pointer; touch-action: none; }
+.nbr-seek-track { position: relative; block-size: 3px; border-radius: 3px; background: var(--nbr-line); transition: block-size 0.15s ease; }
+.nbr-seek:hover .nbr-seek-track, .nbr-seek:active .nbr-seek-track, [data-scrub] .nbr-seek-track { block-size: 6px; }
+.nbr-seek-buf, .nbr-seek-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 3px; }
+.nbr-seek-buf { background: color-mix(in oklch, var(--nbr-ink) 18%, transparent); transition: inline-size 0.35s ease; }
+.nbr-seek-fill { background: var(--nbr-ink); }
+.nbr-seek-thumb { position: absolute; inset-block-start: 50%; inline-size: 0.8125rem; block-size: 0.8125rem; border-radius: 50%; background: var(--nbr-ink); transform: translate(-50%, -50%); opacity: 0; transition: opacity 0.15s ease; }
+.nbr-seek:hover .nbr-seek-thumb, .nbr-seek:active .nbr-seek-thumb, [data-scrub] .nbr-seek-thumb { opacity: 1; }
+.nbr-seek:focus-visible { outline: none; }
+.nbr-seek:focus-visible .nbr-seek-track { outline: 2px solid var(--nbr-ink); outline-offset: 4px; }
+.nbr-seek-time {
+  position: absolute; inset-block-end: 2.25rem; inset-inline-start: clamp(3.5rem, var(--x), calc(100% - 3.5rem)); transform: translateX(-50%);
+  padding: 0.375rem 0.75rem; border-radius: var(--r-pill, 999px); white-space: nowrap; pointer-events: none;
+  background: var(--nbr-shade); border: 1px solid var(--nbr-line); font-family: var(--font-mono); font-size: 0.7813rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.nbr-seek-time i { font-style: normal; opacity: 0.6; margin-inline-start: 0.3125rem; }
+
+/* controls step aside while scrubbing, and leave entirely for "Clear display" */
+.nbr-fade { transition: opacity 0.28s ease; }
+[data-scrub] .nbr-fade, [data-scrub] .rv-ov { opacity: 0.12; }
+.nb-reels[data-clear] .nbr-chrome { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+
+/* ───────────── sheets: inner markup of share / QR / collection / download / remix (the shell is shadcn) ───────────── */
+.nbr-sheet .rvs-note { padding: 0.625rem 0.75rem; font-size: 0.8438rem; color: var(--muted-foreground); }
+.nbr-sheet .rvs-item {
+  inline-size: 100%; display: flex; align-items: center; gap: 0.75rem; min-block-size: 2.875rem; padding: 0.625rem 0.75rem;
+  border-radius: var(--r-lg); text-align: start; font-size: 0.9063rem; color: var(--popover-foreground);
+}
+.nbr-sheet .rvs-item:hover, .nbr-sheet .rvs-item:focus-visible { background: var(--accent); outline: none; }
+.nbr-sheet .rvs-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.nbr-sheet .rvs-item.danger { color: var(--danger); }
+.nbr-sheet .rvs-item .rvs-l { flex: 1; }
+.nbr-sheet .rvs-choice { display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; }
+.nbr-sheet .rvs-cl { flex: 1 1 7.5rem; font-size: 0.9063rem; }
+.nbr-sheet .rvs-opts { display: inline-flex; flex-wrap: wrap; gap: 0.375rem; }
+.nbr-sheet .rvs-opt { min-block-size: 2.25rem; padding: 0.3125rem 0.875rem; border-radius: var(--r-pill, 999px); font-size: 0.8125rem; font-weight: 600; color: var(--foreground); background: var(--muted); }
+.nbr-sheet .rvs-opt.on { background: var(--primary); color: var(--primary-foreground); }
+.nbr-sheet .rvs-opt:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.nbr-sheet .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; block-size: 2.75rem; padding: 0 1.25rem;
+  border: 0; border-radius: var(--r-pill, 999px); font-size: 0.875rem; font-weight: 600; text-decoration: none; transform: none; cursor: pointer;
+}
+.nbr-sheet .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nbr-sheet .btn:disabled { opacity: 0.5; cursor: default; }
+.nbr-sheet .btn-primary, .nbr-sheet .btn-primary:hover { background: var(--primary); color: var(--primary-foreground); }
+.nbr-sheet .btn-secondary, .nbr-sheet .btn-secondary:hover { background: var(--muted); color: var(--foreground); }
+.nbr-sheet .btn-danger, .nbr-sheet .btn-danger:hover { background: var(--destructive); color: var(--overlay-foreground); }
+.nbr-sheet .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+.nbr-sheet .btn-secondary:hover:not(:disabled) { background: var(--accent); }
+.nbr-sheet .input {
+  inline-size: 100%; min-block-size: 2.75rem; padding: 0.5rem 0.875rem; border: 1px solid var(--input); border-radius: var(--r-lg);
+  background: var(--background); color: var(--foreground); font-size: 0.9063rem;
+}
+.nbr-sheet .input:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+/* share */
+.nbr-sheet .rvsh-chats { display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.75rem 0.5rem 0.375rem; scrollbar-width: thin; }
+.nbr-sheet .rvsh-chat { flex: none; inline-size: 4.25rem; display: flex; flex-direction: column; align-items: center; gap: 0.375rem; font-size: 0.75rem; color: var(--popover-foreground); border-radius: var(--r-lg); }
+.nbr-sheet .rvsh-chat:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nbr-sheet .rvsh-av { position: relative; line-height: 0; border-radius: 50%; }
+.nbr-sheet .rvsh-chat.on .rvsh-av { box-shadow: 0 0 0 2px var(--popover), 0 0 0 4px var(--primary); }
+.nbr-sheet .rvsh-tick { position: absolute; inset-inline-end: -2px; inset-block-end: -2px; inline-size: 1.25rem; block-size: 1.25rem; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); border: 2px solid var(--popover); }
+.nbr-sheet .rvsh-nm { max-inline-size: 4.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nbr-sheet .rvsh-send { margin: 0.375rem 0.75rem 0.25rem; inline-size: calc(100% - 1.5rem); }
+.nbr-sheet .rvsh-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.25rem; padding: 0.625rem 0.25rem; border-block-start: 1px solid var(--border); }
+.nbr-sheet .rvsh-act { display: flex; flex-direction: column; align-items: center; gap: 0.375rem; padding: 0.5rem 0.25rem; border-radius: var(--r-lg); font-size: 0.7813rem; color: var(--popover-foreground); text-align: center; }
+/* a label follows its own script, so an English one on an Arabic page keeps its "…" at the end of the words */
+.nbr-sheet .rvsh-act, .nbr-sheet .rvsh-nm { unicode-bidi: plaintext; }
+.nbr-sheet .rvsh-act:hover, .nbr-sheet .rvsh-act:focus-visible { background: var(--accent); outline: none; }
+.nbr-sheet .rvsh-act:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.nbr-sheet .rvsh-act.danger { color: var(--danger); }
+.nbr-sheet .rvsh-ic { inline-size: 2.875rem; block-size: 2.875rem; border-radius: 50%; display: grid; place-items: center; background: var(--muted); }
+.nbr-sheet .rvsh-act[aria-pressed="true"] .rvsh-ic { background: var(--primary); color: var(--primary-foreground); }
+
+/* QR */
+.nbr-sheet .rvqr { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; padding: 0.75rem 0.5rem 0.25rem; text-align: center; }
+.nbr-sheet .rvqr-img { inline-size: 15rem; block-size: 15rem; max-inline-size: 72vw; max-block-size: 72vw; border-radius: var(--r-card); background: var(--overlay-foreground); box-shadow: 0 0 0 1px var(--border); }
+.nbr-sheet .rvqr-wait { background: var(--skeleton); }
+.nbr-sheet .rvqr-hint { font-weight: 600; color: var(--popover-foreground); }
+.nbr-sheet .rvqr-link { font-size: 0.7813rem; color: var(--muted-foreground); word-break: break-all; }
+.nbr-sheet .rvqr-row, .nbr-sheet .rvrx-row { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; align-items: center; }
+
+/* collections */
+.nbr-sheet .rvcol { max-block-size: 46dvh; overflow: auto; margin-block-end: 0.375rem; }
+.nbr-sheet .rvcol-row { display: flex; align-items: center; gap: 0.75rem; inline-size: 100%; padding: 0.5rem 0.625rem; border-radius: var(--r-lg); text-align: start; color: var(--popover-foreground); }
+.nbr-sheet .rvcol-row:hover, .nbr-sheet .rvcol-row:focus-visible { background: var(--accent); outline: none; }
+.nbr-sheet .rvcol-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.nbr-sheet .rvcol-row.on { background: var(--info-soft); }
+.nbr-sheet .rvcol-cover { flex: none; inline-size: 2.75rem; block-size: 2.75rem; border-radius: var(--r-md); background: var(--muted) center / cover no-repeat; display: grid; place-items: center; color: var(--muted-foreground); }
+.nbr-sheet .rvcol-nm { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; overflow: hidden; }
+/* the name hugs the cover on the START side whatever script it is written in (a block-level dir=auto run would
+   otherwise push an Arabic name to the far edge of an English sheet, and the reverse) */
+.nbr-sheet .rvcol-nm bdi { align-self: flex-start; max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbr-sheet .rvcol-nm small { font-size: 0.75rem; color: var(--muted-foreground); }
+.nbr-sheet .rvcol-new { display: flex; gap: 0.5rem; padding: 0.375rem 0.5rem; }
+.nbr-sheet .rvcol-new .input { flex: 1; min-inline-size: 0; }
+
+/* download */
+.nbr-sheet .rvdl { display: flex; flex-direction: column; align-items: center; gap: 0.625rem; padding: 1rem 0.5rem; text-align: center; }
+.nbr-sheet .rvdl-spin { inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; border: 3px solid var(--muted); border-block-start-color: var(--primary); animation: nbr-spin 0.9s linear infinite; }
+.nbr-sheet .rvdl-err, .nbr-sheet .rvrx-err { color: var(--danger); margin-block: 0.25rem; }
+
+/* remix */
+.nbr-sheet .rvrx { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.5rem; }
+.nbr-sheet .rvrx-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 0.375rem; block-size: min(36dvh, 20rem); }
+.nbr-sheet .rvrx-pane { position: relative; border-radius: var(--r-card); overflow: hidden; background: var(--sunken) center / cover no-repeat; display: grid; place-items: center; color: var(--muted-foreground); }
+.nbr-sheet .rvrx-pane > :not(.rvrx-tag, .ico) { inline-size: 100%; block-size: 100%; }
+.nbr-sheet .rvrx-pane > .ico { inline-size: 2rem; block-size: 2rem; }
+.nbr-sheet .rvrx-pane video, .nbr-sheet .rvrx-cam { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.nbr-sheet .rvrx-cam.live { transform: scaleX(-1); }
+.nbr-sheet .rvrx-tag { position: absolute; inset-inline-start: 0.5rem; inset-block-end: 0.5rem; padding: 0.125rem 0.5rem; border-radius: var(--r-pill, 999px); background: var(--scrim); color: var(--overlay-foreground); font-size: 0.75rem; }
+.nbr-sheet .rvrx-cap { display: flex; flex-direction: column; gap: 0.375rem; }
+.nbr-sheet .rvrx-cap .rvs-cl { flex: none; }
+.nbr-sheet .rvrx-cap .input { min-block-size: 4.5rem; resize: vertical; }
+.nbr-sheet .rvrx .rvs-choice { padding-inline: 0; }
+.nbr-sheet .rvrx-prog { position: relative; block-size: 1.75rem; border-radius: var(--r-pill, 999px); background: var(--muted); overflow: hidden; }
+.nbr-sheet .rvrx-prog span { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--primary); opacity: 0.35; transition: inline-size 0.2s; }
+.nbr-sheet .rvrx-prog small { position: relative; display: block; text-align: center; line-height: 1.75rem; font-size: 0.7813rem; color: var(--foreground); }
+
+/* the comment field (MentionBox keeps its own element; this is its skin) */
+.nbr-field { flex: 1; min-inline-size: 0; block-size: 2.75rem; padding: 0 1rem; border-radius: var(--r-pill, 999px); background: var(--muted); color: var(--foreground); font-size: 0.9063rem; border: 1px solid transparent; }
+.nbr-field::placeholder { color: var(--placeholder); }
+.nbr-field:focus { outline: none; border-color: var(--ring); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nbr-track { transition: none; }
+  .nbr-burst { display: none; }
+  .nbr-still, .nbr-video, .nbr-sheen, .nbr-like-pop, .nbr-media .rv-ov.is-drift { animation: none; }
+  .nbr-spin.is-late { opacity: 1; }
+}

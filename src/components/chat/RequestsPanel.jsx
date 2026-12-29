@@ -16,9 +16,12 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '../nibras/kit.jsx'
 import { Icon, Avatar, Verify } from '../ui.jsx'
-import { EmptyState, Loader } from '../states.jsx'
 import { uiConfirm } from '../Dialog.jsx'
+import { GroupInvitationsBlock } from './GroupAdmin.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
 
 /* STRANGER_MESSAGE_CAP — a stranger may send this many messages into an
@@ -58,68 +61,75 @@ function RequestRow({ req, onOpen }) {
   const who = enrichAuthor(req.requester, req.requesterId)
 
   return (
-    <div className="rq-row">
+    <div className="flex items-start gap-3 rounded-xl px-3 py-3">
       <button
         type="button"
-        className="ch-av-btn"
+        className="flex-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         onClick={() => who?.id && navigate(`/u/${who.id}`)}
         aria-label={`View ${who?.full || 'profile'}`}
       >
-        <Avatar size={42} src={who?.profileImage || null} initials={who?.initials || '·'} color={who?.avc}/>
+        <Avatar size={48} src={who?.profileImage || null} initials={who?.initials || '·'} color={who?.avc}/>
       </button>
 
-      <div className="rq-body">
-        <div className="rq-name">
-          <span dir="auto">{who?.full || 'Someone'}</span>
-          {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+          <span className="min-w-0 truncate" dir="auto">{who?.full || 'Someone'}</span>
+          {who?.verified && <Verify/>}
         </div>
-        {who?.handle && <div className="rq-handle">@{who.handle}</div>}
-        <div className="rq-meta">
+        {who?.handle && <div className="truncate text-sm text-muted-foreground"><bdi dir="ltr">@{who.handle}</bdi></div>}
+        <div className="mt-0.5 text-footnote text-muted-foreground">
           {req.messageCount || 1} message{(req.messageCount || 1) === 1 ? '' : 's'} · {req.time}
           {/* A stranger gets STRANGER_MESSAGE_CAP messages before you answer,
               then the 4th is refused. Showing the cap only once it is reached
               turns "they went quiet" into "they ran out of room" — otherwise
               silence reads as them losing interest, when the app stopped them. */}
           {(req.messageCount || 0) >= STRANGER_CAP && (
-            <span className="rq-capped" title={`A first message is limited to ${STRANGER_CAP} messages`}>
-              · limit reached
+            <span className="font-medium text-foreground" title={`A first message is limited to ${STRANGER_CAP} messages`}>
+              {' '}· limit reached
             </span>
           )}
         </div>
 
-        <div className="rq-actions">
-          <button
-            type="button"
-            className="rq-btn primary"
-            disabled={busy}
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <Button size="sm" disabled={busy}
             onClick={() => run(async () => {
               await acceptRequest(req.id)
               if (req.conversationId) onOpen?.(req.conversationId)
-            })}
-          >
+            })}>
             Accept
-          </button>
-          <button
-            type="button"
-            className="rq-btn"
-            disabled={busy}
-            onClick={() => req.conversationId && onOpen?.(req.conversationId)}
-          >
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy}
+            onClick={() => req.conversationId && onOpen?.(req.conversationId)}>
             Read
-          </button>
-          <button
-            type="button"
-            className="rq-btn"
-            disabled={busy}
-            onClick={() => run(() => declineRequest(req.id))}
-          >
+          </Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(() => declineRequest(req.id))}>
             Decline
-          </button>
-          <button type="button" className="rq-btn danger" disabled={busy} onClick={doBlock}>
+          </Button>
+          <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={doBlock}>
             Block
-          </button>
+          </Button>
         </div>
       </div>
+    </div>
+  )
+}
+
+const LIST_CLS = 'chat-list nb-chat-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3'
+
+function RequestSkeleton() {
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Loading requests…</span>
+      {[0, 1, 2].map(i => (
+        <div className="flex items-start gap-3 px-3 py-3" key={i}>
+          <Skeleton className="size-12 flex-none rounded-full"/>
+          <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
+            <Skeleton className="h-3.5 w-2/5"/>
+            <Skeleton className="h-3 w-3/5"/>
+            <Skeleton className="mt-1 h-8 w-4/5 rounded-pill"/>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -134,29 +144,35 @@ export function RequestsPanel({ onOpen }) {
     return () => { alive = false }
   }, [loadRequests])
 
-  if (loading && !requests.length) return <div className="chat-list"><Loader label="Loading requests…"/></div>
+  if (loading && !requests.length) return <div className={LIST_CLS}><RequestSkeleton/></div>
+
+  /* Group invitations (someone added me but my "who can add me" setting asked for a confirmation, or I left and was
+     re-added) wait here beside message requests: both are "someone wants me in a conversation". */
+  const invites = <GroupInvitationsBlock onJoined={(cid) => onOpen?.(cid)}/>
 
   if (!requests.length) {
     return (
-      <div className="chat-list">
+      <div className={LIST_CLS}>
+        {invites}
         <EmptyState
           icon="message"
           title="No message requests"
-          sub="Messages from people you don’t follow will wait here."
+          text="Messages from people you don’t follow will wait here."
         />
       </div>
     )
   }
 
   return (
-    <div className="chat-list">
-      <div className="chat-group-label">
+    <div className={LIST_CLS}>
+      {invites}
+      <div className="px-3 pb-1 pt-3 text-xs font-semibold text-muted-foreground">
         Pending · {requests.length}
       </div>
       {requests.map(r => <RequestRow key={r.id} req={r} onOpen={onOpen}/>)}
-      <div className="ch-start" style={{ paddingTop: 18 }}>
-        <Icon name="lock" className="sm"/> They can’t see whether you’ve read their messages.
-      </div>
+      <p className="flex items-center justify-center gap-1.5 px-4 pb-2 pt-5 text-center text-footnote text-muted-foreground [&_.ico]:size-3.5">
+        <Icon name="lock"/> They can’t see whether you’ve read their messages.
+      </p>
     </div>
   )
 }

@@ -14,6 +14,7 @@
    publishing, uploading and deleting all stick until reload.
    ========================================================= */
 import { page, paging, NO_CONTENT, mockError, agoIso } from '../util.js'
+import { nibrasCode } from '../../lib/nibrasCode.js'
 import { fakeVerdict, blockedError, screenMockUpload, MOCK_HOLD_MS } from './moderation.js'
 import { CONTENT_UNDER_REVIEW, UNDER_REVIEW_FALLBACK } from '../../lib/moderation.js'
 
@@ -73,7 +74,7 @@ function identity(db, userId, fallback) {
     fullName: p.displayName || joined || u?.fullName || fallback?.fullName || 'Member',
     username: u?.username || fallback?.username || 'member',
     profileImage: p.avatarUrl || u?.avatarUrl || u?.profileImage || fallback?.profileImage || null,
-    role: u?.role || fallback?.role || 'RESEARCHER',
+    role: u?.role || fallback?.role || 'USER',
   }
 }
 
@@ -665,7 +666,7 @@ export const routes = [
     if (!mediaId) throw mockError(400, 'MISSING_MEDIA_ID', 'mediaId is required — downloads are tracked per file')
     const m = mediaOf(db, r.id).find(x => x.id === mediaId)
     if (!m) throw mockError(404, 'MEDIA_NOT_FOUND', 'File not found on this research')
-    if (r.downloadsEnabled === false) throw mockError(403, 'DOWNLOADS_DISABLED', 'Downloads are turned off for this research')
+    /* No paper restricts its files (owner, 2026-12-27) — mirrors the server's recordDownload. */
     r.downloadCount = (r.downloadCount ?? 0) + 1
     return { url: m.fileUrl }
   } },
@@ -837,7 +838,7 @@ export const routes = [
     const row = {
       id,
       slug: String(data.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || id,
-      ircId: `IRC-2026-${String(200 + n).padStart(6, '0')}`,
+      ircId: nibrasCode(200 + n),
       researcherId: me,
       researcher: identity(db, me),
       status: 'DRAFT',

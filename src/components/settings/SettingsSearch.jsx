@@ -9,15 +9,15 @@
    /settings/{tab}#{anchor}, which the shell then scrolls,
    focuses and flashes.
 
-   Keyboard: ⌘K / Ctrl-K focuses it from anywhere on the page,
-   ↑/↓ move, Enter opens, Escape closes then clears.
+   Keyboard: ↑/↓ move, Enter opens, Escape closes then clears.
+   (⌘K / Ctrl-K belongs to the app-wide command menu now, so this
+   field no longer claims it.)
    ========================================================= */
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../ui.jsx'
 import { searchSettings } from './index.data.js'
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '')
+import { cn } from '@/lib/utils'
 
 export function SettingsSearch() {
   const navigate = useNavigate()
@@ -29,19 +29,6 @@ export function SettingsSearch() {
   const listId = React.useId()
 
   const hits = React.useMemo(() => (q.trim() ? searchSettings(q) : []), [q])
-
-  /* ⌘K / Ctrl-K from anywhere on the settings page. */
-  React.useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault()
-        inputRef.current?.focus()
-        inputRef.current?.select()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   /* Click-away closes the popover but keeps the query, so returning to the
      field re-opens the same result list. */
@@ -71,12 +58,12 @@ export function SettingsSearch() {
   const showPop = open && !!q.trim()
 
   return (
-    <div className="stx-find" ref={wrapRef}>
-      <div className="stx-find-wrap">
-        <Icon name="search" aria-hidden="true"/>
+    <div className="relative w-full min-w-0" ref={wrapRef}>
+      <div className="flex h-10 items-center gap-2 rounded-pill bg-muted px-3 transition-shadow focus-within:ring-2 focus-within:ring-ring max-sm:h-11 [&_.ico]:size-4 [&_.ico]:flex-none [&_.ico]:text-muted-foreground">
+        <Icon name="search"/>
         <input
           ref={inputRef}
-          className="stx-find-input"
+          className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-placeholder max-sm:text-base [&::-webkit-search-cancel-button]:appearance-none"
           type="search"
           role="combobox"
           aria-expanded={showPop}
@@ -84,17 +71,17 @@ export function SettingsSearch() {
           aria-autocomplete="list"
           aria-activedescendant={showPop && hits[active] ? `${listId}-${active}` : undefined}
           aria-label="Search settings"
-          placeholder="Search settings…"
+          placeholder="Search settings"
           value={q}
           onChange={(e) => { setQ(e.target.value); setActive(0); setOpen(true) }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
         />
-        {!q && <span className="stx-find-kbd" aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</span>}
       </div>
 
       {showPop && (
-        <div className="stx-find-pop" id={listId} role="listbox" aria-label="Settings results">
+        <div id={listId} role="listbox" aria-label="Settings results"
+          className="absolute inset-x-0 top-[calc(100%+0.375rem)] z-30 max-h-[min(58dvh,26rem)] overflow-y-auto rounded-card border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
           {hits.length ? hits.map((row, i) => (
             <button
               key={`${row.tab}-${row.anchor}-${row.title}`}
@@ -102,18 +89,19 @@ export function SettingsSearch() {
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={'stx-find-opt' + (i === active ? ' on' : '')}
+              className={cn('flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-start outline-none [&_.ico]:size-4 [&_.ico]:flex-none [&_.ico]:text-muted-foreground rtl:[&_.ico]:-scale-x-100',
+                i === active && 'bg-accent text-accent-foreground')}
               onMouseEnter={() => setActive(i)}
               onClick={() => go(row)}
             >
-              <Icon name="chevright" aria-hidden="true"/>
-              <span className="stx-find-txt">
-                <b>{row.title}</b>
-                <span className="stx-find-path">{row.card}</span>
+              <Icon name="chevright"/>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium leading-snug">{row.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{row.card}</span>
               </span>
             </button>
           )) : (
-            <p className="stx-find-none">Nothing matches “{q.trim()}”.</p>
+            <p className="px-3 py-4 text-center text-sm text-muted-foreground">Nothing matches “{q.trim()}”.</p>
           )}
         </div>
       )}

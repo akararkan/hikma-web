@@ -11,10 +11,11 @@
    expires 90 days after issue) or a good-standing note.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Link } from 'react-router-dom'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { EmptyState, ErrorState, Loader } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { EmptyState, ErrorState, Loader } from './shared.jsx'
 import { ModerationBadge } from '../Moderation.jsx'
 import { api, REPORT_REASONS, REPORT_OUTCOME_LABELS } from '../../api/index.js'
 import { HOLD_CEILING_MS, ENTITY_LABEL } from '../../lib/moderation.js'
@@ -226,7 +227,7 @@ export function SafetyReportsPanel() {
 
   /* The moderation explainer rides with this panel instead of being mounted on
      its own: SettingsPage builds the safety tab as exactly
-     `<div className="set-stack"><SafetyReportsPanel/><StrikesPanel/></div>`,
+     `<div className="flex min-w-0 flex-col gap-7"><SafetyReportsPanel/><StrikesPanel/></div>`,
      and .set-stack is a plain flex column — so a fragment drops the card into
      the stack ahead of "Your reports", which is the order the two read in
      (what the checks do → what you can actually do about a decision). It is
@@ -253,26 +254,26 @@ export function SafetyReportsPanel() {
                     <b>{(REASON_LABELS[row.reason] || humanise(row.reason)) + ' · '}<TargetRef row={row}/></b>
                     <small>{fmtWhen(row.createdAt)}</small>
                   </div>
-                  <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     {outcomeLabel && (
                       <span className={'stx-chip ' + (OUTCOME_CHIP[row.coarseOutcome] || 'plain')}>{outcomeLabel}</span>
                     )}
                     {APPEALABLE_STATES.has(row.state) && (
-                      <button type="button" className="btn btn-secondary btn-sm"
+                      <Button type="button" variant="outline" size="sm"
                         disabled={appealingId === row.id}
                         onClick={() => appeal(row)}>
                         {appealingId === row.id ? 'Appealing…' : 'Appeal'}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
               )
             })}
             {hasMore && (
-              <div className="set-actions" style={{ marginTop: 12 }}>
-                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={loadMore}>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+                <Button type="button" variant="outline" size="sm" disabled={busy} onClick={loadMore}>
                   {busy ? 'Loading…' : 'Load more'}
-                </button>
+                </Button>
               </div>
             )}
           </>

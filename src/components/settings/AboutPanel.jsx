@@ -23,8 +23,9 @@
      kept prompting. Only the app version is semver.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { ErrorState } from '../states.jsx'
+import { ErrorState } from './shared.jsx'
 import { api, POLICY_KEYS } from '../../api/index.js'
 import { SetCard, SubHead, Skeleton, fmtDate, fmtWhen } from './shared.jsx'
 import { CLIENT_VERSION, CLIENT_BUILD, compareVersions } from '../../lib/version.js'
@@ -45,7 +46,7 @@ function PolicyDoc({ doc, acceptance, onAccept }) {
        rhythm between the three documents. */
     <>
       <SubHead>{doc.title}</SubHead>
-      <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         {current ? (
           <span className="stx-chip ok"><Icon name="check"/>Accepted</span>
         ) : behind ? (
@@ -53,7 +54,7 @@ function PolicyDoc({ doc, acceptance, onAccept }) {
         ) : (
           <span className="stx-chip plain">Not accepted</span>
         )}
-        <span className="muted text-xs">Current version {doc.version}</span>
+        <span className="text-muted-foreground text-xs">Current version {doc.version}</span>
       </div>
       {doc.paragraphs.length > 0 && (
         <div className="stx-policy-body">
@@ -62,13 +63,13 @@ function PolicyDoc({ doc, acceptance, onAccept }) {
           ))}
         </div>
       )}
-      <div className="set-actions" style={{ marginTop: 10, alignItems: 'center' }}>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10, alignItems: 'center' }}>
         {current ? (
-          <small className="muted">Accepted {fmtWhen(acceptance.acceptedAt)}</small>
+          <small className="text-muted-foreground">Accepted {fmtWhen(acceptance.acceptedAt)}</small>
         ) : (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onAccept(doc)}>
+          <Button type="button" size="sm" onClick={() => onAccept(doc)}>
             Accept version {doc.version}
-          </button>
+          </Button>
         )}
       </div>
     </>
@@ -147,7 +148,7 @@ export function AboutPanel() {
   const unsupported = !UNSTAMPED && minimum && compareVersions(CLIENT_VERSION, minimum) < 0
 
   return (
-    <div className="set-stack">
+    <div className="flex min-w-0 flex-col gap-7">
       <SetCard id="about" icon="info" title="About Nibras" sub="The build you are running, and what the server expects.">
         {config === null ? (
           <Skeleton rows={3}/>
@@ -155,7 +156,7 @@ export function AboutPanel() {
           <>
             <dl className="stx-kv">
               <dt>You are running</dt>
-              <dd className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+              <dd className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                 {UNSTAMPED ? 'Development build' : CLIENT_VERSION}
                 {behind && <span className="stx-chip warn"><Icon name="alert"/>Update available</span>}
               </dd>

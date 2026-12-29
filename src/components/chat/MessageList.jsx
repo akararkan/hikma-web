@@ -25,32 +25,12 @@ import { MessageBubble } from './MessageBubble.jsx'
 import { typingSentence, dominantActivity, activityIcon } from './activity.js'
 
 import { gtId } from '../../api/ids.js'
+import { layoutMessages, localDayKey, GROUP_GAP_MS } from '../../lib/chat/layoutMessages.js'
+import { dayPillLabel } from '../../lib/chat/dates.js'
+import { useNscText } from '../../lib/nscStrings.js'
 
-/** Messages this far apart start a new visual run even from one sender. */
-const RUN_GAP_MS = 5 * 60 * 1000
 /** How close to the bottom still counts as "reading the newest". */
 const BOTTOM_SLACK = 90
-
-/** ISO → "Today" / "Yesterday" / "12 March 2026". */
-function dayLabel(iso) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const today = new Date()
-  const isSame = (a, b) => a.toDateString() === b.toDateString()
-  if (isSame(d, today)) return 'Today'
-  const y = new Date(today)
-  y.setDate(y.getDate() - 1)
-  if (isSame(d, y)) return 'Yesterday'
-  const sameYear = d.getFullYear() === today.getFullYear()
-  return d.toLocaleDateString(undefined, {
-    day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }),
-  })
-}
-
-const dayKey = (iso) => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toDateString()
-}
 
 export function MessageList({
   conversationId,
@@ -88,7 +68,13 @@ export function MessageList({
   onOpenProfile,
   onReachedBottom,
   onPoll,
+  selecting = false,    // select mode (spec §18.5)
+  selectedIds,          // Set of message ids
+  onToggleSelect,
+  onSelect,             // 'Select' in a message's actions: enter select mode with that message
+  onExitSelect,
 }) {
+  const { t: nt, lang: nlang, digits } = useNscText()
   const scrollRef = React.useRef(null)
   const topRef = React.useRef(null)
   const bottomRef = React.useRef(null)
@@ -102,6 +88,10 @@ export function MessageList({
 
   const [showJump, setShowJump] = React.useState(false)
   const [newCount, setNewCount] = React.useState(0)
+  const [floatDay, setFloatDay] = React.useState('')          // the floating date pill while scrolling (spec §16.2)
+  const floatTimer = React.useRef(0)
+  const rafRef = React.useRef(0)
+  const byId = React.useMemo(() => new Map(messages.map(m => [String(m.id), m])), [messages])
   // Suppresses the per-bubble rise animation while a whole page lands at once
   // (initial paint, or a "load earlier" prepend) — 50 bubbles cascading in is
   // the exact jank the animation exists to avoid.
@@ -145,6 +135,18 @@ export function MessageList({
   const onScroll = React.useCallback(() => {
     const el = scrollRef.current
     if (!el) return
+    cancelAnimationFrame(rafRef.current)
+    rafRef.current = requestAnimationFrame(() => {
+      const top = el.getBoundingClientRect().top + 4
+      for (const row of el.querySelectorAll('[data-mid]')) {
+        if (row.getBoundingClientRect().bottom >= top) {
+          const m = byId.get(row.getAttribute('data-mid'))
+          const label = m ? dayPillLabel(Date.parse(m.createdAt), { lang: nlang, digits }) : ''
+          if (label) { setFloatDay(label); clearTimeout(floatTimer.current); floatTimer.current = setTimeout(() => setFloatDay(''), 1300) }
+          break
+        }
+      }
+    })
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight
     const wasBottom = atBottomRef.current
     atBottomRef.current = distance <= BOTTOM_SLACK
@@ -155,7 +157,8 @@ export function MessageList({
     } else if (distance > BOTTOM_SLACK * 3) {
       setShowJump(true)
     }
-  }, [onReachedBottom])
+  }, [onReachedBottom, byId, nlang, digits])
+  React.useEffect(() => () => { clearTimeout(floatTimer.current); cancelAnimationFrame(rafRef.current) }, [])
 
   /* ----- prepend anchoring: freeze the view while older pages land ----- */
   React.useLayoutEffect(() => {
@@ -260,62 +263,33 @@ export function MessageList({
     if (el && atBottomRef.current) el.scrollTop = el.scrollHeight
   }, [typersKey])
 
-  /* ----- build the render plan (separators + run flags) in one pass ----- */
+  /* ----- build the render plan (separators + grouping) — the grouping is the PURE shared function (spec §16.1), the same
+     logic the mobile app runs; this block only adds the unread rule, which is pinned to the marker the thread had when it
+     was OPENED (a live-moving rule would jump around as receipts land). ----- */
   const rows = React.useMemo(() => {
+    const input = messages.map(m => ({
+      id: String(m.id), senderId: String(m.senderId), createdAt: m.createdAt ? Date.parse(m.createdAt) || 0 : 0, kind: m.isSystem ? 'system' : 'user',
+    }))
+    const laid = layoutMessages(input, { meId: String(myId), isGroup: !!isGroup, groupGapMs: GROUP_GAP_MS, dayKey: localDayKey })
+    const firstUnread = unreadFrom ? messages.findIndex(m => gtId(m.id, unreadFrom) && String(m.senderId) !== String(myId)) : -1
+    const unreadCount = firstUnread < 0 ? 0 : messages.slice(firstUnread).filter(m => String(m.senderId) !== String(myId) && !m.isSystem).length
     const out = []
-    let lastDay = null
-    let unreadPlaced = false
-
-    const emitDay = (ms) => {
-      const dk = dayKey(new Date(ms).toISOString())
-      if (dk && dk !== lastDay) {
-        out.push({ kind: 'day', key: `d-${dk}`, label: dayLabel(new Date(ms).toISOString()) })
-        lastDay = dk
-      }
-    }
-
-    for (let i = 0; i < messages.length; i++) {
+    laid.forEach((l, i) => {
       const m = messages[i]
-      const prev = messages[i - 1]
-      const next = messages[i + 1]
-
-      const dk = dayKey(m.createdAt)
-      if (dk && dk !== lastDay) {
-        out.push({ kind: 'day', key: `d-${dk}`, label: dayLabel(m.createdAt) })
-        lastDay = dk
-      }
-
-      /* `unreadFrom` is the LAST READ id, so the rule belongs above the first
-         message STRICTLY after it — `>=` put it above a message you had
-         already read. Ids are Snowflake strings; compare with cmpId, never
-         `>=` (which is lexicographic and only accidentally right). */
-      if (!unreadPlaced && unreadFrom && gtId(m.id, unreadFrom) && String(m.senderId) !== String(myId)) {
-        out.push({ kind: 'unread', key: `u-${m.id}` })
-        unreadPlaced = true
-      }
-
-      const t = m.createdAt ? Date.parse(m.createdAt) : 0
-      const tPrev = prev?.createdAt ? Date.parse(prev.createdAt) : 0
-      const tNext = next?.createdAt ? Date.parse(next.createdAt) : 0
-
-      const sameAsPrev = !!prev && !prev.isSystem && !m.isSystem &&
-        String(prev.senderId) === String(m.senderId) && Math.abs(t - tPrev) < RUN_GAP_MS
-      const sameAsNext = !!next && !next.isSystem && !m.isSystem &&
-        String(next.senderId) === String(m.senderId) && Math.abs(tNext - t) < RUN_GAP_MS
-
+      if (l.showDateSeparator && l.message.createdAt) out.push({ kind: 'day', key: `d-${localDayKey(l.message.createdAt)}`, label: dayPillLabel(l.message.createdAt, { lang: nlang, digits }) })
+      if (i === firstUnread) out.push({ kind: 'unread', key: `u-${m.id}`, count: unreadCount })
       out.push({
-        kind: 'msg',
-        key: `m-${m.id}`,
-        msg: m,
-        runStart: !sameAsPrev,
-        runEnd: !sameAsNext,
-        showAvatar: !sameAsNext,     // avatar sits with the LAST bubble of a run
-        showSender: !sameAsPrev,
+        kind: 'msg', key: `m-${m.id}`, msg: m,
+        position: l.position,
+        runStart: l.position === 'first' || l.position === 'single',
+        runEnd: l.position === 'last' || l.position === 'single',
+        showAvatar: l.showAvatar,        // group chats only: on the LAST received message of a stack (spec §16.1); 1-to-1 chats show none
+        showSender: l.showSenderName,    // group chats only: on the FIRST received message of a stack, in the member colour
+        showTime: l.showTime,
       })
-    }
-
+    })
     return out
-  }, [messages, unreadFrom, myId, hasMore])
+  }, [messages, unreadFrom, myId, isGroup, nlang, digits])
 
   const pinnedSet = React.useMemo(() => new Set(pinnedIds || []), [pinnedIds])
 
@@ -335,6 +309,25 @@ export function MessageList({
     return ''
   }, [messages, myId])
 
+  /* ----- keyboard (spec §24.1): ↑ ↓ move between messages, Home / End jump, Esc leaves select mode ----- */
+  const onListKey = React.useCallback((e) => {
+    if (e.key === 'Escape' && selecting) { e.preventDefault(); onExitSelect?.(); return }
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+    if (e.target.closest('input,textarea,[contenteditable],[role=menu],[role=slider]')) return
+    const root = scrollRef.current
+    const rowsEls = [...root.querySelectorAll('.ch-row[data-mid]')]
+    if (!rowsEls.length) return
+    const cur = rowsEls.findIndex(r => r === e.target || r.contains(e.target))
+    let next
+    if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = rowsEls.length - 1
+    else if (cur < 0) next = e.key === 'ArrowUp' ? rowsEls.length - 1 : 0
+    else next = Math.max(0, Math.min(rowsEls.length - 1, cur + (e.key === 'ArrowUp' ? -1 : 1)))
+    e.preventDefault()
+    rowsEls[next].focus({ preventScroll: true })
+    rowsEls[next].scrollIntoView({ block: 'nearest' })
+  }, [selecting, onExitSelect])
+
   if (loading) {
     return (
       <div className="ch-scrollwrap">
@@ -342,7 +335,7 @@ export function MessageList({
             announced to assistive tech (the rail's skeleton got the same
             treatment; the thread used to flash an empty-looking pane). */}
         <div className="ch-scroll" role="status" aria-live="polite">
-          <span className="sr-only">Loading messages…</span>
+          <span className="sr-only">{nt('ch.loading')}</span>
           <div className="ch-skel-thread" aria-hidden="true">
             {[0, 1, 2, 3, 4, 5].map(i => (
               <div className={'ch-skel-row' + (i % 3 === 2 ? ' mine' : '')} key={i}>
@@ -365,7 +358,8 @@ export function MessageList({
          without tabbing into a bubble first; the label names the region. The
          ring only shows for keyboard focus (:focus-visible, global rule). */
       tabIndex={0}
-      aria-label="Message history"
+      aria-label={nt('ch.history')}
+      onKeyDown={onListKey}
     >
       {error && (
         /* An error that is COLOR-only, silent, and retry-less is three
@@ -375,7 +369,7 @@ export function MessageList({
           <span>{error}</span>
           {onReload && (
             <button type="button" className="ch-older-btn" onClick={onReload}>
-              Try again
+              {nt('ch.try_again')}
             </button>
           )}
         </div>
@@ -386,7 +380,7 @@ export function MessageList({
       {hasMore && (
         <div className="ch-older">
           {loadingOlder
-            ? <span className="ch-start">Loading earlier messages…</span>
+            ? <span className="ch-start">{nt('ch.older_loading')}</span>
             : (
               <button type="button" className="ch-older-btn" onClick={() => {
                 const el = scrollRef.current
@@ -395,29 +389,29 @@ export function MessageList({
                 quietBulk()
                 onLoadOlder?.()
               }}>
-                Load earlier messages
+                {nt('ch.older')}
               </button>
             )}
         </div>
       )}
 
       {!hasMore && !!messages.length && (
-        <div className="ch-start">This is the beginning of the conversation.</div>
+        <div className="ch-start">{nt('ch.start')}</div>
       )}
 
       {/* Zero messages used to render a silently blank pane — after a "clear
           chat", the honest answer is words, not whiteness. */}
       {!hasMore && !messages.length && !error && (
-        <div className="ch-start">No messages yet.</div>
+        <div className="ch-start">{nt('ch.empty')}</div>
       )}
 
       <div className="ch-msgs">
         {rows.map(row => {
           if (row.kind === 'day') {
-            return <div className="ch-day" key={row.key}><span>{row.label}</span></div>
+            return <div className="ch-day" key={row.key} role="separator"><span>{row.label}</span></div>
           }
           if (row.kind === 'unread') {
-            return <div className="ch-day ch-unread-rule" key={row.key}><span>Unread messages</span></div>
+            return <div className="ch-day ch-unread-rule" key={row.key} role="separator"><span>{nt('ch.new_messages', { count: row.count })}</span></div>
           }
           const m = row.msg
           return (
@@ -430,6 +424,12 @@ export function MessageList({
               showSender={row.showSender}
               runStart={row.runStart}
               runEnd={row.runEnd}
+              position={row.position}
+              showTime={row.showTime}
+              selecting={selecting}
+              selected={!!selectedIds?.has(String(m.id))}
+              onToggleSelect={onToggleSelect}
+              onSelect={onSelect}
               canModerate={canModerate}
               canPin={canPin}
               isPinned={pinnedSet.has(m.id)}
@@ -507,12 +507,14 @@ export function MessageList({
     {/* Sibling of the scroller, not a child: an absolutely-positioned child of
         a scroll container is laid out against its CONTENT box, so the pill
         scrolled away with the messages instead of floating over them. */}
+    {floatDay && <div className="ch-floatday" aria-hidden="true"><span>{floatDay}</span></div>}
+
     {showJump && (
       <button type="button" className="ch-jump" onClick={() => scrollToBottom(true)}>
         <Icon name="chevdown"/>
         {newCount > 0
-          ? <>New <span className="ch-jump-n">{newCount}</span></>
-          : 'Latest'}
+          ? <span className="ch-jump-n">{nt('ch.jump_new', { count: newCount })}</span>
+          : nt('ch.jump_latest')}
       </button>
     )}
     </div>

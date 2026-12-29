@@ -12,8 +12,15 @@
      global recovery dances: 401 refresh-retry-logout and
      403 STEP_UP_REQUIRED arm-and-replay (<StepUpHost/>).
    ========================================================= */
+import { shareInflight } from './inflight.js'
 import { API_BASE, session } from './config.js'
 import { logApiError } from './errors.js'
+import { findOversizeVideo, getVideoMaxBytes, videoTooLargeText, currentVideoLang } from '../lib/videoLimit.js'
+import { isHeicFile, convertHeicToJpeg } from '../lib/heic.js'
+import { uiLang, hasUiLangChoice } from '../lib/uiLang.js'
+import { noteServerDate } from '../lib/serverClock.js'
+import { guestModeOn } from '../lib/guest/guestMode.js'
+import { noteFailedRequest } from '../lib/guest/expiredAction.js'
 
 /* ---------- big-integer-safe JSON ----------
    Message ids are Snowflakes — 18-digit longs, an order of magnitude ABOVE
@@ -77,7 +84,20 @@ function flashToast(msg, tone = 'warn') {
   _toastTimer = setTimeout(() => el.classList.remove('show'), tone === 'ok' ? 2600 : 3600)
 }
 
-function buildUrl(path, query) {
+/* The reader's chosen UI language rides on every OWN-API call as `X-App-Language`, so the server can localise error
+   messages (chat / group / location errors are translated into ar · ckb · kmr — backend docs/chat §15.10). Only when
+   the reader picked a language (nothing saved = the English default, header omitted so the server's own
+   Accept-Language fallback is unchanged), and never on absolute URLs (presigned storage PUTs must carry exactly the
+   headers they were signed for). CORS allows any header (SecurityConfig: allowedHeaders "*"). */
+function withAppLanguage(path, headers) {
+  if (typeof path === 'string' && path.startsWith('http')) return headers
+  try {
+    if (hasUiLangChoice() && !headers['X-App-Language']) headers['X-App-Language'] = uiLang()
+  } catch { /* storage unavailable — omit */ }
+  return headers
+}
+
+export function buildUrl(path, query) {
   const base = API_BASE || ''
   let url = path.startsWith('http') ? path : base + path
   if (query && Object.keys(query).length) {
@@ -117,6 +137,13 @@ function errorFromText(status, text, retryAfterHeaderSeconds) {
     return err
   }
 
+  if (body && typeof body === 'object' && body.error && typeof body.error === 'object' && typeof body.error.code === 'string') {
+    /* The video upload contract nests everything under `error`:
+       { error: { code, message, i18nKey, maxBytes, receivedBytes } } (VIDEO_TOO_LARGE, SIZE_MISMATCH, …).
+       Flatten it into the same ApiError every other module produces so codeOf(e) / detailsOf(e) keep working. */
+    const { code, message, ...rest } = body.error
+    return new ApiError(status, code, message || null, { ...body, details: rest })
+  }
   if (body && typeof body === 'object') {
     // Posts envelope uses `errorCode`; QnA/Research use `error` as the code.
     const code = body.errorCode || body.error || null
@@ -178,9 +205,16 @@ async function doRefresh() {
 const SIGNED_OUT_COPY = 'Your session expired. Please sign in again.'
 const SIGNED_OUT_REUSED_COPY = 'You were signed out of all devices for security. Please sign in again.'
 
-function endSession(reason = SIGNED_OUT_COPY) {
+function endSession(reason = SIGNED_OUT_COPY, method, path) {
   session.clear()
   if (typeof window === 'undefined') return
+  /* Guest mode (docs/guest/BRIEF.md E13): the person becomes a visitor on the SAME page, with the action they tried remembered so the gate
+     can open for it. No redirect, so no parked "why am I here?" line and no error toast. With the kill switch off nothing changes. */
+  if (guestModeOn()) {
+    noteFailedRequest(method, path)
+    window.dispatchEvent(new Event('ika:auth-expired'))
+    return
+  }
   /* Parked for the login screen: the redirect unmounts the toast host, so the
      "why am I here?" line has to survive the navigation. AuthPage reads and
      clears it on mount. */
@@ -236,7 +270,23 @@ async function tryMock(method, path, opts) {
    OUT too, so the console names the bug even when the mock layer absorbs it. */
 const UNHYDRATED_PATH_RE = /\/(?:undefined|null)(?=\/|$|\?)/
 
-export async function request(method, path, opts = {}) {
+/* PERF: identical GETs that are in flight at the same moment share ONE network request (see ./inflight.js).
+   Several components ask for the same thing during boot and navigation (the current user, taxonomy, unread counts…);
+   every duplicate costs a round trip, battery and data on a phone, and a server query. Rules:
+     - only plain JSON GETs with no abort signal / keepalive / retry flags (a caller that can abort must own its request);
+     - the key is method + URL + headers + token + language, so another account or language never shares a response;
+     - the entry lives only while the request is pending — nothing is cached, a later call always asks again;
+     - every caller still gets its OWN copy of the data (callers mutate results). */
+export function request(method, path, opts = {}) {
+  if (method !== 'GET' || opts.signal || opts.keepalive || opts.as === 'blob' || opts._retried || opts._stepUpRetried || opts.multipart || opts.body !== undefined) {
+    return requestOnce(method, path, opts)
+  }
+  let key
+  try { key = `${path}|${buildUrl('', opts.query)}|${JSON.stringify(opts.headers || {})}|${opts.as || 'json'}|${session.getToken() || ''}|${document.documentElement.lang || ''}` } catch { return requestOnce(method, path, opts) }
+  return shareInflight(key, () => requestOnce(method, path, opts))
+}
+
+async function requestOnce(method, path, opts = {}) {
   const { body, query, headers = {}, multipart = false, signal, keepalive = false, as = 'json', _retried = false, _stepUpRetried = false } = opts
 
   if (UNHYDRATED_PATH_RE.test(path)) {
@@ -276,7 +326,7 @@ export async function request(method, path, opts = {}) {
      exactly what a long-open page hitting a rotated token needs. Note the
      failure path is unchanged: a non-ok response is still parsed as an error
      envelope (a missing recording answers 404 with JSON, not with bytes). */
-  const finalHeaders = { Accept: as === 'blob' ? '*/*' : 'application/json', ...headers }
+  const finalHeaders = withAppLanguage(path, { Accept: as === 'blob' ? '*/*' : 'application/json', ...headers })
   const token = session.getToken()
   if (token) finalHeaders.Authorization = `Bearer ${token}`
 
@@ -302,6 +352,9 @@ export async function request(method, path, opts = {}) {
        writes. A failure here is unobservable by design. */
     keepalive: keepalive || undefined,
   })
+  /* The API server's clock, read once from the first Date header (lib/serverClock.js): relative dates ("3d") must
+     not follow a wrong device clock. Unreadable cross-origin unless the server exposes it — then the offset stays 0. */
+  noteServerDate(res.headers.get('Date'))
 
   /* Deprecation contract (guide §4): a legacy alias still answers, but stamps
      `Deprecation: true` + a Link successor. Log it so future re-homings
@@ -347,14 +400,14 @@ export async function request(method, path, opts = {}) {
 
   // Only attempt recovery when we believe we're signed in, on a non-auth path, once.
   if (res.status === 401 && token && !_retried && !isAuthPath(path)) {
-    if (err.code === 'TOKEN_REVOKED') { endSession(); logApiError(err, method, path); throw err }   // terminal — logged out elsewhere / token reused
+    if (err.code === 'TOKEN_REVOKED') { endSession(undefined, method, path); logApiError(err, method, path); throw err }   // terminal — logged out elsewhere / token reused
     const refreshed = await refreshOnce()             // expired/invalid access token → try ONE rotation
     if (refreshed.ok) return request(method, path, { ...opts, _retried: true })
     /* Refresh refused → the session is dead, and every AUTH_REFRESH_TOKEN_*
        code is terminal. _REUSED gets its own copy: the server revoked ALL
        sessions after detecting token reuse — saying "expired" would hide a
        security event from the person it happened to. */
-    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
+    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY, method, path)
     logApiError(err, method, path)
     throw err
   }
@@ -392,6 +445,40 @@ async function withTierApplied(formData) {
   } catch {
     return formData
   }
+}
+
+/* ---- upload guards ------------------------------------------------------
+   Two things must happen BEFORE a multipart body leaves the browser:
+   - a video over the limit (30 MiB, nibras.video.limits.max-upload-bytes) is refused locally with the same
+     error body the server's 413 carries — nothing is read into the request, the composer shows the localized
+     VIDEO_TOO_LARGE sentence (lib/videoLimit.js). The server stays the authority and re-checks every byte.
+   - a HEIC/HEIF photo is converted to JPEG where the browser can decode it; where it cannot, the person is told
+     once and plainly (the server refuses HEIC with IMAGE_HEIC_UNSUPPORTED). */
+function assertVideoWithinLimit(formData) {
+  if (typeof FormData === 'undefined' || !(formData instanceof FormData)) return
+  const over = findOversizeVideo(formData, getVideoMaxBytes())
+  if (!over) return
+  const message = videoTooLargeText(currentVideoLang(), over.maxBytes)
+  const { code, ...rest } = over
+  throw new ApiError(413, code, message, { error: over, details: rest })
+}
+
+async function withHeicConverted(formData) {
+  if (typeof FormData === 'undefined' || !(formData instanceof FormData) || typeof File === 'undefined') return formData
+  let any = false
+  for (const [, v] of formData.entries()) if (v instanceof File && isHeicFile(v)) { any = true; break }
+  if (!any) return formData
+  const out = new FormData()
+  for (const [k, v] of formData.entries()) {
+    if (v instanceof File && isHeicFile(v)) { const f = await convertHeicToJpeg(v); out.append(k, f, f.name) }
+    else out.append(k, v)
+  }
+  return out
+}
+
+async function prepareBody(formData) {
+  assertVideoWithinLimit(formData)
+  return withTierApplied(await withHeicConverted(formData))
 }
 
 /* ---- progress-aware uploads (XHR) --------------------------------------
@@ -458,7 +545,7 @@ async function xhrRequest(method, path, opts = {}) {
     if (mocked.hit) { onProgress?.(1); return mocked.value }
   }
 
-  const finalHeaders = { Accept: 'application/json', ...headers }
+  const finalHeaders = withAppLanguage(path, { Accept: 'application/json', ...headers })
   const token = session.getToken()
   if (token) finalHeaders.Authorization = `Bearer ${token}`
   // FormData sets its own boundary — only raw bodies carry an explicit type.
@@ -484,10 +571,10 @@ async function xhrRequest(method, path, opts = {}) {
     err.stepUpCancelled = true
   }
   if (res.status === 401 && token && !_retried && !isAuthPath(path)) {
-    if (err.code === 'TOKEN_REVOKED') { endSession(); logApiError(err, method, path); throw err }
+    if (err.code === 'TOKEN_REVOKED') { endSession(undefined, method, path); logApiError(err, method, path); throw err }
     const refreshed = await refreshOnce()
     if (refreshed.ok) return xhrRequest(method, path, { ...opts, _retried: true })
-    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
+    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY, method, path)
     logApiError(err, method, path)
     throw err
   }
@@ -503,13 +590,13 @@ export const http = {
   put:   (path, body, opts)         => request('PUT', path, { body, ...opts }),
   del:   (path, opts)               => request('DELETE', path, opts),
   async upload(path, formData, opts) {
-    return request('POST', path, { body: await withTierApplied(formData), multipart: true, ...opts })
+    return request('POST', path, { body: await prepareBody(formData), multipart: true, ...opts })
   },
   /** Multipart POST with REAL upload progress + cancel. Same image pre-compression
    *  and recovery dances as `upload`; use this from any composer that shows a bar.
    *  `onProgress(fraction 0..1)`; abort via `signal` (AbortController). */
   async uploadX(path, formData, { onProgress, signal, ...opts } = {}) {
-    return xhrRequest('POST', path, { body: await withTierApplied(formData), onProgress, signal, ...opts })
+    return xhrRequest('POST', path, { body: await prepareBody(formData), onProgress, signal, ...opts })
   },
   /** Raw-body PUT (chunked upload chunks) with progress + cancel. */
   putRaw: (path, blob, { onProgress, signal, contentType = 'application/octet-stream', ...opts } = {}) =>

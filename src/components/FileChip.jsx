@@ -1,5 +1,5 @@
-import React from 'react'
 import { Icon } from './ui.jsx'
+import { readInPage } from './DocumentReader.jsx'
 import { fmtBytes, familyOf, badgeOf, iconFor } from '../lib/fileMeta.js'
 
 /**
@@ -52,9 +52,9 @@ export default function FileChip({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        /* PDFs preview inline in a new tab; the rest save to disk. */
+        /* PDFs read in the page (DocumentReader); the rest save to disk. */
         download={family === 'pdf' ? undefined : (name || true)}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); readInPage(e, { url: href, name, mime, size }) }}
       >
         {body}
         <Icon name="download" className="sm" />

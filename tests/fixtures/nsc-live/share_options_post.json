@@ -1,0 +1,15 @@
+{
+ "shareable": true,
+ "allowed": {
+  "sendInApp": true,
+  "addToStory": true,
+  "copyLink": true,
+  "systemShare": true,
+  "qr": false,
+  "save": false
+ },
+ "reasons": {
+  "qr": "NOT_SUPPORTED"
+ },
+ "maxRecipients": 10
+}

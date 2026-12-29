@@ -118,23 +118,27 @@ export default function NewFollowers({ onMessage }) {
 
   if (!rows.length) return null
   return (
-    <section className="cv-flw" aria-label="New followers">
-      <div className="cv-flw-head">
-        <Icon name="users" className="sm" aria-hidden="true"/>
-        <span className="cv-flw-eyebrow">New followers</span>
-        <span className="cv-flw-n">{rows.length}</span>
-        <button type="button" className="cv-flw-x" onClick={dismiss} aria-label="Dismiss new followers">
-          <Icon name="close" className="sm"/>
+    <section className="mx-2 mb-1 flex-none rounded-card bg-muted/60 p-1" aria-label="New followers">
+      <div className="flex min-h-9 items-center gap-2 ps-3 pe-1 text-xs font-semibold text-muted-foreground [&_.ico]:size-3.5">
+        <Icon name="users"/>
+        <span>New followers</span>
+        <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-micro font-bold leading-none tabular-nums text-primary-foreground">{rows.length}</span>
+        <button type="button" onClick={dismiss} aria-label="Dismiss new followers"
+          className="ms-auto grid size-9 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring [&_.ico]:size-4">
+          <Icon name="close"/>
         </button>
       </div>
       {rows.map(n => (
-        <button type="button" className="cv-flw-row" key={n.id} onClick={() => open(n)}>
-          <Avatar size={38} initials={n._actor.initials} color={n._actor.avc} src={n._actor.profileImage}/>
-          <span className="cv-flw-body">
-            <b className="cv-flw-name" dir="auto">{n._actor.full}</b>
-            <span className="cv-flw-sub" dir="auto">@{n._actor.handle} · followed you {n.time}</span>
+        <button type="button" key={n.id} onClick={() => open(n)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+          <Avatar size={40} initials={n._actor.initials} color={n._actor.avc} src={n._actor.profileImage}/>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-sm font-semibold text-foreground" dir="auto">{n._actor.full}</b>
+            <span className="block truncate text-footnote text-muted-foreground" dir="auto"><bdi dir="ltr">@{n._actor.handle}</bdi> · followed you {n.time}</span>
           </span>
-          <span className="cv-flw-cta"><Icon name="chat" className="xs" aria-hidden="true"/>Message</span>
+          <span className="inline-flex h-8 flex-none items-center gap-1.5 rounded-pill bg-primary px-3 text-footnote font-semibold text-primary-foreground [&_.ico]:size-3.5">
+            <Icon name="chat"/>Message
+          </span>
         </button>
       ))}
     </section>

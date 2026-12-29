@@ -69,7 +69,7 @@ const nameFromId = (id) => {
   return h ? h.charAt(0).toUpperCase() + h.slice(1) : ''
 }
 
-function userById(db, id) {
+export function userById(db, id) {
   if (!id) return null
   for (const key of ['users', 'people', 'members']) {
     const hit = arr(db[key]).find(u => idOf(u) === id)
@@ -81,11 +81,11 @@ function userById(db, id) {
 /* The users fragment and the author blocks nested in content rows do not spell
    a person the same way — `fullName`, `profile.displayName`, `fname`+`lname`.
    Read all of them, so one person has one name on every screen. */
-const displayNameOf = (u) => (u && (
+export const displayNameOf = (u) => (u && (
   u.fullName || u.profile?.displayName || u.name ||
   [u.fname, u.lname].filter(Boolean).join(' ').trim() || null
 )) || null
-const avatarOf = (u) => (u && (u.profileImage || u.profile?.avatarUrl || u.avatarUrl)) || null
+export const avatarOf = (u) => (u && (u.profileImage || u.profile?.avatarUrl || u.avatarUrl)) || null
 
 /** UserResponse-ish → the AuthorSummary shape the activity DTO nests. */
 function authorSummary(db, id) {
@@ -135,7 +135,7 @@ const DEEP_LINK = {
   Comment: (id) => `/comments/${id}`,
 }
 
-function notifDto(db, n) {
+export function notifDto(db, n) {
   const actor = userById(db, n.actorId)
   const last = userById(db, n.lastActorId)
   const resourceId = n.resourceId || refId(db, n.resourceType, n.ref || 0)
@@ -171,12 +171,12 @@ const notifRows = (db) => arr(db.notifications).slice().sort((a, b) => (a.minute
  *  the server's scan window, mirrored here so paging behaves the same. */
 const SCAN_WINDOW = 200
 
-function syncUnread(db) {
+export function syncUnread(db) {
   db.unreadCount = arr(db.notifications).filter(n => !n.isRead).length
   return db.unreadCount
 }
 
-function filterNotifs(db, query = {}) {
+export function filterNotifs(db, query = {}) {
   const rows = notifRows(db).slice(0, SCAN_WINDOW)
   const category = query.category || null
   const types = query.type
@@ -372,7 +372,7 @@ function activityDto(db, a) {
     } : null,
     answer: a.activityType.startsWith('QNA_ANSWER') ? {
       id: `ans-${a.id}`, parentAnswerId: null, bodyPreview: a.subtitle,
-      accepted: false, author: authorSummary(db, 'u-amina'),
+      author: authorSummary(db, 'u-amina'),
     } : null,
     qnaReactionType: a.qnaReactionType || null,
     research: researchId ? {

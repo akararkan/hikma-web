@@ -1,0 +1,116 @@
+{
+ "categories": [
+  {
+   "category": "MESSAGES",
+   "types": [
+    "chat.message",
+    "chat.group_message",
+    "chat.mention",
+    "chat.request"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "COMMENTS",
+   "types": [
+    "social.comment",
+    "social.reply"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "MENTIONS",
+   "types": [
+    "social.mention",
+    "social.tag",
+    "story.mention"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "LIKES",
+   "types": [
+    "social.like"
+   ],
+   "push": false,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "FOLLOWERS",
+   "types": [
+    "social.follow",
+    "social.follow_request",
+    "social.follow_accepted"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "STORIES",
+   "types": [
+    "story.reaction"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "SHARES",
+   "types": [
+    "share.received"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "UPLOADS",
+   "types": [
+    "content.published",
+    "content.review",
+    "other"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "SUGGESTIONS",
+   "types": [
+    "friend.activity",
+    "system.announcement"
+   ],
+   "push": false,
+   "inbox": true,
+   "locked": false
+  },
+  {
+   "category": "SECURITY",
+   "types": [
+    "security.login"
+   ],
+   "push": true,
+   "inbox": true,
+   "locked": true
+  }
+ ],
+ "prefs": {
+  "previewMode": "WHEN_UNLOCKED",
+  "appIconBadge": "MESSAGES",
+  "quietHours": {
+   "enabled": false,
+   "start": "22:00",
+   "end": "07:00",
+   "timeZone": "UTC"
+  },
+  "emailEnabled": false
+ }
+}

@@ -1,0 +1,40 @@
+--- a/src/mock/handlers/extra.js
++++ b/src/mock/handlers/extra.js
+@@ -48,4 +48,37 @@
+       return NO_CONTENT
+     },
+   },
++
++  /* ---------------------------------------------------------------------------------
++     Endpoints added after the fixture was written (UI audit, UI-W-011). Without them
++     mock mode logged first-party 404s on every page — follow-request badge, live-location
++     banner, chat draft sync, privacy cards, video limits. Shapes follow the backend
++     controllers/docs; state is in-memory per session, defaults are the backend defaults.
++     The v2 feed / reels / search engines are NOT mocked on purpose: their 404 is how the
++     client's legacy fallback is exercised (tests/visual/routes.mjs EXPECTED_MOCK_404). */
++  { m: 'GET', p: /^\/api\/v1\/users\/me\/follow-requests\/count$/, fn: () => ({ count: 0 }) },
++  { m: 'GET', p: /^\/api\/v1\/users\/me\/follow-requests(\/sent)?$/, fn: () => ({ items: [], nextCursor: null }) },
++  { m: 'GET', p: /^\/api\/v1\/chat\/live-locations\/active$/, fn: () => [] },
++  { m: 'GET', p: /^\/api\/v1\/chat\/drafts$/, fn: () => [] },
++  { m: 'GET', p: /^\/api\/v1\/chat\/scheduled$/, fn: () => [] },
++  { m: 'GET', p: /^\/api\/v1\/me\/collections$/, fn: () => [] },
++  { m: 'GET', p: /^\/api\/v1\/settings\/privacy\/account$/,
++    fn: (db) => (db._acctPrivacy ||= { accountPrivacy: 'PUBLIC', autoApproveOnPublic: true, pendingRequests: 0 }) },
++  { m: 'PUT', p: /^\/api\/v1\/settings\/privacy\/account$/,
++    fn: (db, { body }) => Object.assign(db._acctPrivacy ||= { accountPrivacy: 'PUBLIC', autoApproveOnPublic: true, pendingRequests: 0 }, body || {}) },
++  { m: 'GET', p: /^\/api\/v1\/reels\/settings$/, fn: (db) => (db._reelDefaults ||= { allowDownload: false, allowRemix: false }) },
++  { m: 'PUT', p: /^\/api\/v1\/reels\/settings$/, fn: (db, { body }) => Object.assign(db._reelDefaults ||= { allowDownload: false, allowRemix: false }, body || {}) },
++  { m: 'GET', p: /^\/api\/v1\/me\/privacy\/activity-sharing$/,
++    fn: (db) => (db._actShare ||= { shareActivityWith: 'FOLLOWERS', shareLikes: true, shareComments: true, shareShares: true }) },
++  { m: 'PUT', p: /^\/api\/v1\/me\/privacy\/activity-sharing$/,
++    fn: (db, { body }) => Object.assign(db._actShare ||= { shareActivityWith: 'FOLLOWERS', shareLikes: true, shareComments: true, shareShares: true }, body || {}) },
++  { m: 'GET', p: /^\/api\/v1\/feed\/mute-friend-activity$/, fn: () => [] },
++  { m: 'GET', p: /^\/api\/v1\/search\/settings$/,
++    fn: (db) => (db._searchSettings ||= { historyEnabled: true, personalizationEnabled: true, hiddenFromSearch: false }) },
++  { m: 'PUT', p: /^\/api\/v1\/search\/settings$/,
++    fn: (db, { body }) => Object.assign(db._searchSettings ||= { historyEnabled: true, personalizationEnabled: true, hiddenFromSearch: false }, body || {}) },
++  { m: 'GET', p: /^\/api\/v1\/search\/history$/, fn: () => [] },
++  { m: 'DELETE', p: /^\/api\/v1\/search\/history$/, fn: () => NO_CONTENT },
++  { m: 'GET', p: /^\/api\/v1\/media\/videos\/limits$/,
++    fn: () => ({ enforced: true, maxBytes: 31457280, maxDisplay: '30 MB', maxDurationSeconds: 300, pipelineMode: 'OFF' }) },
+ ]

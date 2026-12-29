@@ -29,8 +29,11 @@
    file collapses into one request — `loadTray` is the only
    thing that would change.
    ========================================================= */
+import { framePlayable } from '../components/story/storyGate.js'
 import React from 'react'
 import { api, adapters, assetUrl } from '../api/index.js'
+import { normalizeTray } from './storyItems.js'
+import { storyHelpers, loadPlayback } from './storyData.js'
 
 /** How many followed accounts we are willing to probe per refresh. */
 const MAX_AUTHORS = 24
@@ -60,6 +63,24 @@ function entryOf(author, stories) {
   }
 }
 
+/** The tray contract carries avatars only. A tile wants the STORY, so the first unseen frame's picture is read from each
+ *  author's playback (also warming the cache the viewer opens from). Bounded: 8 authors, 2 s — a missing cover is a
+ *  derived plate, never a blocked rail. */
+async function fillCovers(rows) {
+  const head = rows.slice(0, 8)
+  const work = Promise.allSettled(head.map(async (r) => {
+    const pb = await loadPlayback(r.authorId)
+    /* Only an approved frame may lend its picture to a tile (fail closed): start at the first unseen frame and take
+       the first one the viewer gate would let play for anyone. */
+    const from = Math.max(0, pb.firstUnseenIndex || 0)
+    const frame = [...pb.items.slice(from), ...pb.items.slice(0, from)].find(f => framePlayable(f, false))
+    const src = frame?.posterUrl || (frame?.type === 'IMAGE' ? frame.mediaUrl : null)
+    if (src) r.cover = src
+    if (pb.items.length) r.count = pb.items.length
+  }))
+  await Promise.race([work, new Promise(res => setTimeout(res, 2000))])
+}
+
 /**
  * Fan out over the viewer's following list and keep whoever has an active
  * story. Fail-open at every level: a dead following call yields an empty rail,
@@ -74,6 +95,14 @@ export async function loadTray(viewerId) {
   if (cache.inflight && cache.viewer === viewerId) return cache.inflight
 
   const run = (async () => {
+    /* The playback contract's tray first (docs/stories/STORY_PLAYBACK.md §2): ONE request, server-side seen state, muted
+       / blocked / private people already filtered. An older server answers 404/405 (or something that is not that shape)
+       and the client-side fan-out below takes over exactly as before. */
+    try {
+      const t = normalizeTray(await api.stories.tray(), storyHelpers)
+      if (t) { await fillCovers(t.rows); return t.rows }
+    } catch { /* fall through to the fan-out */ }
+
     let following
     try {
       const res = await api.users.following(viewerId, { size: MAX_AUTHORS })
@@ -192,6 +221,16 @@ export function useStoryTray(viewerId) {
     let alive = true
     loadTray(viewerId).then(rows => { if (alive) setTray(rows) })
     return () => { alive = false }
+  }, [viewerId])
+
+  /* The player closing (or a frame being marked seen) re-reads the tray, so the rings the viewer just darkened — and the
+     server's own seen state — are what the rail shows. */
+  React.useEffect(() => {
+    if (!viewerId) return undefined
+    let alive = true
+    const on = () => { invalidateTray(); loadTray(viewerId).then(rows => { if (alive) setTray(rows) }) }
+    window.addEventListener('ika:story-seen', on)
+    return () => { alive = false; window.removeEventListener('ika:story-seen', on) }
   }, [viewerId])
 
   React.useEffect(() => {

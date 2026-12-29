@@ -200,7 +200,7 @@ export function AudioMixSheet({ file, sound, mix: initMix, voiceover: initVoice,
       <header className="rs-bar">
         <button className="rs-ghost" onClick={() => { stopRec(); stopAll(); onClose(null) }}>Cancel</button>
         <span className="rs-count">{playing ? 'Playing your mix' : recSecs ? 'Recording' : 'Tap the reel to hear it'}</span>
-        <button className="btn btn-primary btn-sm" onClick={() => { stopRec(); stopAll(); onClose({ mix, voiceover: voice }) }}>Done</button>
+        <button className="rs-done" onClick={() => { stopRec(); stopAll(); onClose({ mix, voiceover: voice }) }}>Done</button>
       </header>
 
       <div className="amx-stagewrap">

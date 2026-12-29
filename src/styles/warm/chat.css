@@ -1,122 +1,4 @@
-/* =============================================================
-   Nibras "Warm Archive" — chat / messaging
-   -------------------------------------------------------------
-   Covers the whole messaging surface: the two-pane shell, the
-   inbox rail, the thread (header · pinned bar · message list ·
-   composer), the info panel, message requests and the new-chat
-   modal.
 
-   Design notes that explain the non-obvious choices:
-   · The shell is a FIXED-HEIGHT grid (100vh − topbar), not a
-     document-flow column. A chat thread must scroll INSIDE its
-     own pane so the composer can stay pinned to the bottom and
-     the inbox can scroll independently — page-level scrolling
-     would drag the composer off screen on every new message.
-   · Bubbles are navy (mine) vs. card (theirs). The tail is a
-     single squared corner (`border-end-*-radius:6px`) rather
-     than an SVG notch: it survives RTL for free because the
-     radius properties are logical.
-   · Everything sized from the token layer in warm/theme.css —
-     no hardcoded palette values except the two translucent
-     inks (scrims/overlays) that need alpha.
-   ============================================================= */
-
-/* =========================================================
-   1 · Shell — the page grid
-   ========================================================= */
-
-/* Chat opts out of the document column layout: the panes scroll, not the page.
-   `.main.wide` (2 classes) sets a single column, so this must also be a
-   two-class selector to win — and chat.css loads after the base sheet. */
-/* The shell is exactly "viewport minus the topbar". The topbar is 60px on
-   desktop but `56px + safe-area-inset-top` on phones (styles-responsive.css
-   §3), so the offset is a variable rather than a magic number — hardcoding 60
-   left the composer clipped below the fold on notched devices. */
-.main.ch-main{
-  --ch-top:60px;
-  --ch-bottom:0px;                    /* raised to clear the botnav in list view */
-  position:relative;                  /* anchors the slide-over search panel */
-  padding:0;
-  display:grid;
-  grid-template-columns:minmax(280px,340px) minmax(0,1fr);
-  gap:0;
-  align-items:stretch;
-  height:calc(100vh - var(--ch-top));
-  height:calc(100dvh - var(--ch-top));
-  overflow:hidden;
-  background:var(--paper);
-}
-/* the info panel becomes a real third column on wide screens */
-.main.ch-main.ch-info-open{
-  grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(280px,330px);
-}
-@media(max-width:1180px){
-  .main.ch-main.ch-info-open{ grid-template-columns:minmax(260px,300px) minmax(0,1fr); }
-}
-/* single-pane variant (the invite-redemption route has no inbox rail) */
-.main.ch-main.ch-solo{ grid-template-columns:minmax(0,1fr); }
-
-.ch-pane{ display:flex;flex-direction:column;min-width:0;min-height:0; }
-
-/* =========================================================
-   2 · Inbox rail (left pane)
-   ========================================================= */
-
-.ch-pane-list{
-  background:var(--card);
-  border-inline-end:1px solid var(--line);
-}
-
-.ch-list-head{
-  flex:0 0 auto;
-  padding:16px 16px 10px;
-  border-bottom:1px solid var(--line-soft);
-  background:var(--card);
-}
-.ch-list-title{
-  display:flex;align-items:center;gap:10px;
-  margin-bottom:12px;
-}
-.ch-list-title h1{
-  flex:1;min-width:0;margin:0;
-  font-family:var(--serif);
-  font-size:23px;font-weight:700;letter-spacing:-.2px;
-  color:var(--ink);
-}
-/* the masthead's italic second half — the platform's serif signature */
-.ch-list-title h1 em{ font-style:italic;color:var(--gold-deep);font-weight:600; }
-
-/* search field inside the rail */
-.ch-list-search{
-  position:relative;display:flex;align-items:center;gap:8px;
-  padding:0 12px;height:38px;
-  border:1px solid var(--line);border-radius:10px;
-  background:var(--card-2);
-  transition:border-color .15s,background .15s;
-}
-.ch-list-search:focus-within{ border-color:var(--blue);background:var(--card); }
-.ch-list-search .ico{ width:16px;height:16px;color:var(--muted);flex:0 0 auto; }
-/* the shared .field is a bordered box — strip it back inside the pill */
-.ch-list-search .field{
-  flex:1;min-width:0;height:auto;
-  border:0;outline:0;background:transparent;box-shadow:none;padding:0;
-  font:inherit;font-size:13.5px;color:var(--ink);
-}
-.ch-list-search .field:focus{ border:0;box-shadow:none; }
-
-/* rail tabs — the pill vocabulary from social.css, sized for a narrow rail */
-.ch-list-tabs{ margin:10px 0 0;gap:6px;border-bottom:0; }
-.ch-list-tabs .tab{
-  flex:1;min-width:0;padding:6px 8px;
-  font-size:12.5px;
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-}
-.ch-list-tabs .tab .badge{
-  position:static;min-width:17px;height:17px;padding:0 5px;
-  border-radius:999px;background:var(--gold);color:#fff;
-  font-size:10.5px;font-weight:700;line-height:17px;
-}
-.ch-list-tabs .tab.on .badge{ background:rgba(242,240,240,.26);color:#f2f0f0; }
 
 /* the scrolling list itself */
 .chat-list{
@@ -135,72 +17,9 @@
   color:inherit;font:inherit;
   transition:background .14s;
 }
-.cv-row:hover{ background:var(--card-2); }
+@media (hover:hover) and (pointer:fine){.cv-row:hover{ background:var(--card-2); }}
 .cv-row.active{ background:var(--blue-wash); }
-.cv-row.active:hover{ background:#dfe8f2; }
-
-.cv-av{ position:relative;flex:0 0 auto; }
-/* group medallion — gold-washed square-ish tile, distinct from a person */
-.cv-medallion{
-  width:44px;height:44px;border-radius:13px;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--gold-wash);color:var(--gold-deep);
-  border:1px solid var(--brass-soft);overflow:hidden;
-}
-.cv-medallion .ico{ width:21px;height:21px; }
-.cv-medallion-img{ width:100%;height:100%;object-fit:cover;display:block; }
-/* presence dot rides the avatar's end-bottom corner */
-.cv-dot{
-  position:absolute;inset-block-end:0;inset-inline-end:0;
-  width:12px;height:12px;border-radius:50%;
-  background:var(--muted);border:2.5px solid var(--card);
-}
-.cv-row.active .cv-dot{ border-color:var(--blue-wash); }
-.cv-dot.on{ background:var(--good); }
-/* type seal — a group announces itself from the same corner the presence
-   dot uses on a DM row (always free here: groups have no presence). Navy
-   disc, ringed in the rail surface like the dot so it reads as part of the
-   avatar, not a sticker on it. */
-.cv-kind{
-  position:absolute;inset-block-end:-2px;inset-inline-end:-2px;
-  width:19px;height:19px;border-radius:50%;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--navy);color:#f2f0f0;
-  border:2px solid var(--card);
-}
-.cv-kind .ico{ width:11px;height:11px; }
-.cv-row.active .cv-kind{ border-color:var(--blue-wash); }
-
-.cv-body{ flex:1;min-width:0;display:flex;flex-direction:column;gap:2px; }
-.cv-line1{ display:flex;align-items:center;gap:6px;min-width:0; }
-.cv-name{
-  flex:1;min-width:0;
-  font-size:14.5px;font-weight:600;color:var(--ink);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.cv-row.unread .cv-name{ font-weight:700; }
-.cv-time{
-  flex:0 0 auto;font-size:11.5px;color:var(--muted);
-  font-variant-numeric:tabular-nums;
-}
-.cv-row.unread .cv-time{ color:var(--gold-deep);font-weight:600; }
-
-.cv-line2{ display:flex;align-items:center;gap:6px;min-width:0; }
-.cv-preview{
-  flex:1;min-width:0;
-  font-size:12.8px;color:var(--muted);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.cv-row.unread .cv-preview{ color:var(--ink-soft); }
-.cv-preview .cv-you{ color:var(--muted);font-weight:600; }
-/* someone is typing / recording / sending — replaces the preview, gold +
-   italic so it reads live; the icon says WHAT is happening (mic, photo, clip) */
-.cv-preview.typing{ color:var(--gold-deep);font-style:italic;font-weight:600; }
-.cv-preview .cv-typing-ico{
-  width:13px;height:13px;
-  vertical-align:-2px;margin-inline-end:4px;
-  animation:chLiveIco 1.5s ease-in-out infinite;
-}
+@media (hover:hover) and (pointer:fine){.cv-row.active:hover{ background:#dfe8f2; }}
 /* the animated "…" every live label shares (rail preview, header status line,
    in-thread indicator). Typewriter reveal via a stepped width — `content` is
    not animatable in Firefox, width is animatable everywhere. Sits at the end
@@ -212,47 +31,11 @@
 }
 .ch-ell::after{ content:'…'; }
 @keyframes chEllTick{ 0%{ width:.1em } 100%{ width:1.1em } }
-@keyframes chLiveIco{ 0%,100%{ opacity:.65 } 50%{ opacity:1 } }
-
-/* The unread count. Gold-lit and keyed on its value in JSX: every change
-   remounts the pill, so chBadgeIn replays and the number visibly "beats"
-   as messages land — realtime feedback with zero animation JS. */
-.cv-badge{
-  flex:0 0 auto;
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:20px;height:20px;padding:0 6px;border-radius:999px;
-  background:linear-gradient(160deg,var(--gold) 0%,var(--gold-deep) 130%);
-  color:#ffffff;
-  font-size:11px;font-weight:800;line-height:1;text-align:center;
-  font-variant-numeric:tabular-nums;letter-spacing:.2px;
-  box-shadow:0 0 0 2px var(--card),0 3px 8px -3px rgba(22,62,102,.55);
-  animation:chBadgeIn .3s cubic-bezier(.34,1.56,.64,1);
-}
-.cv-row:hover .cv-badge{ box-shadow:0 0 0 2px var(--card-2),0 3px 8px -3px rgba(22,62,102,.55); }
-.cv-row.active .cv-badge{ box-shadow:0 0 0 2px var(--blue-wash),0 3px 8px -3px rgba(22,62,102,.55); }
-/* muted conversations still count, they just don't shout */
-.cv-row.muted-row .cv-badge{ background:var(--muted); }
 @keyframes chBadgeIn{
   0%{ transform:scale(.35);opacity:0 }
   62%{ transform:scale(1.14) }
   100%{ transform:scale(1);opacity:1 }
 }
-/* the countless "there is something new" indicator (large groups) */
-.cv-unread-dot{
-  flex:0 0 auto;
-  width:9px;height:9px;border-radius:50%;
-  background:var(--gold);
-  box-shadow:0 0 0 3px rgba(127,168,206,.18);
-  animation:chBadgeIn .3s cubic-bezier(.34,1.56,.64,1);
-}
-/* muted conversations still count, they just don't shout */
-.cv-flags{ display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:var(--muted); }
-.cv-flags .ico{ width:13px;height:13px; }
-
-/* row hover menu — the host is the positioning context for both the
-   floating trigger and the dropdown (a row can't nest a button). */
-.cv-menu-host{ position:relative; }
-.cv-menu{ inset-block-start:38px;inset-inline-end:6px; }
 /* Revealed by opacity, NOT display:none — `display:none` takes the button out
    of the tab order, and the only rule that would bring it back
    (aria-expanded="true") can only fire once it has already been activated, so
@@ -266,50 +49,23 @@
   opacity:0;
   transition:opacity .13s;
 }
-.cv-menu-host:hover .cv-menu-btn,
-.cv-menu-host:focus-within .cv-menu-btn,
-.cv-menu-btn:focus-visible,
-.cv-menu-btn[aria-expanded="true"]{ opacity:1; }
-.cv-menu-btn:hover{ background:var(--card-2);color:var(--navy); }
+.cv-menu-btn:focus-visible,.cv-menu-btn[aria-expanded="true"]{ opacity:1; }
+@media (hover:hover) and (pointer:fine){.cv-menu-btn:hover{ background:var(--card-2);color:var(--navy); }}
 .cv-menu-btn .ico{ width:14px;height:14px; }
 
 /* paging sentinel at the foot of the rail */
 .cv-more{ display:flex;justify-content:center;padding:14px 8px 8px; }
-.cv-more-txt{ font-size:12.5px;color:var(--muted); }
-
-/* rail section label ("Pinned", "Requests") */
-.chat-group-label{
-  padding:12px 12px 6px;
-  font-size:10.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;
-  color:var(--muted);
-}
-
-/* =========================================================
-   3 · Requests rows
-   ========================================================= */
-
-.rq-row{
-  display:flex;gap:11px;align-items:flex-start;
-  padding:12px 10px;border-radius:12px;
-  transition:background .14s;
-}
-.rq-row:hover{ background:var(--card-2); }
-.rq-body{ flex:1;min-width:0; }
-.rq-name{ font-size:14px;font-weight:650;color:var(--ink);display:flex;align-items:center;gap:5px; }
-.rq-handle{ font-size:12px;color:var(--muted);margin-top:1px; }
-.rq-meta{ font-size:11.5px;color:var(--muted);margin-top:4px; }
-.rq-actions{ display:flex;gap:6px;margin-top:9px;flex-wrap:wrap; }
 .rq-btn{
   padding:5px 12px;border-radius:999px;border:1px solid var(--line);
   background:var(--card);color:var(--ink-soft);
   font-size:12.5px;font-weight:600;cursor:pointer;
   transition:background .14s,border-color .14s,color .14s;
 }
-.rq-btn:hover{ background:var(--card-2);color:var(--ink); }
+@media (hover:hover) and (pointer:fine){.rq-btn:hover{ background:var(--card-2);color:var(--ink); }}
 .rq-btn.primary{ background:var(--navy);border-color:var(--navy);color:#f2f0f0; }
-.rq-btn.primary:hover{ background:var(--navy-deep); }
+@media (hover:hover) and (pointer:fine){.rq-btn.primary:hover{ background:var(--navy-deep); }}
 .rq-btn.danger{ color:var(--danger);border-color:#e8cfcb; }
-.rq-btn.danger:hover{ background:#faeeec;color:var(--danger); }
+@media (hover:hover) and (pointer:fine){.rq-btn.danger:hover{ background:#faeeec;color:var(--danger); }}
 .rq-btn:disabled{ opacity:.55;cursor:default; }
 
 /* =========================================================
@@ -332,103 +88,9 @@
 /* the rail's own empty/loading states get breathing room, not a card edge */
 .chat-list > .t-empty,
 .chat-list > .t-loader{ margin:18px 6px;border:0;background:transparent;box-shadow:none; }
-
-/* --- no conversation selected --- */
-.ch-blank{
-  flex:1;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:13px;
-  padding:40px 28px;text-align:center;
-}
-.ch-blank-mark{
-  width:82px;height:82px;border-radius:26px;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--gold-wash);border:1px solid var(--brass-soft);
-  color:var(--gold-deep);
-}
-.ch-blank-mark .ico{ width:34px;height:34px; }
-.ch-blank-title{
-  font-family:var(--serif);font-size:23px;font-weight:700;color:var(--ink);margin:0;
-}
-.ch-blank-title em{ font-style:italic;color:var(--gold-deep);font-weight:600; }
-.ch-blank-sub{ font-size:13.5px;color:var(--muted);max-width:340px;margin:0;line-height:1.55; }
-
-/* --- header --- */
-.ch-hd{
-  flex:0 0 auto;
-  display:flex;align-items:center;gap:10px;
-  padding:9px 14px;
-  min-height:62px;
-  border-bottom:1px solid var(--line);
-  background:rgba(255,255,255,.92);
-  backdrop-filter:blur(12px) saturate(140%);
-  -webkit-backdrop-filter:blur(12px) saturate(140%);
-  /* `backdrop-filter` CREATES A STACKING CONTEXT. Without an explicit z-index
-     here, the header's own dropdown (z 60) is sealed inside that context and
-     cannot out-paint the thread below — message bubbles are position:relative
-     and come later in DOM order, so they rendered straight THROUGH the open
-     menu. Lifting the whole header above the scroller fixes it at the root;
-     the menu itself also portals out (see ConversationHeader) as a belt. */
-  position:relative;
-  z-index:30;
-}
-/* Same reasoning: the pinned bar sits between the header and the thread. */
-.ch-pinbar{ position:relative;z-index:20; }
-/* the back chevron only exists on the single-pane layout */
-.ch-hd-back{ display:none; }
-
-.ch-hd-id{
-  flex:1;min-width:0;
-  display:flex;align-items:center;gap:11px;
-  border:0;background:transparent;padding:2px 4px;
-  border-radius:10px;cursor:pointer;text-align:start;color:inherit;font:inherit;
-  transition:background .14s;
-}
-.ch-hd-id:hover{ background:var(--card-2); }
-.ch-hd-avatar{ position:relative;flex:0 0 auto;display:inline-flex; }
-.ch-hd-medallion{
-  width:40px;height:40px;border-radius:12px;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--gold-wash);color:var(--gold-deep);
-  border:1px solid var(--brass-soft);overflow:hidden;
-}
-.ch-hd-medallion .ico{ width:19px;height:19px; }
-.ch-hd-medallion-img{ width:100%;height:100%;object-fit:cover;display:block; }
-.ch-hd-dot{
-  position:absolute;inset-block-end:0;inset-inline-end:0;
-  width:11px;height:11px;border-radius:50%;
-  background:var(--muted);border:2.5px solid var(--card);
-}
-.ch-hd-dot.on{ background:var(--good); }
-
-.ch-hd-text{ min-width:0;display:flex;flex-direction:column;gap:1px; }
-.ch-hd-title{ display:flex;align-items:center;gap:5px;min-width:0; }
-.ch-hd-name{
-  font-size:15px;font-weight:700;color:var(--ink);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.ch-hd-muted{ display:inline-flex;color:var(--muted); }
-.ch-hd-muted .ico{ width:13px;height:13px; }
-.ch-hd-sub{
-  font-size:12px;color:var(--muted);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.ch-hd-sub.live{ color:var(--gold-deep);font-weight:600;font-style:italic; }
-.ch-hd-sub .ch-hd-sub-ico{
-  width:13px;height:13px;
-  vertical-align:-2px;margin-inline-end:4px;
-  animation:chLiveIco 1.5s ease-in-out infinite;
-}
-
-.ch-hd-actions{ display:flex;align-items:center;gap:2px;flex:0 0 auto; }
-.ch-hd-act{ color:var(--ink-soft); }
-.ch-hd-act:hover{ color:var(--navy);background:var(--card-2); }
-.ch-hd-act.active{ color:var(--navy);background:var(--blue-wash); }
-
-/* header dropdown */
-.ch-hd-menu-wrap{ position:relative; }
 .ch-hd-menu{
   position:absolute;inset-block-start:calc(100% + 6px);inset-inline-end:0;
-  z-index:60;min-width:196px;padding:6px;
+  z-index:var(--z-dropdown,1000);min-width:196px;padding:6px;
   background:var(--card);border:1px solid var(--line);border-radius:12px;
   box-shadow:var(--shadow-lg);
   animation:chPop .16s cubic-bezier(.22,.8,.24,1);
@@ -442,7 +104,7 @@
   font:inherit;font-size:13.5px;font-weight:550;color:var(--ink-soft);
   transition:background .12s,color .12s;
 }
-.ch-menu-item:hover{ background:var(--card-2);color:var(--ink); }
+@media (hover:hover) and (pointer:fine){.ch-menu-item:hover{ background:var(--card-2);color:var(--ink); }}
 /* Keep a REAL ring: `outline:0` here used to cancel the global focus-visible
    style, leaving keyboard users with no indication of where they were in any
    of the four menus that share this class. */
@@ -450,46 +112,13 @@
   background:var(--card-2);color:var(--ink);
   outline:2px solid var(--blue);outline-offset:-2px;
 }
-.ch-menu-item .ico{ width:16px;height:16px;flex:0 0 auto;color:var(--muted); }
-.ch-menu-item:hover .ico{ color:var(--navy); }
+.ch-menu-item .ico{ width:16px;height:16px;flex:0 0 auto;color:var(--muted-ink); }
+@media (hover:hover) and (pointer:fine){.ch-menu-item:hover .ico{ color:var(--navy); }}
 .ch-menu-item.danger{ color:var(--danger); }
-.ch-menu-item.danger .ico,.ch-menu-item.danger:hover .ico{ color:var(--danger); }
-.ch-menu-item.danger:hover{ background:#faeeec; }
+.ch-menu-item.danger .ico{ color:var(--danger); }
+@media (hover:hover) and (pointer:fine){.ch-menu-item.danger:hover .ico{ color:var(--danger); }}
+@media (hover:hover) and (pointer:fine){.ch-menu-item.danger:hover{ background:#faeeec; }}
 .ch-menu-item:disabled{ opacity:.5;cursor:default; }
-.ch-menu-sep{ height:1px;margin:5px 8px;background:var(--line-soft); }
-
-/* --- pinned bar --- */
-.ch-pinbar{
-  flex:0 0 auto;
-  display:flex;align-items:center;gap:10px;
-  padding:8px 14px;
-  border-bottom:1px solid var(--line);
-  background:var(--gold-wash);
-  cursor:pointer;
-}
-.ch-pinbar:hover{ background:#d6e7f8; }
-/* the jump-to-pin action is its own button so the close control can be a
-   sibling rather than an (inaccessible) nested one */
-.ch-pinbar-main{
-  flex:1;min-width:0;
-  display:flex;align-items:center;gap:10px;
-  border:0;background:transparent;padding:0;
-  font:inherit;color:inherit;text-align:start;cursor:pointer;
-}
-.ch-pinbar-body{ display:flex;flex-direction:column;min-width:0; }
-.ch-pinbar .ico.pin-ico{ width:15px;height:15px;color:var(--gold-deep);flex:0 0 auto; }
-.ch-pinbar-body{ flex:1;min-width:0; }
-.ch-pinbar-label{ font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--gold-deep); }
-.ch-pinbar-text{
-  font-size:13px;color:var(--ink-soft);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.ch-pinbar-count{ font-size:11px;color:var(--gold-deep);font-weight:600;flex:0 0 auto; }
-.ch-pinbar-x{
-  border:0;background:transparent;cursor:pointer;color:var(--gold-deep);
-  display:inline-flex;padding:4px;border-radius:6px;flex:0 0 auto;
-}
-.ch-pinbar-x:hover{ background:rgba(22,62,102,.14); }
 
 /* --- search slide-over (ChatSearchPanel) ---------------------------------
    A panel, not a bar: it overlays the END edge of the shell so the thread
@@ -526,20 +155,20 @@
   transition:border-color .15s,background .15s;
 }
 .ch-search-field:focus-within{ border-color:var(--blue);background:var(--card); }
-.ch-search-field > .ico{ color:var(--muted);flex:0 0 auto; }
+.ch-search-field > .ico{ color:var(--muted-ink);flex:0 0 auto; }
 .ch-search-field .field{
   flex:1;min-width:0;height:auto;
   border:0;outline:0;background:transparent;box-shadow:none;padding:0;
   font:inherit;font-size:13.5px;color:var(--ink);
 }
 .ch-search-field .field:focus{ border:0;box-shadow:none; }
-.ch-search-clear{ width:26px;height:26px;flex:0 0 auto;color:var(--muted); }
-.ch-search-clear:hover{ color:var(--ink); }
+.ch-search-clear{ width:26px;height:26px;flex:0 0 auto;color:var(--muted-ink); }
+@media (hover:hover) and (pointer:fine){.ch-search-clear:hover{ color:var(--ink); }}
 
 .ch-search-body{ flex:1;min-height:0;overflow-y:auto;padding:12px 12px 28px; }
 .ch-search-hint{
   padding:22px 14px;text-align:center;
-  font-size:13px;color:var(--muted);line-height:1.55;
+  font-size:13px;color:var(--muted-ink);line-height:1.55;
 }
 
 /* one search hit */
@@ -550,15 +179,15 @@
   background:var(--card);cursor:pointer;font:inherit;color:inherit;text-align:start;
   transition:border-color .14s,background .14s;
 }
-.ch-hitrow:hover{ border-color:var(--blue);background:var(--card-2); }
+@media (hover:hover) and (pointer:fine){.ch-hitrow:hover{ border-color:var(--blue);background:var(--card-2); }}
 .ch-hitrow-main{ flex:1;min-width:0;display:flex;flex-direction:column;gap:3px; }
 .ch-hitrow-top{ display:flex;align-items:center;gap:6px;min-width:0; }
 .ch-hitrow-top b{ font-size:12.5px;font-weight:650;color:var(--navy); }
 .ch-hitrow-in{
-  font-size:11.5px;color:var(--muted);min-width:0;
+  font-size:11.5px;color:var(--muted-ink);min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.ch-hitrow-date{ font-size:11px;color:var(--muted);margin-inline-start:auto;flex:0 0 auto; }
+.ch-hitrow-date{ font-size:11px;color:var(--muted-ink);margin-inline-start:auto;flex:0 0 auto; }
 .ch-hitrow-body{
   font-size:13px;color:var(--ink-soft);line-height:1.45;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
@@ -594,7 +223,7 @@
   background:var(--line);border-radius:999px;
   border:3px solid transparent;background-clip:content-box;
 }
-.ch-scroll::-webkit-scrollbar-thumb:hover{ background:var(--brass-soft);background-clip:content-box; }
+@media (hover:hover) and (pointer:fine){.ch-scroll::-webkit-scrollbar-thumb:hover{ background:var(--brass-soft);background-clip:content-box; }}
 @media(prefers-reduced-motion:reduce){ .ch-scroll{ scroll-behavior:auto; } }
 
 .ch-msgs{ display:flex;flex-direction:column;gap:2px;max-width:900px;margin:0 auto; }
@@ -603,7 +232,7 @@
 .ch-day{
   display:flex;align-items:center;gap:12px;
   margin:16px 0 10px;
-  color:var(--muted);
+  color:var(--muted-ink);
 }
 .ch-day::before,.ch-day::after{ content:"";flex:1;height:1px;background:var(--line); }
 .ch-day span{
@@ -622,10 +251,10 @@
   border:1px solid var(--line);background:var(--card);
   font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;
 }
-.ch-older-btn:hover{ border-color:var(--blue);color:var(--navy); }
+@media (hover:hover) and (pointer:fine){.ch-older-btn:hover{ border-color:var(--blue);color:var(--navy); }}
 .ch-start{
   text-align:center;padding:18px 12px 10px;
-  font-size:12px;color:var(--muted);
+  font-size:12px;color:var(--muted-ink);
 }
 
 /* --- the row that carries one bubble --- */
@@ -684,10 +313,10 @@
 .ch-bubble.failed{ border-color:var(--danger);background:#faeeec; }
 .ch-row.mine .ch-bubble.failed{ background:#8f3a33;border-color:#8f3a33;color:#fbeae8; }
 .ch-bubble.deleted{
-  font-style:italic;color:var(--muted);
+  font-style:italic;color:var(--muted-ink);
   background:var(--card-2);border-style:dashed;box-shadow:none;
 }
-.ch-row.mine .ch-bubble.deleted{ background:rgba(0,33,71,.1);border-color:var(--line);color:var(--muted); }
+.ch-row.mine .ch-bubble.deleted{ background:rgba(0,33,71,.1);border-color:var(--line);color:var(--muted-ink); }
 /* a bubble that is only media needs no padding around it */
 .ch-bubble.media-only{ padding:4px;overflow:hidden; }
 /* highlight when jumped to from search / a reply quote */
@@ -705,7 +334,7 @@
   display:inline-flex;align-items:center;gap:4px;
   float:inline-end;
   margin:6px 0 -2px 10px;
-  font-size:10.5px;color:var(--muted);
+  font-size:10.5px;color:var(--muted-ink);
   font-variant-numeric:tabular-nums;
   user-select:none;
 }
@@ -756,13 +385,13 @@
   cursor:pointer;font:inherit;
   transition:background .14s;
 }
-.ch-quote:hover{ background:var(--brass-tint); }
+@media (hover:hover) and (pointer:fine){.ch-quote:hover{ background:var(--brass-tint); }}
 /* a deleted target is not navigable — drop the affordance, keep the quote */
 .ch-quote:disabled{ cursor:default; }
-.ch-quote:disabled:hover{ background:var(--card-2); }
-.ch-row.mine .ch-quote:disabled:hover{ background:rgba(255,255,255,.14); }
+@media (hover:hover) and (pointer:fine){.ch-quote:disabled:hover{ background:var(--card-2); }}
+@media (hover:hover) and (pointer:fine){.ch-row.mine .ch-quote:disabled:hover{ background:rgba(255,255,255,.14); }}
 .ch-row.mine .ch-quote{ background:rgba(255,255,255,.14);border-inline-start-color:var(--brass-soft); }
-.ch-row.mine .ch-quote:hover{ background:rgba(255,255,255,.22); }
+@media (hover:hover) and (pointer:fine){.ch-row.mine .ch-quote:hover{ background:rgba(255,255,255,.22); }}
 .ch-quote-who{
   font-size:11.5px;font-weight:700;color:var(--gold-deep);display:block;
   /* the caption now carries a NAME, and a long one must not wrap the strip */
@@ -774,12 +403,12 @@
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 .ch-row.mine .ch-quote-txt{ color:rgba(242,240,240,.8); }
-.ch-quote-txt.gone{ font-style:italic;color:var(--muted); }
+.ch-quote-txt.gone{ font-style:italic;color:var(--muted-ink); }
 
 /* forwarded marker (NOT .ch-fwd — that is the forward-target picker) */
 .ch-fwdmark{
   display:flex;align-items:center;gap:4px;
-  font-size:11px;font-style:italic;color:var(--muted);
+  font-size:11px;font-style:italic;color:var(--muted-ink);
   margin-bottom:3px;
 }
 .ch-row.mine .ch-fwdmark{ color:rgba(242,240,240,.62); }
@@ -814,31 +443,12 @@
   background:rgba(0,23,47,.58);color:#fff;
   font-size:20px;font-weight:700;pointer-events:none;
 }
-
-/* file attachment row */
-.ch-file{
-  display:flex;align-items:center;gap:10px;
-  padding:8px 10px;border-radius:10px;
-  background:var(--card-2);border:1px solid var(--line);
-  text-decoration:none;color:inherit;min-width:200px;
-  transition:border-color .14s;
-}
-.ch-file:hover{ border-color:var(--blue); }
-.ch-row.mine .ch-file{ background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22); }
-.ch-row.mine .ch-file:hover{ background:rgba(255,255,255,.2); }
 .ch-file-ico{
   width:36px;height:36px;flex:0 0 auto;border-radius:9px;
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--blue-wash);color:var(--navy);
 }
 .ch-row.mine .ch-file-ico{ background:rgba(255,255,255,.2);color:#f2f0f0; }
-.ch-file-body{ min-width:0;flex:1; }
-.ch-file-name{
-  font-size:13px;font-weight:600;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.ch-file-size{ font-size:11px;color:var(--muted); }
-.ch-row.mine .ch-file-size{ color:rgba(242,240,240,.66); }
 
 /* voice note */
 .ch-voice{ display:flex;align-items:center;gap:10px;min-width:210px;padding:2px 0; }
@@ -863,7 +473,7 @@
 .ch-row.mine .ch-wave-bar{ background:rgba(255,255,255,.35); }
 .ch-row.mine .ch-wave-bar.played{ background:#f2f0f0; }
 .ch-voice-time{
-  font-size:11px;color:var(--muted);margin-top:2px;
+  font-size:11px;color:var(--muted-ink);margin-top:2px;
   font-variant-numeric:tabular-nums;
 }
 .ch-row.mine .ch-voice-time{ color:rgba(242,240,240,.7); }
@@ -883,7 +493,7 @@
   box-shadow:var(--shadow-sm);
   transition:border-color .14s,background .14s,transform .1s;
 }
-.ch-react:hover{ border-color:var(--blue); }
+@media (hover:hover) and (pointer:fine){.ch-react:hover{ border-color:var(--blue); }}
 .ch-react:active{ transform:scale(.93); }
 .ch-react.mine{ background:var(--blue-wash);border-color:#b9cde2; }
 .ch-react-n{ font-size:11px;font-weight:650;color:var(--ink-soft);font-variant-numeric:tabular-nums; }
@@ -896,9 +506,9 @@
   opacity:0;pointer-events:none;
   transition:opacity .13s;
 }
-.ch-row:hover .ch-tools,
 .ch-row:focus-within .ch-tools,
 .ch-tools.open{ opacity:1;pointer-events:auto; }
+@media (hover:hover) and (pointer:fine){.ch-row:hover .ch-tools{ opacity:1;pointer-events:auto; }}
 .ch-tool{
   width:28px;height:28px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;
@@ -906,7 +516,7 @@
   color:var(--ink-soft);cursor:pointer;
   transition:background .13s,color .13s,border-color .13s;
 }
-.ch-tool:hover{ background:var(--card-2);color:var(--navy);border-color:var(--blue); }
+@media (hover:hover) and (pointer:fine){.ch-tool:hover{ background:var(--card-2);color:var(--navy);border-color:var(--blue); }}
 .ch-tool .ico{ width:15px;height:15px; }
 .ch-tool-wrap{ position:relative; }
 
@@ -920,7 +530,7 @@
    botnav 60, header 30) but BELOW all the overlays (chat modals 130, sheet
    140, lightbox 150, dialogs/toasts 200) — a menu must never float over a
    modal that replaced it. */
-.ch-pop{ z-index:100; }
+.ch-pop{ z-index:calc(var(--z-modal,1300) + 5); }
 /* The wrapper also carries a SKIN class that may bring its own placement
    (.ch-hd-menu is absolute/inset-inline-end:0, .cv-menu offsets by 38px…).
    JS supplies position/top/left inline; a leftover `right`/`bottom` from the
@@ -955,7 +565,7 @@
   border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1;
   transition:background .12s,transform .12s;
 }
-.ch-qr:hover{ background:var(--card-2);transform:scale(1.18); }
+@media (hover:hover) and (pointer:fine){.ch-qr:hover{ background:var(--card-2);transform:scale(1.18); }}
 
 /* avatar button in the gutter */
 .ch-av-btn{
@@ -973,7 +583,7 @@
   font-size:12px;font-weight:600;color:var(--danger);cursor:pointer;
 }
 .ch-row.mine .ch-retry{ align-self:flex-end; }
-.ch-retry:hover{ background:#f6e2df; }
+@media (hover:hover) and (pointer:fine){.ch-retry:hover{ background:#f6e2df; }}
 .ch-retry .ico{ width:12px;height:12px; }
 
 /* --- touch action sheet (long-press) ---
@@ -982,7 +592,7 @@
    by an action in it, must never render behind it. See the ladder note at
    the top of §12. */
 .ch-sheet-scrim{
-  position:fixed;inset:0;z-index:140;
+  position:fixed;inset:0;z-index:var(--z-modal,1300);
   display:flex;align-items:flex-end;justify-content:center;
   background:rgba(23,31,45,.44);
   animation:chFade .15s ease-out;
@@ -1014,7 +624,7 @@
   max-width:80%;text-align:center;
   padding:5px 14px;border-radius:999px;
   background:var(--card-2);border:1px solid var(--line-soft);
-  font-size:12px;color:var(--muted);
+  font-size:12px;color:var(--muted-ink);
 }
 
 /* --- live indicator row: typing · recording a voice note · sending files ---
@@ -1033,7 +643,7 @@
 }
 .ch-typing-bubble.with-ico{ gap:8px;padding:9px 13px; }
 .ch-typing-dot{
-  width:6px;height:6px;border-radius:50%;background:var(--muted);
+  width:6px;height:6px;border-radius:50%;background:var(--muted-ink);
   animation:chBounce 1.3s infinite ease-in-out;
 }
 .ch-typing-dot:nth-child(2){ animation-delay:.18s; }
@@ -1087,7 +697,7 @@
   box-shadow:var(--shadow);
   animation:chPop .18s cubic-bezier(.22,.8,.24,1);
 }
-.ch-jump:hover{ border-color:var(--blue);color:var(--navy); }
+@media (hover:hover) and (pointer:fine){.ch-jump:hover{ border-color:var(--blue);color:var(--navy); }}
 .ch-jump .ico{ width:15px;height:15px; }
 .ch-jump-n{
   min-width:18px;height:18px;padding:0 5px;border-radius:999px;
@@ -1126,10 +736,10 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .ch-ctx-x{
-  border:0;background:transparent;cursor:pointer;color:var(--muted);
+  border:0;background:transparent;cursor:pointer;color:var(--muted-ink);
   display:inline-flex;padding:5px;border-radius:7px;flex:0 0 auto;
 }
-.ch-ctx-x:hover{ background:var(--line-soft);color:var(--ink); }
+@media (hover:hover) and (pointer:fine){.ch-ctx-x:hover{ background:var(--line-soft);color:var(--ink); }}
 
 /* attachment tray */
 .ch-tray{ display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px; }
@@ -1137,7 +747,7 @@
   position:relative;width:66px;height:66px;border-radius:10px;
   overflow:hidden;border:1px solid var(--line);background:var(--card-2);
   display:flex;align-items:center;justify-content:center;
-  color:var(--muted);
+  color:var(--muted-ink);
 }
 .ch-tray-item img,.ch-tray-item video{ width:100%;height:100%;object-fit:cover;display:block; }
 .ch-tray-name{
@@ -1172,7 +782,7 @@
   color:var(--ink-soft);cursor:pointer;
   transition:background .13s,color .13s;
 }
-.ch-cbtn:hover{ background:var(--card-2);color:var(--navy); }
+@media (hover:hover) and (pointer:fine){.ch-cbtn:hover{ background:var(--card-2);color:var(--navy); }}
 .ch-cbtn.on{ background:var(--blue-wash);color:var(--navy); }
 .ch-cbtn:disabled{ opacity:.45;cursor:default; }
 .ch-cbtn .ico{ width:19px;height:19px; }
@@ -1192,7 +802,7 @@
   font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);
   padding:8px 0;max-height:160px;overflow-y:auto;
 }
-.ch-input::placeholder{ color:var(--muted); }
+.ch-input::placeholder{ color:var(--muted-ink); }
 
 .ch-send{
   width:38px;height:38px;flex:0 0 auto;border-radius:50%;
@@ -1202,33 +812,10 @@
   box-shadow:0 8px 18px -10px rgba(0,33,71,.6);
   transition:background .14s,transform .12s,opacity .14s;
 }
-.ch-send:hover{ background:var(--navy-deep); }
+@media (hover:hover) and (pointer:fine){.ch-send:hover{ background:var(--navy-deep); }}
 .ch-send:active{ transform:scale(.92); }
 .ch-send:disabled{ opacity:.4;cursor:default;box-shadow:none; }
 .ch-send .ico{ width:18px;height:18px;margin-inline-start:-1px; }
-
-/* recording state */
-.ch-rec{
-  flex:1;display:flex;align-items:center;gap:11px;
-  padding:9px 14px;border-radius:18px;
-  background:#faeeec;border:1px solid #e8cfcb;
-}
-.ch-rec-dot{
-  width:10px;height:10px;border-radius:50%;background:var(--danger);
-  animation:chPulse 1.1s infinite;
-}
-@keyframes chPulse{ 0%,100%{ opacity:1 } 50%{ opacity:.28 } }
-@media(prefers-reduced-motion:reduce){ .ch-rec-dot{ animation:none } }
-.ch-rec-time{
-  font-size:13.5px;font-weight:650;color:var(--danger);
-  font-variant-numeric:tabular-nums;
-}
-.ch-rec-hint{ flex:1;font-size:12px;color:var(--ink-soft); }
-.ch-rec-x{
-  border:0;background:transparent;cursor:pointer;color:var(--danger);
-  font-size:12.5px;font-weight:650;padding:4px 8px;border-radius:8px;
-}
-.ch-rec-x:hover{ background:rgba(156,58,51,.1); }
 
 /* emoji picker */
 /* Portalled through <Popover> like every other floating surface — in-flow it
@@ -1250,10 +837,10 @@
   font-size:19px;line-height:1;cursor:pointer;
   transition:background .12s,transform .12s;
 }
-.ch-emoji-b:hover{ background:var(--card-2);transform:scale(1.16); }
+@media (hover:hover) and (pointer:fine){.ch-emoji-b:hover{ background:var(--card-2);transform:scale(1.16); }}
 .ch-emoji-label{
   font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
-  color:var(--muted);padding:4px 4px 6px;
+  color:var(--muted-ink);padding:4px 4px 6px;
 }
 
 /* read-only notice (restricted member / left group) */
@@ -1262,7 +849,7 @@
   display:flex;align-items:center;gap:9px;justify-content:center;
   padding:16px;border-top:1px solid var(--line);
   background:var(--card-2);
-  font-size:13px;color:var(--muted);
+  font-size:13px;color:var(--muted-ink);
 }
 .ch-locked .ico{ width:16px;height:16px; }
 
@@ -1298,13 +885,13 @@
   font-family:var(--serif);font-size:19px;font-weight:700;color:var(--ink);
   display:flex;align-items:center;justify-content:center;gap:6px;
 }
-.ci-hero-sub{ font-size:12.5px;color:var(--muted);margin-top:3px; }
+.ci-hero-sub{ font-size:12.5px;color:var(--muted-ink);margin-top:3px; }
 .ci-hero-actions{ display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap; }
 
 .ci-section{ margin-bottom:20px; }
 .ci-label{
   font-size:10.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;
-  color:var(--muted);margin-bottom:8px;
+  color:var(--muted-ink);margin-bottom:8px;
   display:flex;align-items:center;gap:6px;
 }
 .ci-label .ci-label-n{ color:var(--ink-soft); }
@@ -1317,13 +904,13 @@
 }
 .ci-row + .ci-row{ margin-top:2px; }
 .ci-row.click{ cursor:pointer;width:100%;border:0;background:transparent;font:inherit;text-align:start;color:inherit; }
-.ci-row.click:hover{ background:var(--card-2); }
-.ci-row .ico{ width:17px;height:17px;color:var(--muted);flex:0 0 auto; }
+@media (hover:hover) and (pointer:fine){.ci-row.click:hover{ background:var(--card-2); }}
+.ci-row .ico{ width:17px;height:17px;color:var(--muted-ink);flex:0 0 auto; }
 .ci-row-body{ flex:1;min-width:0; }
 .ci-row-title{ font-size:13.5px;font-weight:600;color:var(--ink); }
-.ci-row-sub{ font-size:11.5px;color:var(--muted);margin-top:1px; }
+.ci-row-sub{ font-size:11.5px;color:var(--muted-ink);margin-top:1px; }
 .ci-row.danger .ci-row-title,.ci-row.danger .ico{ color:var(--danger); }
-.ci-row.danger:hover{ background:#faeeec; }
+@media (hover:hover) and (pointer:fine){.ci-row.danger:hover{ background:#faeeec; }}
 
 /* switch */
 .ci-switch{
@@ -1355,14 +942,14 @@
   padding:8px 8px;border-radius:10px;
   transition:background .14s;
 }
-.ci-member:hover{ background:var(--card-2); }
+@media (hover:hover) and (pointer:fine){.ci-member:hover{ background:var(--card-2); }}
 .ci-member-body{ flex:1;min-width:0; }
 .ci-member-name{
   font-size:13.5px;font-weight:600;color:var(--ink);
   display:flex;align-items:center;gap:5px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.ci-member-sub{ font-size:11.5px;color:var(--muted); }
+.ci-member-sub{ font-size:11.5px;color:var(--muted-ink); }
 .ci-tag{
   padding:1px 7px;border-radius:999px;
   font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;
@@ -1400,31 +987,13 @@
   cursor:pointer;font:inherit;color:inherit;margin-bottom:6px;
   transition:border-color .14s;
 }
-.ci-pin:hover{ border-color:var(--blue); }
+@media (hover:hover) and (pointer:fine){.ci-pin:hover{ border-color:var(--blue); }}
 .ci-pin-who{ font-size:11.5px;font-weight:650;color:var(--navy);margin-bottom:2px; }
 .ci-pin-txt{
   font-size:12.5px;color:var(--ink-soft);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-
-/* =========================================================
-   8 · Empty / placeholder states
-   ========================================================= */
-
-/* skeleton rows while the inbox loads */
-.cv-skel{ display:flex;align-items:center;gap:11px;padding:10px; }
-.cv-skel-av{ width:44px;height:44px;border-radius:50%;flex:0 0 auto; }
-.cv-skel-l{ flex:1;display:flex;flex-direction:column;gap:6px; }
-.cv-skel-b{ height:11px;border-radius:6px; }
-.cv-skel-b.w1{ width:52%; }
-.cv-skel-b.w2{ width:78%; }
-.cv-skel-av,.cv-skel-b{
-  background:linear-gradient(90deg,var(--card-2) 25%,var(--line-soft) 50%,var(--card-2) 75%);
-  background-size:220% 100%;
-  animation:chShimmer 1.35s infinite;
-}
 @keyframes chShimmer{ from{ background-position:180% 0 } to{ background-position:-40% 0 } }
-@media(prefers-reduced-motion:reduce){ .cv-skel-av,.cv-skel-b{ animation:none } }
 
 /* =========================================================
    9 · New-chat modal + the forward picker
@@ -1432,7 +1001,7 @@
 
 .ch-modal-overlay,
 .ch-fwd-overlay{
-  position:fixed;inset:0;z-index:130;
+  position:fixed;inset:0;z-index:var(--z-modal,1300);
   display:flex;align-items:flex-start;justify-content:center;
   padding:48px 16px;overflow:auto;
   background:rgba(23,31,45,.5);
@@ -1476,7 +1045,7 @@
   display:flex;align-items:center;gap:12px;
   padding:14px 18px 18px;border-top:1px solid var(--line-soft);
 }
-.ch-modal-count{ flex:1;min-width:0;font-size:12.5px;color:var(--muted); }
+.ch-modal-count{ flex:1;min-width:0;font-size:12.5px;color:var(--muted-ink); }
 
 /* selected-people chips */
 .ch-chips{ display:flex;flex-wrap:wrap;gap:6px;margin-top:10px; }
@@ -1485,7 +1054,7 @@
   border:0;background:transparent;cursor:pointer;color:inherit;
   display:inline-flex;padding:2px;border-radius:50%;opacity:.75;
 }
-.ch-chip-x:hover{ opacity:1;background:rgba(255,255,255,.22); }
+@media (hover:hover) and (pointer:fine){.ch-chip-x:hover{ opacity:1;background:rgba(255,255,255,.22); }}
 
 /* a person row in the picker */
 .ch-ulist{ margin-top:10px;max-height:340px;overflow-y:auto; }
@@ -1495,7 +1064,7 @@
   background:transparent;cursor:pointer;text-align:start;font:inherit;color:inherit;
   transition:background .14s;
 }
-.ch-urow:hover{ background:var(--card-2); }
+@media (hover:hover) and (pointer:fine){.ch-urow:hover{ background:var(--card-2); }}
 .ch-urow.on{ background:var(--blue-wash); }
 .ch-urow .ico{ color:var(--navy);flex:0 0 auto; }
 .ch-urow-main{ flex:1;min-width:0;display:flex;flex-direction:column;gap:1px; }
@@ -1504,7 +1073,7 @@
   font-size:14px;font-weight:600;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.ch-urow-main small{ font-size:12px;color:var(--muted); }
+.ch-urow-main small{ font-size:12px;color:var(--muted-ink); }
 
 /* forward picker */
 .ch-fwd{ max-width:440px; }
@@ -1514,20 +1083,8 @@
   background:var(--card-2);
   font-size:12.5px;color:var(--ink-soft);line-height:1.5;
 }
-.ch-fwd-q{ margin:12px 18px 0;width:calc(100% - 36px); }
 .ch-fwd-list{ flex:1;min-height:0;overflow-y:auto;padding:10px 12px 18px; }
-.ch-fwd-row{
-  display:flex;align-items:center;gap:9px;width:100%;
-  padding:11px 12px;border:0;border-radius:11px;
-  background:transparent;cursor:pointer;text-align:start;font:inherit;color:inherit;
-  transition:background .14s;
-}
-.ch-fwd-row:hover{ background:var(--card-2); }
-.ch-fwd-nm{
-  flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--ink);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.ch-fwd-empty{ padding:22px 14px;text-align:center;font-size:13px;color:var(--muted); }
+.ch-fwd-empty{ padding:22px 14px;text-align:center;font-size:13px;color:var(--muted-ink); }
 
 /* =========================================================
    10 · Responsive — one pane at a time below 900px
@@ -1537,12 +1094,6 @@
    `ch-thread-open` whenever a conversation id is routed, so the switch is a
    pure CSS consequence of the URL — nothing unmounts, nothing re-fetches. */
 @media(max-width:900px){
-  .main.ch-main,
-  .main.ch-main.ch-info-open{ grid-template-columns:minmax(0,1fr); }
-
-  .ch-pane-list{ border-inline-end:0; }
-  .main.ch-main.ch-thread-open .ch-pane-list{ display:none; }
-  .main.ch-main:not(.ch-thread-open) .ch-pane-thread{ display:none; }
 
   /* the info panel and the search panel become full sheets */
   .chat-info{
@@ -1550,28 +1101,12 @@
     border-inline-start:0;
   }
   .ch-search{ width:100%;border-inline-start:0; }
-
-  .ch-hd-back{ display:inline-flex; }
   .ch-stack{ max-width:min(82%,520px); }
 }
 
 @media(max-width:720px){
-  /* phone topbar = 56px + notch (styles-responsive.css §3) */
-  .main.ch-main{ --ch-top:calc(56px + var(--safe-t,0px)); }
-
-  /* In LIST view the fixed .botnav (z 60) sits over the bottom of the rail,
-     so the last conversation row was unreachable. Reserve its height —
-     9px+10px padding + ~34px content + safe area — instead of letting the
-     nav crop the list. In THREAD view the nav is hidden, so no reservation. */
-  .main.ch-main:not(.ch-thread-open) .chat-list{
-    padding-bottom:calc(72px + var(--safe-b,0px));
-  }
-
-  .ch-list-head{ padding:12px 12px 9px; }
-  .ch-list-title h1{ font-size:21px; }
   .ch-scroll{ padding:12px 12px 8px; }
   .ch-composer{ padding:8px 10px calc(10px + env(safe-area-inset-bottom)); }
-  .ch-hd{ padding:8px 10px;min-height:58px; }
   .ch-stack{ max-width:86%; }
   .ch-bubble{ font-size:15px; }
   /* Touch has no hover, so the rail is normally out of the way and the
@@ -1581,16 +1116,6 @@
   .ch-tools{ opacity:0;pointer-events:none; }
   .ch-tools:focus-within,.ch-tools.open{ opacity:1;pointer-events:auto; }
   .ci-body{ padding:16px 14px 40px; }
-
-  /* The fixed bottom nav would sit on top of the composer, so inside a thread
-     the composer owns the bottom edge instead; the list view keeps its nav.
-     The botnav lives outside <main>, so no combinator rooted at .ch-main can
-     reach it — hence :has(), PLUS a body class ChatPage sets as the fallback
-     for engines without :has(). Split into two rules on purpose: an
-     unsupported :has() invalidates its whole selector list, which would take
-     the fallback down with it if they shared one. */
-  body:has(.main.ch-main.ch-thread-open) .botnav{ display:none; }
-  body.chat-thread-open .botnav{ display:none; }
 
   .ch-modal-overlay,.ch-fwd-overlay{ padding:0;align-items:flex-end; }
   .ch-modal,.ch-fwd{
@@ -1648,9 +1173,8 @@
 /* reduced-motion pairs for the receipt/badge/live-label animations above —
    every keyframe added by the seen/typing/badge work is stilled here */
 @media(prefers-reduced-motion:reduce){
-  .cv-badge,.cv-unread-dot,.icon-btn .count{ animation:none }
+  .icon-btn .count{ animation:none }
   .ch-ell{ animation:none;width:1.1em }
-  .cv-preview .cv-typing-ico,.ch-hd-sub .ch-hd-sub-ico{ animation:none;opacity:1 }
   .ch-tick .ch-tick-2,.ch-tick.seen{ animation:none }
 }
 
@@ -1692,9 +1216,7 @@
    only the live tail. */
 .ch-scroll.no-anim .ch-row{ animation:none; }
 
-/* one shared curve for the interactive surfaces */
-.cv-row,.ch-bubble,.ch-react,.ch-tool,.ch-cbtn,.ch-send,
-.rq-btn,.ci-row.click,.ch-urow,.ch-fwd-row,.ch-hitrow{
+.cv-row,.ch-bubble,.ch-react,.ch-tool,.ch-cbtn,.ch-send,.rq-btn,.ci-row.click,.ch-urow,.ch-hitrow{
   transition:
     background-color .15s cubic-bezier(.22,.8,.24,1),
     border-color .15s cubic-bezier(.22,.8,.24,1),
@@ -1703,12 +1225,7 @@
     box-shadow .15s cubic-bezier(.22,.8,.24,1);
 }
 
-/* visible, consistent focus rings (keyboard only) */
-.cv-row:focus-visible,.ch-react:focus-visible,.ch-tool:focus-visible,
-.ch-cbtn:focus-visible,.ch-send:focus-visible,.ch-urow:focus-visible,
-.ch-hitrow:focus-visible,.ch-fwd-row:focus-visible,.ci-row.click:focus-visible,
-.rq-btn:focus-visible,.ch-quote:focus-visible,.ch-pinbar:focus-visible,
-.chat-list .cv-row:focus-visible{
+.cv-row:focus-visible,.ch-react:focus-visible,.ch-tool:focus-visible,.ch-cbtn:focus-visible,.ch-send:focus-visible,.ch-urow:focus-visible,.ch-hitrow:focus-visible,.ci-row.click:focus-visible,.rq-btn:focus-visible,.ch-quote:focus-visible,.chat-list .cv-row:focus-visible{
   outline:2px solid var(--blue);
   outline-offset:2px;
   border-radius:10px;
@@ -1725,8 +1242,7 @@
 
 @media(prefers-reduced-motion:reduce){
   .ch-row{ animation:none; }
-  .cv-row,.ch-bubble,.ch-react,.ch-tool,.ch-cbtn,.ch-send,
-  .rq-btn,.ci-row.click,.ch-urow,.ch-fwd-row,.ch-hitrow,.ch-input{ transition:none; }
+  .cv-row,.ch-bubble,.ch-react,.ch-tool,.ch-cbtn,.ch-send,  .rq-btn,.ci-row.click,.ch-urow,.ch-hitrow,.ch-input{ transition:none; }
 }
 
 /* =========================================================
@@ -1736,7 +1252,6 @@
 [dir="rtl"] .ch-meta{ margin:6px 10px -2px 0; }
 [dir="rtl"] .ch-sender{ margin:0 10px 3px 0; }
 [dir="rtl"] .ch-send .ico{ transform:scaleX(-1); }
-[dir="rtl"] .ch-hd-back .ico{ transform:scaleX(-1); }
 [dir="rtl"] .ch-fwdmark .ico{ transform:scaleX(-1); }
 
 /* =========================================================
@@ -1762,7 +1277,7 @@
    ========================================================= */
 
 .ch-lightbox{
-  position:fixed;inset:0;z-index:150;
+  position:fixed;inset:0;z-index:var(--z-modal,1300);
   display:flex;align-items:center;justify-content:center;
   background:rgba(8,14,22,.92);
   padding:24px;
@@ -1781,7 +1296,7 @@
   background:rgba(255,255,255,.14);color:#f2f0f0;
   backdrop-filter:blur(6px);
 }
-.ch-lightbox-x:hover{ background:rgba(255,255,255,.24); }
+@media (hover:hover) and (pointer:fine){.ch-lightbox-x:hover{ background:rgba(255,255,255,.24); }}
 .ch-lightbox-dl{
   position:absolute;inset-block-start:18px;inset-inline-start:18px;
   display:inline-flex;align-items:center;gap:7px;
@@ -1791,7 +1306,7 @@
   font-size:13px;font-weight:600;
   backdrop-filter:blur(6px);
 }
-.ch-lightbox-dl:hover{ background:rgba(255,255,255,.24); }
+@media (hover:hover) and (pointer:fine){.ch-lightbox-dl:hover{ background:rgba(255,255,255,.24); }}
 
 /* album paging */
 .ch-lightbox-nav{
@@ -1802,7 +1317,7 @@
   background:rgba(255,255,255,.14);color:#f2f0f0;
   backdrop-filter:blur(6px);
 }
-.ch-lightbox-nav:hover{ background:rgba(255,255,255,.26); }
+@media (hover:hover) and (pointer:fine){.ch-lightbox-nav:hover{ background:rgba(255,255,255,.26); }}
 .ch-lightbox-nav.prev{ inset-inline-start:16px; }
 .ch-lightbox-nav.next{ inset-inline-end:16px; }
 .ch-lightbox-n{

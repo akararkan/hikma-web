@@ -25,8 +25,8 @@
    the tab is labelled for what it actually is.
    ========================================================= */
 import React from 'react'
-import { createPortal } from 'react-dom'
 import { Icon } from './ui.jsx'
+import { AppSheet } from './AppSheet.jsx'
 import { api } from '../api/index.js'
 
 const CATEGORIES = [
@@ -83,7 +83,7 @@ export function SoundPicker({ value, onChange }) {
           </button>
         </div>
       ) : (
-        <button className="btn btn-secondary btn-sm" style={{ marginTop: 12 }} onClick={() => setOpen(true)}>
+        <button type="button" className="snd-add" onClick={() => setOpen(true)}>
           <Icon name="music" className="sm"/>Add a sound
         </button>
       )}
@@ -183,15 +183,20 @@ function SoundSheet({ chosen, onPick, onClose }) {
     : searching ? `Best matches · ${cat ? labelOf(cat) : 'every category'}`
     : cat ? labelOf(cat) : ''
 
-  return createPortal(
-    <div className="snd-scrim" onClick={e => { if (e.target === e.currentTarget) { stop(); onClose() } }}>
-      <aside className="snd-sheet" role="dialog" aria-modal="true" aria-label="Choose a sound">
-        <div className="snd-grab" aria-hidden="true"/>
-        <div className="snd-top">
-          <b>Choose a sound</b>
-          <button className="icon-btn" onClick={() => { stop(); onClose() }} aria-label="Close"><Icon name="close" className="sm"/></button>
-        </div>
-
+  /* The shared bottom sheet (AppSheet) owns the drag handle, snap heights, Escape / scrim / Back, the focus trap and the
+     title; the picker's own content lives inside it. Closing always stops the preview first. */
+  return (
+    <AppSheet
+      name="sound_picker"
+      className="is-side"
+      title="Choose a sound"
+      detents={['half', 'full']}
+      initialDetent="full"
+      modal
+      onClose={() => { stop(); onClose() }}
+      footer={<div className="snd-foot"><span className="muted text-xs">Tap a row to use it · tap ▶ to hear it first</span></div>}
+    >
+      <div className="snd-in-sheet">
         <div className="snd-search">
           <Icon name="search" className="sm"/>
           <input value={q} onChange={e => setQ(e.target.value)} dir="auto" autoFocus
@@ -273,11 +278,7 @@ function SoundSheet({ chosen, onPick, onClose }) {
             })}
         </div>
 
-        <div className="snd-foot">
-          <span className="muted text-xs">Tap a row to use it · tap ▶ to hear it first</span>
-        </div>
-      </aside>
-    </div>,
-    document.body,
+      </div>
+    </AppSheet>
   )
 }

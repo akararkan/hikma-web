@@ -1,0 +1,183 @@
+/* feed — the look of the Home feed's rows and of the parts of this area that are restyled rather than rewritten.
+   Theme variables and logical properties only.
+
+   The post card keeps its class contract (.post-card, .pc-*, .pca …): the text-safe LAYOUT of those classes lives in
+   styles/post-card.css and is pinned by tests. This sheet owns how they LOOK in the shadcn theme — a square,
+   borderless row on the page colour (owner, 2026-12-26: "Facebook style"), round only inside it. It is in the
+   `components` layer, so it wins over every old sheet without !important. It deliberately sets no inline padding on
+   .pca / .pc-actions / .pc-views: post-card.css adapts those by container query and must keep the last word. */
+
+/* ---------- 1 · rows and seams ---------- */
+/* Lists of post cards outside Home (profiles, saved): the gap IS the seam bar. Home draws <Seam/> itself. */
+.feed-list { display: flex; flex-direction: column; }
+.feed-list > * { background: var(--card); border-block-end: 1px solid var(--border); }
+@media (min-width: 600px) { .feed-list { gap: 0.75rem; } .feed-list > * { border: 1px solid var(--border); border-radius: var(--r-card); } }
+/* PERF: rows far down the page are not laid out until they come near the screen (PostText measures on arrival). */
+.nb-feed-list > .post-card { content-visibility: auto; contain-intrinsic-size: auto 26rem; }
+
+.post-card {
+  background: var(--background); color: var(--foreground);
+  border: 0; border-block-end: 1px solid var(--border); border-radius: 0; box-shadow: none; transition: none;
+  padding-block-end: 0.25rem;
+}
+/* After the base rule on purpose: from 600 px every post card is a bordered rounded card, wherever it sits. */
+@media (min-width: 600px) { .post-card { border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); } }
+.post-card:active { transform: none; }
+
+/* ---------- 2 · author row ---------- */
+.pc-head { padding: 0.75rem 0.5rem 0 1rem; gap: 0.75rem; }
+.pc-line { color: var(--foreground); font-weight: 600; border-radius: var(--r-sm); }
+.pc-line:hover b { color: inherit; text-decoration: underline; }
+.pc-meta { color: var(--muted-foreground); margin-block-start: 0.125rem; }
+.pc-handle, .pc-time { font-family: inherit; border-radius: var(--r-sm); }
+.pc-handle:hover { color: var(--link); }
+.pc-line:focus-visible, .pc-handle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.pc-src { padding: 0.75rem 1rem 0; font-size: 0.78125rem; font-weight: 500; letter-spacing: 0; color: var(--muted-foreground); }
+.pc-src .ico { stroke: currentColor; }
+.post-card.is-explore .pc-head { padding-block-start: 0.5rem; }
+
+/* ---------- 3 · text ---------- */
+.pc-body { padding: 0.625rem 1rem 0; font-family: var(--font-sans); line-height: 1.55; color: var(--foreground); }
+.pc-body:dir(rtl) { font-family: var(--font-arabic); line-height: 1.8; }
+.post-card .tk-tag, .post-card .tk-mention, .post-card .post-link, .post-card .post-text__more { color: var(--link); }
+.post-card .post-link:hover { color: var(--link); text-decoration-thickness: 2px; }
+.post-card .post-text__more { min-block-size: 2rem; border-radius: var(--r-sm); }
+.post-card .post-text__more:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.pc-loc { margin: 0.5rem 1rem 0; font-size: 0.78125rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+
+/* ---------- 4 · media: round inside the square row ---------- */
+.pc-plate { margin: 0.75rem 1rem 0; border: 0; border-radius: var(--r-card); overflow: hidden; background: none; }
+.post-media { border-radius: var(--r-card); background: var(--border); }
+.post-media.count-1 .pm-cell.pm-natural { border-radius: var(--r-card); }
+.pm-natural img, .post-media.count-1 .pm-cell.pm-natural.is-sizing { background: var(--sunken); }
+.pm-reel { border: 0; border-radius: var(--r-card); }
+.pc-voice { margin: 0.75rem 1rem 0; }
+
+/* the quoted original inside a repost */
+.post-card .post-repost { margin: 0.75rem 1rem 0; padding: 0.75rem 0.875rem; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--background); }
+.post-card .post-repost:hover { border-color: var(--border); background: var(--muted); }
+.post-card .post-repost:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.post-card .post-repost.is-note { background: var(--muted); }
+.post-card .rp-name { color: var(--foreground); }
+.post-card .rp-handle, .post-card .rp-time, .post-card .rp-mark { color: var(--muted-foreground); }
+.post-card .rp-body { color: var(--text-secondary); }
+.post-card .rp-chip { border-color: var(--border); background: var(--muted); color: var(--text-secondary); }
+.post-card .rp-media { border-radius: var(--r-card); }
+
+/* ---------- 5 · actions ---------- */
+.pc-actions { margin-block-start: 0.25rem; }
+.pca { border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted-foreground); font-weight: 500; cursor: pointer; transition: background-color 0.14s, color 0.14s; }
+.pca:hover { background: var(--muted); color: var(--foreground); }
+.pca:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.pca.on { color: var(--like); }
+.pca.on .ico { fill: var(--like); stroke: var(--like); }
+.pca.saved { color: var(--primary); }
+.pca.saved .ico { fill: var(--primary); stroke: var(--primary); }
+.pca.active { color: var(--link); }
+.pca.active .ico { stroke: var(--link); }
+.pc-views { color: var(--muted-foreground); font-weight: 500; }
+.pc-views .ico { stroke: currentColor; opacity: 1; }
+
+/* the heart: a tap likes; holding it charges it and it catches fire (reds only) */
+.nb-heart { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.nb-heart .ico { transition: transform 0.15s ease-out; }
+.nb-heart.is-charging .ico { transform: scale(1.28); stroke: var(--like); transition-duration: 0.42s; }
+.nb-heart.is-charging .nb-fire { transform: scale(0.85); transition: transform 0.42s ease-out; }
+.nb-fire { inline-size: 1.375rem; block-size: 1.375rem; flex: 0 0 auto; overflow: visible; }
+.nb-fire path { stroke: none; }
+.nb-fire-heart { fill: var(--like); }
+.nb-fire-mid { fill: var(--like); opacity: 0.72; }
+.nb-fire-side { fill: var(--like); opacity: 0.46; }
+.nb-fire-flames { transform-origin: 50% 62%; animation: nb-flicker 1.1s ease-in-out infinite alternate; }
+@keyframes nb-flicker { from { transform: scale(1, 1); } to { transform: scale(0.95, 1.12); } }
+
+/* ---------- 6 · who reacted, friends' activity, a friend's comment ---------- */
+.pc-rx { margin: 0 1rem; min-block-size: 2rem; color: var(--muted-foreground); border-radius: var(--r-sm); }
+.pc-rx:hover { color: var(--foreground); }
+.pc-rx:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.pc-rx-marks { display: inline-flex; align-items: center; gap: 0.125rem; flex: 0 0 auto; }
+.pc-rx .ico { color: var(--like); fill: var(--like); stroke: var(--like); }
+.pc-rx .nb-fire { inline-size: 1rem; block-size: 1rem; }
+.pc-rx .nb-fire-flames { animation: none; }
+
+.sc-bar { padding: 0.375rem 1rem; color: var(--text-secondary); }
+button.sc-bar:hover .sc-text { color: var(--foreground); }
+.sc-bar:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.sc-bar.is-header { background: color-mix(in oklch, var(--link) 8%, transparent); border-block-end: 0; }
+.sc-bar.is-footer { color: var(--muted-foreground); background: var(--background); }
+.sc-face { box-shadow: 0 0 0 2px var(--background); }
+
+.fc-wrap { padding: 0.25rem 1rem 0.75rem; }
+.fc-bubble { background: var(--muted); border-radius: var(--r-xl); }
+.fc-name, .fc-text { color: var(--foreground); }
+.fc-meta { color: var(--muted-foreground); }
+.pc-viewall { color: var(--link); text-align: start; min-block-size: 2rem; }
+
+/* ---------- 7 · comments: under a card, and the thread on the post page ---------- */
+.pc-comments { padding: 0.25rem 1rem 1rem; border-block-start: 0; }
+.pc-clabel { margin: 0.25rem 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+.pc-cnote { padding: 0.625rem 0; font-size: 0.84375rem; color: var(--muted-foreground); }
+
+.pc-comments .cmt + .cmt, .nb-thread .cmt + .cmt { border-block-start: 0; padding-block-start: 0; }
+.pc-comments .cmt-bubble, .nb-thread .cmt-bubble { display: inline-block; max-inline-size: 100%; padding: 0.5rem 0.75rem; border: 0; border-radius: var(--r-xl); background: var(--muted); }
+.pc-comments .cmt-bubble p, .nb-thread .cmt-bubble p { margin-block-start: 0.125rem; font-family: var(--font-sans); font-size: 0.90625rem; line-height: 1.5; color: var(--foreground); overflow-wrap: break-word; }
+.pc-comments .cmt-name, .nb-thread .cmt-name { color: var(--foreground); border-radius: var(--r-sm); }
+.nb-thread .cmt-name { display: flex; align-items: center; gap: 0.3125rem; min-inline-size: 0; font-size: 0.84375rem; font-weight: 600; }
+.nb-thread .cmt-name[role="button"] { cursor: pointer; }
+.nb-thread .cmt-name:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nb-thread .cmt-name > b { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.nb-thread-to { display: inline-flex; align-items: center; gap: 0.25rem; flex: 0 0 auto; font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground); }
+.pc-comments .cmt-meta, .nb-thread .cmt-meta { padding-block: 0; padding-inline: 0.5rem 0; gap: 0 0.25rem; flex-wrap: wrap; color: var(--muted-foreground); font-weight: 500; }
+.pc-comments .cmt-meta button, .nb-thread .cmt-meta button {
+  display: inline-flex; align-items: center; gap: 0.25rem; min-block-size: 2.75rem; padding: 0 0.375rem;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted-foreground); font: inherit; font-weight: 600; cursor: pointer;
+}
+.pc-comments .cmt-meta button:hover, .nb-thread .cmt-meta button:hover { color: var(--foreground); }
+.pc-comments .cmt-meta button:focus-visible, .nb-thread .cmt-meta button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.pc-comments .cmt-meta .is-liked, .nb-thread .cmt-meta .is-liked { color: var(--like); }
+.pc-comments .cmt-meta .is-liked .ico, .nb-thread .cmt-meta .is-liked .ico { fill: var(--like); stroke: var(--like); }
+.nb-thread .cmt-meta .is-danger { color: var(--danger); }
+.pc-comments .cmt-when, .nb-thread .cmt-meta > span { margin-inline-start: 0.375rem; font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+.nb-thread .cmt { display: flex; gap: 0.625rem; margin-block-start: 0.75rem; min-inline-size: 0; }
+.nb-thread .cmt > :first-child { flex: 0 0 auto; }
+.nb-thread .cmt-col { flex: 1 1 0; min-inline-size: 0; }
+.nb-thread .cmt-reply { margin-block-start: 0.5rem; }
+.nb-thread .cmt-toggle { display: inline-flex; align-items: center; gap: 0.375rem; min-block-size: 2.75rem; padding: 0 0.5rem; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--link); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.nb-thread .cmt-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+/* the comment box: a round well with a round send button */
+.pc-comments .cmt-box, .nb-thread .cmt-box.nb-thread-box {
+  display: flex; align-items: center; gap: 0.375rem; min-inline-size: 0;
+  padding: 0.1875rem; padding-inline-start: 0.375rem;
+  border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--muted);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.nb-thread .cmt-box.nb-thread-box { margin-block: 0 0.5rem; }
+.pc-comments .cmt-box { padding-inline-start: 0.875rem; }
+.pc-comments .cmt-box:focus-within, .nb-thread .cmt-box.nb-thread-box:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 22%, transparent); }
+.nb-thread .cmt-box.nb-thread-box > :not(.avatar):not(button) { flex: 1 1 0; min-inline-size: 0; }
+.pc-comments .cmt-box .field, .nb-thread .cmt-box.nb-thread-box .field {
+  flex: 1 1 0; min-inline-size: 0; block-size: 2.375rem; padding-inline: 0.375rem;
+  border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0;
+  font-family: var(--font-sans); font-style: normal; font-size: 0.875rem; color: var(--foreground);
+}
+.pc-comments .cmt-box .field::placeholder, .nb-thread .cmt-box.nb-thread-box .field::placeholder { color: var(--placeholder); }
+.pc-comments .cmt-box .icon-btn, .nb-thread .cmt-box.nb-thread-box .icon-btn {
+  flex: 0 0 auto; inline-size: 2.375rem; block-size: 2.375rem; border: 0; border-radius: var(--r-pill);
+  background: var(--primary); color: var(--primary-foreground);
+}
+.pc-comments .cmt-box .icon-btn:hover, .nb-thread .cmt-box.nb-thread-box .icon-btn:hover { background: color-mix(in oklch, var(--primary) 88%, var(--background)); color: var(--primary-foreground); }
+.pc-comments .cmt-box .icon-btn:disabled, .nb-thread .cmt-box.nb-thread-box .icon-btn:disabled { opacity: 0.45; }
+.nb-thread .cmt-box.nb-thread-box .icon-btn[aria-label="Close"] { background: transparent; color: var(--muted-foreground); }
+
+/* (8 · story tray: moved to components/StoriesRail.jsx as Tailwind classes) */
+
+/* ---------- 9 · reels strip inside the feed ---------- */
+.ru-wrap { padding: 0.75rem 0; background: var(--background); }
+.ru-head { padding-block: 0 0.25rem; padding-inline: 1rem 0.5rem; color: var(--muted-foreground); }
+.ru-head h3 { font-size: 1rem; color: var(--foreground); }
+.ru-all { min-block-size: 2.75rem; padding-inline: 0.75rem; border-radius: var(--r-pill); color: var(--link); }
+.ru-all:hover { background: var(--muted); }
+.ru-all:focus-visible, .ru-tile:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ru-strip { padding: 0 1rem; gap: 0.5rem; }
+.ru-tile { border-radius: var(--r-card); }

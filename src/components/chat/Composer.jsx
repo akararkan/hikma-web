@@ -24,12 +24,20 @@
 import React from 'react'
 import { Icon, showToast } from '../ui.jsx'
 import { MentionBox } from '../MentionBox.jsx'
+import { useVideoLimit } from '../useVideoLimit.js'
 import { ModerationAlert } from '../Moderation.jsx'
 import { isModerationError } from '../../lib/moderation.js'
 import { Popover } from './Popover.jsx'
 import { ACTIVITY, uploadActivityOf } from './activity.js'
-import { validateFiles, fmtBytes } from '../../lib/fileMeta.js'
+import { fmtBytes } from '../../lib/fileMeta.js'
 import FileChip from '../FileChip.jsx'
+import { checkSelection, isDuplicateSelection, selectionErrorText } from '../../lib/chatMedia.js'
+import { currentVideoLang } from '../../lib/videoLimit.js'
+import { useVoiceRecorder } from './useVoiceRecorder.js'
+import { MicButton, VoiceRecorderBar } from './VoiceRecorderBar.jsx'
+import { AttachMenu } from './AttachMenu.jsx'
+import { mentionsEveryone, activeMentionQuery } from '../../lib/chatGroups.js'
+import { VIEW_ONCE_LABEL } from '../../lib/chatExtras.js'
 
 const EMOJI = [
   '😀', '😁', '😂', '🤣', '😊', '😇', '🙂', '😉',
@@ -42,51 +50,15 @@ const EMOJI = [
 
 /** Cap: the backend accepts 8000 chars for a message body. */
 const MAX_BODY = 8000
-/** Attachments per message — keeps one upload request sane. */
-const MAX_FILES = 10
+
+/* Selected attachments are kept PER CONVERSATION while the page lives: switching chats and coming back finds the tray
+   exactly as it was left (spec: drafts keep text, voice and selected attachments). Only the File objects are stored —
+   preview URLs are re-created on restore, so none of them outlives the component that made it. */
+const trays = new Map()
 
 const isFinePointer = () =>
   typeof window !== 'undefined' &&
   window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
-
-/** seconds → "0:07" */
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-
-/** Bars sampled from a finished voice recording — matches VoiceNote's
- *  WAVE_BARS so the sender's bubble and every receiver draw the note's REAL
- *  amplitude shape instead of the id-seeded synthetic one. */
-const VOICE_PEAKS = 40
-
-/** Blob → { waveform, durationMs }. The waveform is base64 peak bytes
- *  (VoiceNote's `peaksOf` wire format: one byte per bar, 0–255), decoded at
- *  8kHz mono — peaks need no fidelity, only shape. `durationMs` is the
- *  decoder's EXACT length: the recording timer floor-counts whole seconds,
- *  and a 4.7s note reported as 4000ms makes the played line hit 100% with
- *  sound still playing. Fails soft: any decode problem returns nulls, the
- *  players fall back to the synthetic shape and the timer's count. */
-async function waveformOf(blob) {
-  try {
-    const buf = await blob.arrayBuffer()
-    const audio = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(buf)
-    const durationMs = Math.round((audio.duration || 0) * 1000) || null
-    const data = audio.getChannelData(0)
-    if (!data.length) return { waveform: null, durationMs }
-    const step = Math.max(1, Math.floor(data.length / VOICE_PEAKS))
-    let out = ''
-    for (let i = 0; i < VOICE_PEAKS; i++) {
-      let peak = 0
-      const end = Math.min(data.length, (i + 1) * step)
-      // Stride through the bin: a true max over every sample of a 5-minute
-      // note is work the eye cannot see at 40-bar resolution.
-      for (let j = i * step; j < end; j += 16) {
-        const v = Math.abs(data[j])
-        if (v > peak) peak = v
-      }
-      out += String.fromCharCode(Math.min(255, Math.round(peak * 255)))
-    }
-    return { waveform: btoa(out), durationMs }
-  } catch { return { waveform: null, durationMs: null } }
-}
 
 /** seconds → "24h" / "7d" / "90d" — the disappearing-timer badge. */
 function ttlLabel(secs) {
@@ -164,6 +136,14 @@ export function Composer({
   onOpenScheduled,
   onExtras,
   scheduledCount = 0,
+  /* Attach menu extras (chat v2): `onLocation` opens the location sheet; `allowed` greys entries a group's permissions
+     forbid ({ media, polls }); `onExtras(kind)` opens the poll / contact composer. */
+  onLocation,
+  /* Group mentions: `canMentionEveryone` (admins) offers @everyone; anyone else typing it is told the server will refuse. */
+  canMentionEveryone = false,
+  memberCount = 0,
+  allowed = { media: true, polls: true },
+  isGroup = false,
   disappearingSeconds = 0,
   /* Slow mode: one message per window for NON-admins (the owner and admins
      are exempt server-side). `0` means off, and it is off for an exempt
@@ -171,17 +151,24 @@ export function Composer({
      component never has to know who is an admin. */
   slowModeSeconds = 0,
   placeholder = 'Write a message…',
+  /* View once (backend §15.2): offered for exactly one photo in the tray, or a recorded voice message — never in
+     message requests or Saved messages (the page decides). */
+  allowViewOnce = false,
+  /* Send-later horizon (server default 365 days; SCHEDULED_TOO_FAR beyond it). */
+  scheduleMaxDays = 365,
 }) {
   const [files, setFiles] = React.useState([])
+  const [viewOnce, setViewOnce] = React.useState(false)
+  const voiceOnceRef = React.useRef(false)
+  const [voiceOnce, setVoiceOnce] = React.useState(false)
+  const setVoiceOnceBoth = (v) => { voiceOnceRef.current = v; setVoiceOnce(v) }
   const [emojiOpen, setEmojiOpen] = React.useState(false)
   const [schedOpen, setSchedOpen] = React.useState(false)
   const [customWhen, setCustomWhen] = React.useState('')
   /* The presets and the "no earlier than" floor are stamped ONCE, when the
      picker opens — reading the clock while rendering is impure and would also
      let "Tonight" quietly disappear out from under an open menu at 20:00. */
-  const [schedWindow, setSchedWindow] = React.useState({ rows: [], min: '' })
-  const [recording, setRecording] = React.useState(false)
-  const [recSecs, setRecSecs] = React.useState(0)
+  const [schedWindow, setSchedWindow] = React.useState({ rows: [], min: '', max: '' })
   const [dragging, setDragging] = React.useState(false)
   // Send is async; without an in-flight flag the button swaps to the MIC as
   // soon as the draft clears, so a double-click's second hit started a
@@ -201,11 +188,10 @@ export function Composer({
   const dragDepthRef = React.useRef(0)   // dragenter/leave pair counter — see the root div
   const fileRef = React.useRef(null)
   const imageRef = React.useRef(null)
+  const audioRef = React.useRef(null)
   const emojiWrapRef = React.useRef(null)
   const emojiBtnRef = React.useRef(null)
   const schedBtnRef = React.useRef(null)
-  const recRef = React.useRef({ recorder: null, chunks: [], stream: null, timer: null, cancelled: false })
-  const secsRef = React.useRef(0)          // `onstop` fires from a stale closure — read the ref
   const previewsRef = React.useRef([])
 
   const text = draft
@@ -254,30 +240,6 @@ export function Composer({
     return () => ro.disconnect()
   }, [resize])
 
-  /* ---------- focus + reset when the conversation or context changes ---------- */
-  /* Mirrors the prop for the async tail of recorder.onstop: the waveform
-     decode awaits AFTER cleanupRecorder has nulled recRef.recorder, so the
-     abort below can no longer see that a recording (now an encode) is in
-     flight. The ref lets onstop notice the switch itself. */
-  const convoIdRef = React.useRef(conversationId)
-  React.useEffect(() => {
-    convoIdRef.current = conversationId
-    setFiles([])
-    setEmojiOpen(false)
-    setSchedOpen(false)
-    setCustomWhen('')
-    /* Switching conversations must ABORT any recording in progress. The
-       Composer does not unmount between chats (same element, new props), so
-       the unmount teardown never fires here — without this an in-flight voice
-       note would be delivered into whichever chat you happened to land on.
-       Guarded on the ref so the first mount is a no-op. */
-    const r = recRef.current
-    if (r.recorder) {
-      r.cancelled = true
-      try { r.recorder.stop() } catch { /* onstop still runs cleanup */ }
-    }
-  }, [conversationId])
-
   React.useEffect(() => {
     if (replyTo || editing) taRef.current?.focus()
   }, [replyTo, editing])
@@ -305,26 +267,45 @@ export function Composer({
     previewsRef.current = previewsRef.current.filter(u => !dead.has(u))
   }, [])
 
+  /* ---------- focus + reset when the conversation or context changes ---------- */
+  const filesRef = React.useRef([])
+  React.useEffect(() => { filesRef.current = files })
+  const trayOwner = React.useRef(conversationId)
+  React.useEffect(() => {
+    // Park the conversation we are leaving, then restore the one we arrive in.
+    if (trayOwner.current && trayOwner.current !== conversationId) trays.set(trayOwner.current, filesRef.current.map(t => t.file))
+    trayOwner.current = conversationId
+    const parked = trays.get(conversationId) || []
+    trays.delete(conversationId)
+    setFiles(parked.map(f => ({ file: f, url: f.type.startsWith('image/') || f.type.startsWith('video/') ? previewFor(f) : null })))
+    setEmojiOpen(false)
+    setSchedOpen(false)
+    setCustomWhen('')
+    /* A recording in progress is NOT aborted here any more: useVoiceRecorder stops it and keeps it as the draft of the
+       conversation it was made in, so switching chats never loses (or misdelivers) a voice message. */
+  }, [conversationId, previewFor])
+
   /* ---------- emoji popover dismissal ---------- */
   /* Dismissal is Popover's — the picker portals to <body>, so a
      contains() test against this wrapper would read every emoji click as an
      outside click and close before the character was inserted. */
 
+  useVideoLimit('chat')   // the 30 MiB video rule, read from the server once so the pre-check matches it
   /* ---------- attachments ---------- */
   const addFiles = React.useCallback((incoming) => {
     const picked = Array.from(incoming || []).filter(Boolean)
     if (!picked.length) return
-    /* Fail fast on doomed files (size cap / blocked type) BEFORE the tray:
-       waiting through a 100MB upload the server is guaranteed to refuse is
-       the worst version of this error. The server re-checks everything. */
-    const { ok: list, errors } = validateFiles(picked, 'chat')
-    errors.forEach(({ file, reason }) => showToast(`${file.name}: ${reason}`))
-    if (!list.length) return
+    /* Fail fast on doomed files (empty, blocked type, over the per-kind cap, over the attachment/photo count) BEFORE the
+       tray: waiting through a 100MB upload the server is guaranteed to refuse is the worst version of this error. The
+       server re-checks everything (413 + a localized code). Sentences are in the reader's language. */
+    const lang = currentVideoLang()
     setFiles(prev => {
-      const room = MAX_FILES - prev.length
-      if (room <= 0) { showToast(`Up to ${MAX_FILES} attachments per message`); return prev }
-      if (list.length > room) showToast(`Only ${room} more attachment${room === 1 ? '' : 's'} fit`)
-      const added = list.slice(0, room).map(f => ({
+      const { ok: list, errors } = checkSelection(picked, { already: prev.map(t => t.file) })
+      errors.forEach(p => showToast(selectionErrorText(p, lang)))
+      const dup = list.filter(f => isDuplicateSelection(f, prev.map(t => t.file)))
+      if (dup.length) showToast(`${dup[0].name} was already selected.`)
+      if (!list.length) return prev
+      const added = list.map(f => ({
         file: f,
         url: f.type.startsWith('image/') || f.type.startsWith('video/') ? previewFor(f) : null,
       }))
@@ -343,6 +324,14 @@ export function Composer({
   }, [restageFiles, addFiles, onRestaged])
 
   const removeFile = (idx) => setFiles(prev => prev.filter((_, i) => i !== idx))
+  /* Reorder the selection (an album is sent in this order). dir = -1 earlier, +1 later. */
+  const moveFile = (idx, dir) => setFiles(prev => {
+    const to = idx + dir
+    if (to < 0 || to >= prev.length) return prev
+    const next = prev.slice()
+    ;[next[idx], next[to]] = [next[to], next[idx]]
+    return next
+  })
 
   const onPaste = (e) => {
     const items = Array.from(e.clipboardData?.files || [])
@@ -408,9 +397,11 @@ export function Composer({
       setProgress(0)
       // The receiver sees "sending a photo…" for as long as the upload runs.
       try {
+        const once = viewOnce && allowViewOnce && payload.length === 1 && (payload[0]?.type || '').startsWith('image/')
         await withActivity(uploadActivityOf(payload), () => onSendFiles?.({
           files: payload, body,
           onProgress: setProgress, signal: controller.signal,
+          viewOnce: once || undefined,
         }))
       }
       /* A cancel keeps the tray exactly like a refusal does — the user chose
@@ -421,6 +412,7 @@ export function Composer({
         // Functional, because a file picked DURING the upload must survive.
         setFiles(prev => prev.filter(f => !tray.includes(f)))
         revokeTray(tray)
+        setViewOnce(false)
       }
       return
     }
@@ -449,7 +441,7 @@ export function Composer({
       taRef.current?.focus()
     }
   }, [sending, text, files, editing, onCommitEdit, onDraftChange, onSendFiles, onSendText,
-      revokeTray, stopTyping, withActivity, slowModeSeconds])
+      revokeTray, stopTyping, withActivity, slowModeSeconds, viewOnce, allowViewOnce])
 
   /* One interval for the whole countdown, torn down when it reaches zero —
      not a fresh timeout per tick, which would drift. */
@@ -487,131 +479,20 @@ export function Composer({
     if (v.trim()) onTyping?.(true, ACTIVITY.TYPING)
   }
 
-  /* ---------- voice notes ---------- */
-  const cleanupRecorder = React.useCallback(() => {
-    const r = recRef.current
-    clearInterval(r.timer)
-    r.timer = null
-    r.stream?.getTracks?.().forEach(t => { try { t.stop() } catch { /* noop */ } })
-    r.stream = null
-    r.recorder = null
-    r.chunks = []
-    secsRef.current = 0
-    setRecording(false)
-    setRecSecs(0)
-  }, [])
-
-  /* Teardown must run ONLY on unmount. An earlier version listed
-     [cleanupRecorder, stopTyping] as deps — but `stopTyping` closes over
-     `onTyping`, which the parent passes as an inline arrow, so its identity
-     changed on every ChatPage render (a typing tick, a presence tick, any
-     incoming message). React then ran this effect's CLEANUP between renders,
-     which cancelled and stopped the MediaRecorder: recording a voice note was
-     killed by unrelated activity in the thread. The teardown reads its
-     collaborators through a ref so the dep array can stay genuinely empty. */
-  const teardownRef = React.useRef(null)
-  React.useEffect(() => {
-    // latest-ref: refreshed after every render, never read during one
-    teardownRef.current = () => {
-      recRef.current.cancelled = true
-      try { recRef.current.recorder?.stop() } catch { /* noop */ }
-      cleanupRecorder()
-      stopTyping()
-    }
+  /* ---------- voice messages ----------
+     The whole recorder (permission states, hold/slide gestures, pause, preview, countdown, drafts, no-sound warning)
+     lives in useVoiceRecorder + VoiceRecorderBar. A finished recording lands here as a File with its sampled waveform
+     and exact duration, and rides the normal attachment send with `voice: true`. */
+  const rec = useVoiceRecorder({
+    conversationId,
+    onActivity: (on) => { if (on) onTypingRef.current?.(true, ACTIVITY.RECORDING_VOICE); else stopTyping() },
+    onReady: ({ file, durationMs, waveform }) => {
+      const once = voiceOnceRef.current && allowViewOnce
+      setVoiceOnceBoth(false)
+      return withActivity(ACTIVITY.SENDING_VOICE,
+        () => onSendFiles?.({ files: [file], body: '', durationMs, waveform, voice: true, viewOnce: once || undefined }))
+    },
   })
-  React.useEffect(() => () => { teardownRef.current?.() }, [])
-
-  const startRecording = async () => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      showToast('Voice messages are not supported on this device')
-      return
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      /* Each browser is pinned to its KNOWN-GOOD recording, in the order that
-         picks it (isTypeSupported takes the first match):
-           · ogg/opus — Firefox's pick: it will not record mp4, and its WebM
-             output is UNDECODABLE IN CHROME ("demuxer seek failed"), which
-             silently kills a Firefox user's notes for most recipients.
-             Chrome and Firefox both play ogg/opus.
-           · webm/opus — Chrome/Edge's pick, and the format the whole pipeline
-             (upload classifier included) is proven against. Putting mp4 ahead
-             of it once flipped Chrome onto fragmented AAC-mp4 and broke every
-             new note — do not reorder these.
-           · AAC-in-mp4 — Safari's only option; playable everywhere. The bare
-             'audio/mp4' stays behind the pinned one because without the codec
-             pin it can mean opus-in-mp4, which Safari cannot decode. */
-      const mime = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm',
-        'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg']
-        .find(t => MediaRecorder.isTypeSupported?.(t)) || ''
-      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
-      const r = recRef.current
-      r.recorder = recorder
-      r.stream = stream
-      r.chunks = []
-      r.cancelled = false
-
-      recorder.ondataavailable = (e) => { if (e.data?.size) r.chunks.push(e.data) }
-      recorder.onstop = async () => {
-        const cancelled = r.cancelled
-        const blob = new Blob(r.chunks, { type: recorder.mimeType || 'audio/webm' })
-        const secs = secsRef.current            // state here is the start-of-recording snapshot
-        cleanupRecorder()
-        stopTyping()                            // retire "recording…" on every exit, cancel included
-        if (cancelled || blob.size < 900) return
-        const ext = (recorder.mimeType || '').includes('mp4') ? 'm4a'
-          : (recorder.mimeType || '').includes('ogg') ? 'ogg' : 'webm'
-        /* The part's Content-Type is the bare container — `blob.type` carries
-           the ';codecs=…' parameter, and a strict server-side whitelist that
-           matches whole strings reads the parameterised form as "not audio"
-           and files the note as a plain FILE. */
-        const file = new File([blob], `voice-${Date.now()}.${ext}`,
-          { type: (blob.type || 'audio/webm').split(';')[0] })
-        // The note's real shape and exact length, sampled before send: the
-        // sender's bubble draws both immediately and they ride the upload
-        // for every receiver.
-        const { waveform, durationMs } = await waveformOf(blob)
-        /* That decode is the first task boundary between "stopped" and the
-           optimistic insert — a conversation switch landing inside it slips
-           past the [conversationId] abort (recRef.recorder is already null).
-           Same rule as that abort: a switch cancels the note. */
-        if (convoIdRef.current !== conversationId) return
-        /* A voice note carries no text, so the server opens no moderation case
-           for it at all (an empty submission short-circuits to a passthrough)
-           — but `onSendFiles` can now REJECT, and an unhandled rejection out of
-           a MediaRecorder callback is not catchable by anything upstream. The
-           thread store has already shown whatever there was to show. */
-        try {
-          await withActivity(ACTIVITY.SENDING_VOICE,
-            () => onSendFiles?.({ files: [file], body: '', durationMs: durationMs ?? secs * 1000, waveform }))
-        } catch { /* reported by the store / the page */ }
-      }
-
-      recorder.start()
-      setRecording(true)
-      setRecSecs(0)
-      secsRef.current = 0
-      onTypingRef.current?.(true, ACTIVITY.RECORDING_VOICE)   // the mic is live NOW
-      r.timer = setInterval(() => {
-        secsRef.current += 1
-        setRecSecs(secsRef.current)
-        // keep the receiver's "recording a voice message…" alive; the context
-        // throttles this to one POST per ~3s
-        onTypingRef.current?.(true, ACTIVITY.RECORDING_VOICE)
-        // hard stop at 5 minutes so a forgotten recording can't grow unbounded
-        if (secsRef.current >= 300) { try { recorder.stop() } catch { /* noop */ } }
-      }, 1000)
-    } catch {
-      showToast('Microphone permission is required for voice messages')
-      cleanupRecorder()
-    }
-  }
-
-  const stopRecording = (cancel) => {
-    const r = recRef.current
-    r.cancelled = !!cancel
-    try { r.recorder?.stop() } catch { cleanupRecorder(); stopTyping() }
-  }
 
   /* ---------- locked (restricted / left / read-only) ---------- */
   if (disabled) {
@@ -624,6 +505,7 @@ export function Composer({
   }
 
   const canSend = (!!text.trim() || files.length > 0) && cooldown === 0
+  const disabledByCooldown = cooldown > 0
   const contextMsg = editing || replyTo
 
   return (
@@ -683,6 +565,24 @@ export function Composer({
         </div>
       )}
 
+      {isGroup && !editing && mentionsEveryone(text) && (
+        <div className="ch-ttlnote" role="status">
+          <Icon name="at" className="sm"/>
+          <span>{canMentionEveryone
+            ? <>This notifies <b>everyone</b>{memberCount ? ` (${memberCount} people)` : ''}, even if they muted the group.</>
+            : 'Only admins can mention everyone.'}</span>
+        </div>
+      )}
+      {isGroup && canMentionEveryone && !editing && (() => {
+        const mq = activeMentionQuery(text, text.length)
+        return mq && 'everyone'.startsWith(mq.query.toLowerCase()) && mq.query.toLowerCase() !== 'everyone' ? (
+          <button type="button" className="mn-everyone"
+            onClick={() => { onDraftChange?.(text.slice(0, mq.start) + '@everyone '); taRef.current?.focus() }}>
+            <Icon name="at" className="xs"/>everyone — notify all members
+          </button>
+        ) : null
+      })()}
+
       {contextMsg && (
         <div className={'ch-ctx' + (editing ? ' editing' : '')}>
           <Icon name={editing ? 'edit' : 'reply'} className="sm"/>
@@ -714,32 +614,45 @@ export function Composer({
             /* Visual media keep the thumbnail tile; everything else gets the
                shared FileChip (type badge + name + size) so the user knows
                exactly what they're about to send before the upload starts. */
-            f.url ? (
-              <div className="ch-tray-item" key={`${f.file.name}-${i}`}>
-                {f.file.type.startsWith('image/') && <img src={f.url} alt=""/>}
-                {f.file.type.startsWith('video/') && <video src={f.url} muted/>}
-                {!f.file.type.startsWith('image/') && (
-                  <span className="ch-tray-name">{f.file.name} · {fmtBytes(f.file.size)}</span>
-                )}
-                <button
-                  type="button"
-                  className="ch-tray-x"
-                  onClick={() => removeFile(i)}
-                  aria-label={`Remove ${f.file.name}`}
-                >
-                  <Icon name="close"/>
-                </button>
-              </div>
-            ) : (
-              <FileChip
-                key={`${f.file.name}-${i}`}
-                name={f.file.name}
-                size={f.file.size}
-                mime={f.file.type}
-                onRemove={() => removeFile(i)}
-              />
-            )
+            <div className="ch-tray-cell" key={`${f.file.name}-${i}`}>
+              {f.url ? (
+                <div className="ch-tray-item">
+                  {f.file.type.startsWith('image/') && <img src={f.url} alt=""/>}
+                  {f.file.type.startsWith('video/') && <video src={f.url} muted/>}
+                  {!f.file.type.startsWith('image/') && (
+                    <span className="ch-tray-name">{f.file.name} · {fmtBytes(f.file.size)}</span>
+                  )}
+                  <button
+                    type="button"
+                    className="ch-tray-x"
+                    onClick={() => removeFile(i)}
+                    aria-label={`Remove ${f.file.name}`}
+                  >
+                    <Icon name="close"/>
+                  </button>
+                </div>
+              ) : (
+                <FileChip
+                  name={f.file.name}
+                  size={f.file.size}
+                  mime={f.file.type}
+                  onRemove={() => removeFile(i)}
+                />
+              )}
+              {files.length > 1 && !sending && (
+                <span className="ch-tray-move" role="group" aria-label={`Reorder ${f.file.name}`}>
+                  <button type="button" disabled={i === 0} onClick={() => moveFile(i, -1)} aria-label="Move earlier" title="Move earlier"><Icon name="chevleft" className="xs"/></button>
+                  <button type="button" disabled={i === files.length - 1} onClick={() => moveFile(i, 1)} aria-label="Move later" title="Move later"><Icon name="chevright" className="xs"/></button>
+                </span>
+              )}
+            </div>
           ))}
+          {allowViewOnce && files.length === 1 && files[0].file.type.startsWith('image/') && !sending && (
+            <label className="ch-tray-vo">
+              <input type="checkbox" checked={viewOnce} onChange={(e) => setViewOnce(e.target.checked)}/>
+              View once <small>{VIEW_ONCE_LABEL}</small>
+            </label>
+          )}
           {progress != null && (
             <div className="ch-tray-progress">
               <span className="fchip-prog" role="progressbar"
@@ -762,23 +675,15 @@ export function Composer({
         </div>
       )}
 
-      {recording ? (
+      {rec.phase !== 'idle' ? (
         <div className="ch-inputrow">
-          <div className="ch-rec">
-            <span className="ch-rec-dot" aria-hidden="true"/>
-            <span className="ch-rec-time">{mmss(recSecs)}</span>
-            <span className="ch-rec-hint">Recording voice message…</span>
-            <button type="button" className="ch-rec-x" onClick={() => stopRecording(true)}>Cancel</button>
-          </div>
-          <button
-            type="button"
-            className="ch-send"
-            onClick={() => stopRecording(false)}
-            aria-label="Send voice message"
-            title="Send"
-          >
-            <Icon name="send"/>
-          </button>
+          {allowViewOnce && rec.phase === 'preview' && (
+            <label className="ch-tray-vo" title={VIEW_ONCE_LABEL}>
+              <input type="checkbox" checked={voiceOnce} onChange={(e) => setVoiceOnceBoth(e.target.checked)}/>
+              View once
+            </label>
+          )}
+          <VoiceRecorderBar rec={rec} disabledSend={disabledByCooldown}/>
         </div>
       ) : (
         <div className="ch-inputrow">
@@ -824,24 +729,24 @@ export function Composer({
             </Popover>
           </div>
 
-          <button
-            type="button"
-            className="ch-cbtn"
-            onClick={() => imageRef.current?.click()}
-            aria-label="Attach photo or video"
-            title="Photo or video"
-          >
-            <Icon name="image"/>
-          </button>
-          <button
-            type="button"
-            className="ch-cbtn"
-            onClick={() => fileRef.current?.click()}
-            aria-label="Attach a file"
-            title="File"
-          >
-            <Icon name="paperclip"/>
-          </button>
+          {/* Attach: photo/video, document, audio file, location, poll (groups), contact. Greyed entries are what the
+              group's permissions forbid; the server still enforces them. Drag-drop and paste work as before. */}
+          {!editing && (
+            <AttachMenu
+              allowed={allowed}
+              isGroup={isGroup}
+              onPickMedia={() => imageRef.current?.click()}
+              onPickFile={() => fileRef.current?.click()}
+              onPickAudio={() => audioRef.current?.click()}
+              onLocation={onLocation}
+              onPoll={onExtras ? () => onExtras('POLL') : undefined}
+              onContact={onExtras ? () => onExtras('CONTACT') : undefined}
+              onEvent={onExtras ? () => onExtras('EVENT') : undefined}
+            />
+          )}
+          {editing && (
+            <button type="button" className="ch-cbtn" disabled aria-label="Attachments are unavailable while editing" title="Attachments"><Icon name="paperclip"/></button>
+          )}
 
           <input
             ref={imageRef}
@@ -854,6 +759,14 @@ export function Composer({
           <input
             ref={fileRef}
             type="file"
+            multiple
+            hidden
+            onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
+          />
+          <input
+            ref={audioRef}
+            type="file"
+            accept="audio/*"
             multiple
             hidden
             onChange={(e) => { addFiles(e.target.files); e.target.value = '' }}
@@ -885,7 +798,7 @@ export function Composer({
               Hidden while editing: an edit changes a message's BODY, and none
               of these are a body. */}
           {!editing && !!onExtras && (
-            <button type="button" className="ch-cbtn" onClick={onExtras}
+            <button type="button" className="ch-cbtn" onClick={() => onExtras()}
               aria-label="Send a poll, location or contact" title="Poll · location · contact">
               <Icon name="qna"/>
             </button>
@@ -905,6 +818,8 @@ export function Composer({
                     setSchedWindow({
                       rows: schedulePresets(),
                       min: localStamp(new Date(Date.now() + 60000)).slice(0, 16),
+                      // The server refuses anything past its horizon (SCHEDULED_TOO_FAR).
+                      max: localStamp(new Date(Date.now() + scheduleMaxDays * 86400000)).slice(0, 16),
                     })
                   }
                   setSchedOpen(v => !v)
@@ -966,6 +881,7 @@ export function Composer({
                     aria-label="Pick a date and time"
                     value={customWhen}
                     min={schedWindow.min}
+                    max={schedWindow.max || undefined}
                     onChange={(e) => setCustomWhen(e.target.value)}
                   />
                   <button
@@ -1004,15 +920,7 @@ export function Composer({
               <Icon name={editing ? 'check' : 'send'}/>
             </button>
           ) : (
-            <button
-              type="button"
-              className="ch-send"
-              onClick={startRecording}
-              aria-label="Record a voice message"
-              title="Voice message"
-            >
-              <Icon name="mic"/>
-            </button>
+            <MicButton rec={rec}/>
           )}
         </div>
       )}

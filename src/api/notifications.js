@@ -109,7 +109,7 @@ function linkOf(dto) {
 
 export function notifFrom(dto) {
   return {
-    id: dto.id,
+    id: dto.id || dto.notificationId,           // the SSE `notification` event is the legacy flat map: its id key is `notificationId` (contract §2.4)
     type: dto.type,
     category: dto.category,                        // null for uncategorized kinds — render generic
     title: dto.title,
@@ -124,7 +124,7 @@ export function notifFrom(dto) {
     resourceId: dto.resourceId,
     resourceType: dto.resourceType,
     deepLink: linkOf(dto),
-    unread: dto.isRead === false,
+    unread: dto.isRead === false || (dto.isRead === undefined && !dto.readAt),   // the SSE flat map carries no isRead: a live row is unread
     readAt: dto.readAt || null,
     time: timeAgo(dto.createdAt),
     createdAt: dto.createdAt,            // raw ISO — used for date grouping in the inbox
@@ -260,7 +260,16 @@ function sharedConnect() {
     const d = parse(e)
     fan('onFeedNewPost', { postId: d?.postId || null, authorId: d?.authorId || null })
   })
-  es.addEventListener('unread-count', (e) => { beat(); fan('onUnreadCount', parse(e).count ?? 0) })
+  /* v2 carries {count, unseen, unread}: the TAB badge is `unseen` (rows never shown on screen), `unread` is what the inbox tints.
+     `onUnreadCount` keeps its one-number shape for existing consumers and now gets `unseen` when the server sends it. */
+  es.addEventListener('unread-count', (e) => {
+    beat()
+    const d = parse(e)
+    fan('onUnreadCount', d.unseen ?? d.count ?? 0)
+    fan('onCounts', { unseen: d.unseen ?? d.count ?? 0, unread: d.unread ?? d.count ?? 0 })
+  })
+  es.addEventListener('seen', (e) => { beat(); fan('onSeen', parse(e)) })
+  es.addEventListener('dismiss', (e) => { beat(); fan('onDismiss', parse(e)) })
   es.addEventListener('read', (e) => { beat(); fan('onRead', parse(e)) })
   es.addEventListener('deleted', (e) => { beat(); fan('onDeleted', parse(e)) })
   es.onerror = async () => {

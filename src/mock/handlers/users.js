@@ -12,7 +12,6 @@
                             owner too — mirrored here on purpose)
      SocialActionResponse / SocialStatusResponse
      FollowSuggestionResponse / UserStatsResponse
-     Topic / Madhhab rows (id + nameEn/nameAr/nameCkb)
      TagController.TrendingTag / TaggedContent / TagSuggestion
 
    COUNTS ARE DERIVED, NOT STORED. `followerCount` is a stored
@@ -89,15 +88,6 @@ const followingCountOf = (db, u) => (u?._followingBase ?? 0) + followingIdsOf(db
 
 /* ---------- DTO projections ---------- */
 
-function topicDto(s) {
-  return {
-    topicId: s?.topicId ?? s?.id ?? null,
-    nameEn: s?.nameEn || '',
-    nameAr: s?.nameAr || '',
-    nameCkb: s?.nameCkb || '',
-  }
-}
-
 function linkDto(l) {
   return {
     id: l.id,
@@ -152,10 +142,7 @@ function userResponse(db, u, viewerId) {
       location: p.location || '',
       academicTitle: p.academicTitle || '',
       institutionName: p.institutionName || '',
-      madhhabId: p.madhhabId ?? null,
-      madhhabName: p.madhhabName ?? null,
       websiteUrl: p.websiteUrl || '',
-      specializations: (p.specializations || []).map(topicDto),
       followerCount: followerCountOf(db, u),
       followingCount: followingCountOf(db, u),
       researchCount: p.researchCount ?? 0,
@@ -222,8 +209,8 @@ const USERNAME_RE = /^[a-zA-Z0-9._-]{3,50}$/
 /** Every text column /users/search matches on (Postgres FTS, mirrored loosely). */
 function userHaystack(u) {
   const p = u.profile || {}
-  return norm([u.fname, u.lname, u.username, p.displayName, p.academicTitle, p.institutionName, p.selfDescriber,
-    ...(p.specializations || []).flatMap(s => [s.nameEn, s.nameAr, s.nameCkb])].filter(Boolean).join(' '))
+  return norm([u.fname, u.lname, u.username, p.displayName, p.academicTitle, p.institutionName, p.selfDescriber]
+    .filter(Boolean).join(' '))
 }
 
 /** The author of a row in ANOTHER domain's fixture — spelled a few ways
@@ -255,34 +242,27 @@ function uploadedImageUrl(body, fallback) {
   return fallback
 }
 
-/** WhoToFollowService#reason, in the demo's four languages.
- *  The live backend hard-codes these English literals; the fixture is a
- *  four-language rehearsal, so a card in Arabic mode must not read
- *  "Verified Scholar". Wire shape is unchanged — still one plain string. */
+/** WhoToFollowService#reason, in the demo's four languages. There are no account types any more, so every
+ *  suggestion carries the same neutral reason. Wire shape is unchanged — still one plain string. */
 const WHY_FOLLOW = {
-  SCHOLAR: { en: 'Verified Scholar', ar: 'عالِم موثَّق', ku: 'زانای پشتڕاستکراوە', tr: 'Doğrulanmış âlim' },
-  RESEARCHER: { en: 'Verified Researcher', ar: 'باحث موثَّق', ku: 'لێکۆڵەری پشتڕاستکراوە', tr: 'Doğrulanmış araştırmacı' },
   USER: { en: 'Suggested for you', ar: 'مقترَح لك', ku: 'پێشنیارکراو بۆ تۆ', tr: 'Sizin için önerildi' },
 }
-const whyFollow = (role, lang) => {
-  const node = WHY_FOLLOW[role] || WHY_FOLLOW.USER
+const whyFollow = (_role, lang) => {
+  const node = WHY_FOLLOW.USER
   return node[lang] || node.en
 }
 
-/** WhoToFollowService#whoToFollow — SCHOLAR → RESEARCHER → USER, then follower
- *  count DESC; self-excluded, already-followed excluded, block-filtered in
+/** WhoToFollowService#whoToFollow — follower count DESC (no account-type ranking); self-excluded, already-followed excluded, block-filtered in
  *  BOTH directions. Shared, because `me/suggestions` documents itself as
  *  falling back to exactly this list when the suggestion partition is empty. */
 function whoToFollowRows(db, lang, limit) {
   const me = meId(db)
-  const rank = (u) => (u.role === 'SCHOLAR' ? 0 : u.role === 'RESEARCHER' ? 1 : 2)
   return list(db, 'users')
     .filter(u => String(u.id) !== String(me)
       && !isFollowing(db, me, u.id)
       && !isBlocking(db, me, u.id)
       && !isBlocking(db, u.id, me))
-    .sort((a, b) => rank(a) - rank(b)
-      || followerCountOf(db, b) - followerCountOf(db, a)
+    .sort((a, b) => followerCountOf(db, b) - followerCountOf(db, a)
       || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
     .slice(0, limit)
     .map(u => followSuggestion(db, u, { mutualCount: 0, reason: whyFollow(u.role, lang) }))
@@ -343,9 +323,7 @@ export const routes = [
     m: 'GET', p: /^\/api\/v1\/users\/search$/,
     fn: (db, { query }) => {
       const q = norm(query.q)
-      const eligible = String(query.eligibleContributor) === 'true'
       const rows = list(db, 'users')
-        .filter(u => !eligible || u.role === 'RESEARCHER' || u.role === 'SCHOLAR')
         .filter(u => !q || userHaystack(u).includes(q))
       return page(rows.map(u => userResponse(db, u, meId(db))), paging(query))
     },
@@ -390,25 +368,6 @@ export const routes = [
     fn: (db) => userResponse(db, meUser(db), meId(db)),
   },
   {
-    /* §10.8 — REPLACE-ALL and transactional: one unknown topicId 404s the whole
-       request and nothing is applied. */
-    m: 'PATCH', p: /^\/api\/v1\/users\/me\/profile\/specializations$/,
-    fn: (db, { body }) => {
-      const me = meUser(db)
-      const rows = Array.isArray(body?.specializations) ? body.specializations : []
-      const next = rows
-        .slice()
-        .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
-        .map(r => {
-          const t = list(db, 'topics').find(x => Number(x.id) === Number(r.topicId ?? r))
-          if (!t) throw mockError(404, 'TOPIC_NOT_FOUND', `Topic ${r.topicId ?? r} not found`)
-          return { topicId: t.id, nameEn: t.nameEn, nameAr: t.nameAr, nameCkb: t.nameCkb }
-        })
-      me.profile.specializations = next
-      return userResponse(db, me, me.id)
-    },
-  },
-  {
     m: 'POST', p: /^\/api\/v1\/users\/me\/profile\/avatar$/,
     fn: (db, { body }) => {
       /* The NSFW image gate screens avatars like everything else — rename a
@@ -440,8 +399,7 @@ export const routes = [
   },
   {
     /* §10.3 — UpdateUserProfileRequest. A null/absent field is left alone;
-       an empty string clears. `madhhabId` re-resolves the English name, which
-       is the only one the wire carries. */
+       an empty string clears. */
     m: 'PATCH', p: /^\/api\/v1\/users\/me\/profile$/,
     fn: (db, { body }) => {
       const me = meUser(db)
@@ -452,12 +410,6 @@ export const routes = [
       }
       for (const k of ['isForHire', 'isProfileLocked']) {
         if (b[k] !== undefined && b[k] !== null) p[k] = !!b[k]
-      }
-      if (b.madhhabId !== undefined) {
-        const m = list(db, 'madhhabs').find(x => Number(x.id) === Number(b.madhhabId))
-        if (b.madhhabId !== null && !m) throw mockError(404, 'MADHHAB_NOT_FOUND', 'Madhhab not found')
-        p.madhhabId = m ? m.id : null
-        p.madhhabName = m ? m.nameEn : null
       }
       return userResponse(db, me, me.id)
     },
@@ -560,7 +512,7 @@ export const routes = [
   /* ---------- identity (§9) ---------- */
   /* `localStorage.ika_mock_role = 'ADMIN'` promotes the mock identity for this
      device only. Without it the staff screens are unreachable in the one mode
-     built to demo them: the fixture's `me` is a SCHOLAR, so RequireRole refuses
+     built to demo them: the fixture's `me` is a plain USER, so RequireRole refuses
      /admin/search and /admin/moderation and the whole moderation console can
      only be seen against a live backend with a real admin account. The override
      is read per request (not cached) so it can be flipped from the console
@@ -726,19 +678,6 @@ export const routes = [
     fn: (db, { params }) => userResponse(db, userOr404(db, params[0]), meId(db)),
   },
 
-  /* ---------- knowledge taxonomy (TAXONOMY §1-2) ----------
-     Rows are the JPA entities verbatim: id + all three name columns. Blank `q`
-     is the full vocabulary; otherwise a case-insensitive contains across
-     nameEn / nameAr / nameCkb, exactly as KnowledgeController does it. */
-  {
-    m: 'GET', p: /^\/api\/v1\/topics$/,
-    fn: (db, { query }) => vocabulary(list(db, 'topics'), query.q),
-  },
-  {
-    m: 'GET', p: /^\/api\/v1\/madhhabs$/,
-    fn: (db, { query }) => vocabulary(list(db, 'madhhabs'), query.q),
-  },
-
   /* ---------- tags (SEARCH_API §7) ---------- */
   {
     m: 'GET', p: /^\/api\/v1\/tags\/trending$/,
@@ -812,14 +751,8 @@ export const routes = [
   },
 ]
 
-/* ---------- taxonomy / tag helpers (below the table so the routes read first) ---------- */
+/* ---------- tag helpers (below the table so the routes read first) ---------- */
 
-function vocabulary(rows, q) {
-  const needle = norm(q)
-  const out = rows.map(r => ({ id: r.id, nameEn: r.nameEn || '', nameAr: r.nameAr || '', nameCkb: r.nameCkb || '' }))
-  if (!needle) return out
-  return out.filter(r => norm(r.nameEn).includes(needle) || norm(r.nameAr).includes(needle) || norm(r.nameCkb).includes(needle))
-}
 
 const TAG_SCOPES = ['QUESTION', 'RESEARCH', 'POST', 'REEL', 'ALL']
 function tagScope(s) {

@@ -1,32 +1,34 @@
 /* =========================================================
-   Auth page — sign in / create account (live).
+   Sign-in page (live), at /login.
+   Look: one centred card on the page colour, the brand panel beside it from 1200px (components/nibras/AuthFrame.jsx — the
+   same frame the phone sign-up uses). Creating an account is the phone flow at /signup (pages/signup/*); this page only links to it.
+   shadcn Input / InputOTP / Button; every rule about what is sent and when is unchanged.
    ========================================================= */
 import React from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
-import { Icon, BrandMark } from '../components/ui.jsx'
+import { REGEXP_ONLY_DIGITS } from 'input-otp'
+import { Icon } from '../components/ui.jsx'
+import { AuthFrame } from '../components/nibras/AuthFrame.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
+import { signupText } from '@/lib/signupStrings'
+import { NOTICE_KEYS } from '@/lib/signupFlow'
 import { useAuth } from '../context/AuthContext.jsx'
-import { api } from '../api/index.js'
-import { fieldErrorMap, duplicateField, isMfaCodeInvalid, isMfaChallengeDead } from '../api/errors.js'
-
-/* The documents the consent line covers, named in the order it names them.
-   These are PolicyService's keys verbatim — "Code of Conduct" (the old label)
-   is not one of them, so it could never have been shown or recorded. */
-const SIGNUP_POLICIES = ['terms', 'guidelines', 'privacy']
+import { destinationAfterAuth } from '../lib/guest/afterAuth.js'
+import { returnFromState } from '../lib/guest/returnPath.js'
+import { fieldErrorMap, isMfaCodeInvalid, isMfaChallengeDead } from '../api/errors.js'
 
 /* Map the API's errorCode (§4) to a friendly message — never branch on message
-   text (§18.1 #5). The codes below are the SERVER's verbatim, which is not what
-   this map used to guess at:
-     · Spring's auth failures all come through GlobalExceptionHandler prefixed
-       AUTH_* (AUTH_BAD_CREDENTIALS, not INVALID_CREDENTIALS);
-     · a taken email and a taken handle share ONE code — DuplicateResourceException
-       builds it as <RESOURCE>_DUPLICATE, i.e. USER_DUPLICATE for both — and are
-       only told apart by details.field. Its own message interpolates the value
-       ("User already exists with email: …"), so it must never be shown raw;
-     · bean validation answers VALIDATION_FAILED with a placeholder message
-       ("Check 'fieldErrors' for details") — the per-field message is the useful
-       one, and http.js already lifts fieldErrors onto the error. */
-function authError(e, mode) {
-  const field = e?.payload?.details?.field
+   text (§18.1 #5). The codes below are the SERVER's verbatim: Spring's auth
+   failures all come through GlobalExceptionHandler prefixed AUTH_*
+   (AUTH_BAD_CREDENTIALS, not INVALID_CREDENTIALS), and bean validation answers
+   VALIDATION_FAILED with a placeholder message ("Check 'fieldErrors' for
+   details") — the per-field message is the useful one, and http.js already
+   lifts fieldErrors onto the error. */
+function authError(e) {
   switch (e?.code) {
     case 'AUTH_BAD_CREDENTIALS':  return 'Wrong email/username or password.'
     /* isEnabled only ever goes false when the account is closed (softDelete) —
@@ -35,108 +37,66 @@ function authError(e, mode) {
     case 'AUTH_ACCOUNT_LOCKED':   return 'This account is locked. Please contact support.'
     case 'AUTH_ACCOUNT_EXPIRED':  return 'This account has expired. Please contact support.'
     case 'AUTH_CREDENTIALS_EXPIRED': return 'Your credentials have expired. Please reset your password.'
-    case 'USER_DUPLICATE':        return field === 'username'
-      ? 'That handle is already taken — please choose another.'
-      : 'That email is already registered — try signing in instead.'
     case 'VALIDATION_FAILED':     return e.fieldErrors?.[0]?.message || 'Please check your details and try again.'
-    default: return e?.message || (mode === 'SIGN_IN' ? 'Sign-in failed. Please try again.' : 'Could not create your account.')
+    default: return e?.message || 'Sign-in failed. Please try again.'
   }
 }
 
-/* Per-field server rejections → OUR input keys (error guide §2.4/§2.6):
-   VALIDATION_FAILED carries fieldErrors[] named after the register DTO
-   (fname/lname/username/email/password — the form shows one "full name"
-   input, so both name fields land on it; sign-in's `username` field is the
-   identifier input). USER_DUPLICATE is a 409 whose offending column arrives
-   in details.field — render it inline on that input, not as a banner. */
-function serverFieldErrs(e, mode) {
-  const rename = mode === 'SIGN_IN'
-    ? { username: 'identifier' }
-    : { fname: 'full', lname: 'full', username: 'handle' }
-  const out = fieldErrorMap(e, rename)
-  if (e?.code === 'USER_DUPLICATE') {
-    const f = duplicateField(e)
-    if (f === 'username') out.handle = 'That handle is already taken — please choose another.'
-    if (f === 'email') out.email = 'That email is already registered — try signing in instead.'
-  }
-  return out
+/* Per-field server rejections → OUR input keys (error guide §2.4/§2.6): VALIDATION_FAILED carries fieldErrors[] named after the
+   login DTO; its `username` field is the identifier input. */
+function serverFieldErrs(e) {
+  return fieldErrorMap(e, { username: 'identifier' })
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const HANDLE_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/
-
-// Suggest a handle from the full name until the user edits the handle themselves.
-function suggestHandle(name) {
-  return name.trim().toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/\s+/g, '.')
-    .replace(/[^a-z0-9._-]/g, '')
-    .replace(/\.{2,}/g, '.')
-    .slice(0, 30)
-}
-
-// 0 = empty · 1 = too short · 2 = fair · 3 = good · 4 = strong
-function pwScore(p) {
-  if (!p) return 0
-  if (p.length < 8) return 1
-  let s = 1
-  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++
-  if (/\d/.test(p)) s++
-  if (/[^A-Za-z0-9]/.test(p) || p.length >= 14) s++
-  return s
-}
-const PW_LABEL = ['', 'Too short', 'Fair', 'Good', 'Strong']
 
 // Client-side hints only — the server stays the authority (its errors are mapped above).
-function validate(mode, f, agree) {
+function validate(f) {
   const e = {}
-  if (mode === 'SIGN_IN') {
-    if (!f.identifier.trim()) e.identifier = 'Enter your email or username.'
-    if (!f.password) e.password = 'Enter your password.'
-  } else {
-    if (!f.full.trim()) e.full = 'Please tell us your name.'
-    const h = f.handle.trim()
-    if (!h) e.handle = 'Pick a handle — it’s your public @name.'
-    else if (!HANDLE_RE.test(h)) e.handle = '3–30 characters: lowercase letters, numbers, dots, dashes or underscores.'
-    const m = f.email.trim()
-    if (!m) e.email = 'Email is required.'
-    else if (!EMAIL_RE.test(m)) e.email = 'That doesn’t look like a valid email address.'
-    if (!f.password) e.password = 'Choose a password.'
-    else if (f.password.length < 8) e.password = 'Use at least 8 characters.'
-    if (!agree) e.agree = 'Please accept the Terms, Community Guidelines and Privacy Policy to continue.'
-  }
+  if (!f.identifier.trim()) e.identifier = 'Enter your email or username.'
+  if (!f.password) e.password = 'Enter your password.'
   return e
 }
 
-/* A policy link inside the consent <label>. New tab so a half-filled signup
-   form survives the read. The label's activation behaviour is already spec'd
-   to do nothing for clicks on an interactive descendant, so the checkbox will
-   not toggle — stopPropagation only keeps that true if a handler is ever put
-   on the label itself. */
-function PolicyLink({ to, children }) {
-  return (
-    <Link to={to} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()}>
-      {children}
-    </Link>
-  )
-}
+const FIELD_INPUT = 'h-11 rounded-lg ps-10'
+const TEXT_LINK = 'rounded-sm font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
 
 // Defined outside AuthPage so React keeps the same component identity across
 // renders — inline definition would remount inputs and drop focus per keystroke.
 function Field({ id, label, icon, error, hint, children }) {
   return (
-    <div className={'af' + (error ? ' bad' : '')}>
-      <label className="field-label" htmlFor={id}>{label}</label>
-      <div className="af-wrap">
-        <Icon name={icon} className="sm af-ico"/>
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative [&>.ico]:pointer-events-none [&>.ico]:absolute [&>.ico]:start-3 [&>.ico]:top-1/2 [&>.ico]:size-4 [&>.ico]:-translate-y-1/2 [&>.ico]:text-muted-foreground">
+        {icon && <Icon name={icon}/>}
         {children}
       </div>
       {error
-        ? <small className="af-err" role="alert">{error}</small>
-        : hint ? <small className="af-hint">{hint}</small> : null}
+        ? <p className="text-footnote text-danger" role="alert">{error}</p>
+        : hint ? <p className="text-footnote text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
+
+function FormAlert({ children }) {
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-card bg-danger-soft px-3 py-2.5 text-sm text-danger [&_.ico]:mt-0.5 [&_.ico]:size-4 [&_.ico]:flex-none">
+      <Icon name="alert"/><span className="min-w-0">{children}</span>
+    </div>
+  )
+}
+
+function Spinner() {
+  return <span aria-hidden="true" className="size-4 flex-none animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground"/>
+}
+
+function PaneHead({ title, lede }) {
+  return (
+    <div className="grid gap-1">
+      <h2 className="text-2xl font-bold leading-tight text-foreground">{title}</h2>
+      <p className="text-sm text-muted-foreground">{lede}</p>
+    </div>
+  )
+}
+
 
 /* ---------- second factor (two-factor-authentication.md §3) ----------
    Shown when /auth/login answers `mfaRequired` instead of a session. Three
@@ -205,76 +165,71 @@ function TwoFactorStep({ challenge, onCancel, onDone }) {
   const ss = String(left % 60).padStart(2, '0')
 
   return (
-    <form onSubmit={submit} noValidate>
-      <div className="af-pane">
-        <h2 className="auth-title">Two-step verification</h2>
-        <p className="auth-lede">
-          {recovery
-            ? 'Enter one of the recovery codes you saved when you turned on two-factor authentication.'
-            : 'Enter the 6-digit code from your authenticator app to finish signing in.'}
-        </p>
+    <form onSubmit={submit} noValidate className="grid gap-5">
+      <PaneHead title="Two-step verification"
+        lede={recovery
+          ? 'Enter one of the recovery codes you saved when you turned on two-factor authentication.'
+          : 'Enter the 6-digit code from your authenticator app to finish signing in.'}/>
 
-        <Field id={codeId} label={recovery ? 'Recovery code' : 'Authentication code'} icon="lock"
-          hint={left > 0 ? `This request expires in ${mm}:${ss}.` : undefined}>
-          <input ref={inputRef} id={codeId} className="field lg"
-            /* numeric keypad + OS autofill for the TOTP case only — a recovery
-               code is alphanumeric and would be mangled by both. */
-            inputMode={recovery ? 'text' : 'numeric'}
-            autoComplete={recovery ? 'off' : 'one-time-code'}
-            maxLength={recovery ? 32 : 6}
-            autoCapitalize="none" spellCheck={false}
-            placeholder={recovery ? 'xxxx-xxxx' : '000000'}
-            value={code}
-            onChange={e => setCode(recovery ? e.target.value.trim() : e.target.value.replace(/\D/g, ''))}/>
-        </Field>
+      <Field id={codeId} label={recovery ? 'Recovery code' : 'Authentication code'} icon={recovery ? 'lock' : undefined}
+        hint={left > 0 ? `This request expires in ${mm}:${ss}.` : undefined}>
+        {recovery ? (
+          /* A recovery code is alphanumeric: no numeric keypad, no OS one-time-code
+             autofill — both would mangle it. */
+          <Input ref={inputRef} id={codeId} className={cn(FIELD_INPUT, 'font-mono')}
+            inputMode="text" autoComplete="off" maxLength={32}
+            autoCapitalize="none" spellCheck={false} placeholder="xxxx-xxxx"
+            value={code} onChange={e => setCode(e.target.value.trim())}/>
+        ) : (
+          /* Six boxes over ONE real input, so the numeric keypad, paste and the
+             OS one-time-code autofill all still work. */
+          <InputOTP ref={inputRef} id={codeId} maxLength={6} pattern={REGEXP_ONLY_DIGITS}
+            inputMode="numeric" autoComplete="one-time-code"
+            value={code} onChange={v => setCode(String(v).replace(/\D/g, ''))}
+            containerClassName="justify-center">
+            <InputOTPGroup dir="ltr">
+              {[0, 1, 2, 3, 4, 5].map(i => <InputOTPSlot key={i} index={i} className="h-12 w-11 text-xl font-semibold tabular-nums"/>)}
+            </InputOTPGroup>
+          </InputOTP>
+        )}
+      </Field>
 
-        {error && <div className="auth-alert" role="alert"><Icon name="alert" className="sm"/><span>{error}</span></div>}
+      {error && <FormAlert>{error}</FormAlert>}
 
-        <button type="submit" className="btn btn-primary btn-lg btn-block mt-16" disabled={busy || !ready}>
-          {busy && <span className="auth-spin" aria-hidden="true"/>}
-          {busy ? 'Verifying…' : 'Verify and sign in'}
+      <Button type="submit" size="lg" className="h-11 w-full" disabled={busy || !ready}>
+        {busy && <Spinner/>}
+        {busy ? 'Verifying…' : 'Verify and sign in'}
+      </Button>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm">
+        <button type="button" className={TEXT_LINK} onClick={() => { setRecovery(r => !r); setCode(''); setError('') }}>
+          {recovery ? 'Use your authenticator app instead' : 'Use a recovery code instead'}
         </button>
-
-        <div className="auth-switch">
-          <a onClick={() => { setRecovery(r => !r); setCode(''); setError('') }}>
-            {recovery ? 'Use your authenticator app instead' : 'Use a recovery code instead'}
-          </a>
-          {' · '}
-          <a onClick={() => onCancel('')}>Back to sign in</a>
-        </div>
+        <button type="button" className={TEXT_LINK} onClick={() => onCancel('')}>Back to sign in</button>
       </div>
     </form>
   )
 }
 
-export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
-  const { login, completeTwoFactor, register } = useAuth()
+export function AuthPage() {
+  const { login, completeTwoFactor } = useAuth()
   const navigate = useNavigate()
   const loc = useLocation()
-  const [mode, setMode] = React.useState(initialMode)
-  const signIn = mode === 'SIGN_IN'
-  // identifier = the sign-in login id (username OR email); handle = public username, email = private address — kept separate (§8.2)
-  const [fields, setFields] = React.useState({ full:'', handle:'', identifier:'', email:'', password:'' })
+  /* where a login lands when nothing was held: the page that sent the person here, WITH its query string (a ?focus= must survive) */
+  const afterLogin = returnFromState(loc.state?.from)   // checked by the rules' parseRoute (lib/guest/returnPath.js): hostile or unknown → /reels
+  // identifier = the sign-in login id (username OR email)
+  const [fields, setFields] = React.useState({ identifier:'', password:'' })
   const [errs, setErrs] = React.useState({})
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [showPw, setShowPw] = React.useState(false)
   const [caps, setCaps] = React.useState(false)
-  const [agree, setAgree] = React.useState(false)
   /* The pending 2FA challenge, in memory only: {token, deadline}. Never
      persisted — it is a credential, and one that survives a reload would
      outlive the password entry that earned it. */
   const [challenge, setChallenge] = React.useState(null)
-  const handleTouched = React.useRef(false)
-  const firstRef = React.useRef(null)
-  const mounted = React.useRef(false)
-
-  // Focus the first field when the mode flips (not on first paint — that would
-  // pop the keyboard over the hero on phones).
-  React.useEffect(() => {
-    if (mounted.current) firstRef.current?.focus()
-    else mounted.current = true
-  }, [mode])
+  /* Why you are here, when the sign-up sent you: a number that already has an account ("sign in with your password"). */
+  const notice = NOTICE_KEYS[loc.state?.notice]
 
   /* Why you're here: http.js parks the reason when it force-ends a session
      (expired refresh; refresh-token REUSE gets its own "signed out of all
@@ -290,68 +245,42 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
 
   const set = k => e => {
     const v = e.target.value
-    setFields(f => {
-      const next = { ...f, [k]: v }
-      if (k === 'handle') {
-        handleTouched.current = v !== ''         // clearing it re-enables suggestions
-        next.handle = v.toLowerCase().replace(/\s+/g, '.')
-      }
-      if (k === 'full' && !handleTouched.current) next.handle = suggestHandle(v)
-      return next
-    })
+    setFields(f => ({ ...f, [k]: v }))
     setErrs(x => (x[k] ? { ...x, [k]: undefined } : x))
   }
 
   // Validate only the field being left — don't flag untouched fields early.
   const blur = k => () => {
-    const e = validate(mode, fields, agree)
+    const e = validate(fields)
     if (e[k]) setErrs(x => ({ ...x, [k]: e[k] }))
   }
 
-  const switchMode = m => {
-    if (m === mode || busy) return
-    setMode(m); setErrs({}); setError(''); setShowPw(false); setCaps(false)
-  }
-
   const pwKeys = e => setCaps(e.getModifierState?.('CapsLock') ?? false)
-  const score = pwScore(fields.password)
 
   const submit = async ev => {
     ev.preventDefault()
     if (busy) return
-    const e = validate(mode, fields, agree)
+    const e = validate(fields)
     setErrs(e); setError('')
     if (Object.keys(e).length) return
     setBusy(true)
     try {
-      if (signIn) {
-        const res = await login(fields)
-        if (res?.mfaRequired) {
-          /* Password accepted, no session issued. Drop it from state before
-             rendering the code screen — the first factor is spent, and there is
-             no path from here that resubmits it. */
-          setFields(f => ({ ...f, password: '' }))
-          setChallenge({ token: res.mfaToken, deadline: Date.now() + (Number(res.expiresIn) || 300) * 1000 })
-          return
-        }
-      } else {
-        await register(fields)
-        /* register() stores the session (api/auth.js), so the authenticated
-           POST /app/policies/{key}/accept is callable from here — and only
-           from here: without these rows every new account lands on the feed
-           with VersionGate's re-consent banner already open, asking again for
-           what was just agreed to. Fire-and-forget: a failed ledger write must
-           never keep someone who just signed up out of the app, and Settings →
-           About can still record it later. */
-        SIGNUP_POLICIES.forEach(k => { api.settings.app.acceptPolicy(k).catch(() => {}) })
+      const res = await login(fields)
+      if (res?.mfaRequired) {
+        /* Password accepted, no session issued. Drop it from state before
+           rendering the code screen — the first factor is spent, and there is
+           no path from here that resubmits it. */
+        setFields(f => ({ ...f, password: '' }))
+        setChallenge({ token: res.mfaToken, deadline: Date.now() + (Number(res.expiresIn) || 300) * 1000 })
+        return
       }
-      navigate(loc.state?.from?.pathname || '/', { replace: true })
+      navigate(await destinationAfterAuth(afterLogin), { replace: true })
     } catch (err) {
       /* Field-addressable rejections render inline next to their inputs;
          everything else stays the form-level banner. */
-      const fe = serverFieldErrs(err, mode)
+      const fe = serverFieldErrs(err)
       if (Object.keys(fe).length) setErrs(x => ({ ...x, ...fe }))
-      else setError(authError(err, mode))
+      else setError(authError(err))
     } finally {
       setBusy(false)
     }
@@ -362,7 +291,7 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
   const finishTwoFactor = async (code) => {
     await completeTwoFactor({ mfaToken: challenge.token, code })
     setChallenge(null)
-    navigate(loc.state?.from?.pathname || '/', { replace: true })
+    navigate(await destinationAfterAuth(afterLogin), { replace: true })
   }
 
   // Challenge burned, expired, or abandoned → back to the password step. The
@@ -374,133 +303,66 @@ export function AuthPage({ mode: initialMode = 'SIGN_IN' }) {
   }, [])
 
   return (
-    <div className="auth-page">
-      <div className="auth-left">
-        <div className="auth-brand">
-          <div className="auth-name"><BrandMark/>Nibras<b>.</b></div>
-        </div>
-        {/* mobile hides the <br> (styles-responsive §) — the explicit space keeps "community, built" intact there */}
-        <h1 className="auth-hero">A scholarly community,<br/>{' '}built on <em>trust</em> and <em>isnad</em>.</h1>
-        <p className="auth-sub">Share posts, publish peer-reviewed research with minted IRC identifiers, ask and answer questions, and learn from verified scholars across the world.</p>
-        <ul className="auth-bullets">
-          <li><span><Icon name="award" className="sm"/></span> Verified scholar program with a profile badge</li>
-          <li><span><Icon name="research" className="sm"/></span> Publish research with a minted IRC identifier</li>
-          <li><span><Icon name="users" className="sm"/></span> Follow, learn, and collaborate with colleagues</li>
-          <li><span><Icon name="shield" className="sm"/></span> Moderation &amp; dispute resolution by elected scholars</li>
-        </ul>
-        <div className="auth-foot"><small className="muted">© 2026 Nibras · Erbil, Iraq</small></div>
-      </div>
+    <AuthFrame>
+      {/* Mid-sign-in the "create account" link is gone on purpose: both legs belong to one attempt, and offering it here
+          would silently abandon a challenge the user cannot get back. */}
+      {challenge ? (
+        <TwoFactorStep challenge={challenge} onCancel={abandonTwoFactor} onDone={finishTwoFactor}/>
+      ) : (
+        <>
+          <form onSubmit={submit} noValidate className="grid gap-4">
+            <PaneHead title="Welcome back" lede="Sign in to pick up where you left off."/>
 
-      <div className="auth-right">
-        <div className="auth-card">
-          {/* Mid-sign-in: the tabs and the switcher are gone on purpose. Both
-              legs belong to one attempt, and offering "Create account" here
-              would silently abandon a challenge the user cannot get back. */}
-          {challenge ? (
-            <TwoFactorStep challenge={challenge} onCancel={abandonTwoFactor} onDone={finishTwoFactor}/>
-          ) : (
-          <>
-          <div className="auth-tabs" role="tablist" aria-label="Sign in or create account">
-            <span className={'auth-thumb' + (signIn ? '' : ' alt')} aria-hidden="true"/>
-            <button type="button" role="tab" aria-selected={signIn} className={'auth-tab ' + (signIn ? 'on' : '')} onClick={() => switchMode('SIGN_IN')}>Sign in</button>
-            <button type="button" role="tab" aria-selected={!signIn} className={'auth-tab ' + (!signIn ? 'on' : '')} onClick={() => switchMode('SIGN_UP')}>Create account</button>
-          </div>
+            {notice && <p role="status" className="rounded-card bg-info-soft px-3 py-2.5 text-sm text-info">{signupText(notice)}</p>}
 
-          <form onSubmit={submit} noValidate>
-            {/* keyed remount = soft cross-rise between the two forms */}
-            <div className="af-pane" key={mode}>
-              <h2 className="auth-title">{signIn ? 'Welcome back' : 'Join the archive'}</h2>
-              <p className="auth-lede">{signIn ? 'Sign in to pick up where you left off.' : 'A few details and you’re in — free for scholars and students.'}</p>
+            <Field id="f-id" label="Email or username" icon="user" error={errs.identifier}>
+              <Input id="f-id" className={FIELD_INPUT} placeholder="you@university.edu  ·  or  your.handle" value={fields.identifier}
+                onChange={set('identifier')} onBlur={blur('identifier')} autoComplete="username" autoFocus={!!notice}
+                autoCapitalize="none" aria-invalid={!!errs.identifier}/>
+            </Field>
 
-              {!signIn && (
-                <>
-                  <Field id="f-full" label="Full name" icon="user" error={errs.full}>
-                    <input ref={firstRef} id="f-full" className="field lg" placeholder="Akar Arkan" value={fields.full}
-                      onChange={set('full')} onBlur={blur('full')} autoComplete="name" aria-invalid={!!errs.full}/>
-                  </Field>
-                  <Field id="f-handle" label="Handle" icon="at" error={errs.handle}
-                    hint="Your public @name on posts & mentions — separate from your private email.">
-                    <input id="f-handle" className="field lg" placeholder="akar.arkan" value={fields.handle}
-                      onChange={set('handle')} onBlur={blur('handle')} autoComplete="username"
-                      autoCapitalize="none" spellCheck={false} aria-invalid={!!errs.handle}/>
-                  </Field>
-                  <Field id="f-email" label="Email" icon="mail" error={errs.email}>
-                    <input id="f-email" className="field lg" type="email" placeholder="you@university.edu" value={fields.email}
-                      onChange={set('email')} onBlur={blur('email')} autoComplete="email" aria-invalid={!!errs.email}/>
-                  </Field>
-                </>
-              )}
+            <Field id="f-pw" label="Password" icon="lock" error={errs.password}>
+              <Input id="f-pw" className={cn(FIELD_INPUT, 'pe-12')} type={showPw ? 'text' : 'password'}
+                placeholder="••••••••" value={fields.password}
+                onChange={set('password')} onBlur={() => { setCaps(false); blur('password')() }}
+                onKeyDown={pwKeys} onKeyUp={pwKeys}
+                autoComplete="current-password" aria-invalid={!!errs.password}/>
+              <Button type="button" variant="ghost" size="icon" className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground [&_.ico]:size-4"
+                onClick={() => setShowPw(s => !s)}
+                aria-label={showPw ? 'Hide password' : 'Show password'} title={showPw ? 'Hide password' : 'Show password'}>
+                <Icon name={showPw ? 'eyeoff' : 'eye'}/>
+              </Button>
+            </Field>
 
-              {signIn && (
-                <Field id="f-id" label="Email or username" icon="user" error={errs.identifier}>
-                  <input ref={firstRef} id="f-id" className="field lg" placeholder="you@university.edu  ·  or  your.handle" value={fields.identifier}
-                    onChange={set('identifier')} onBlur={blur('identifier')} autoComplete="username"
-                    autoCapitalize="none" aria-invalid={!!errs.identifier}/>
-                </Field>
-              )}
+            {caps && <p className="-mt-2 text-footnote font-medium text-foreground" role="status">⇪ Caps Lock is on</p>}
 
-              <Field id="f-pw" label="Password" icon="lock" error={errs.password}>
-                <input id="f-pw" className="field lg" type={showPw ? 'text' : 'password'}
-                  placeholder={signIn ? '••••••••' : 'At least 8 characters'} value={fields.password}
-                  onChange={set('password')} onBlur={() => { setCaps(false); blur('password')() }}
-                  onKeyDown={pwKeys} onKeyUp={pwKeys}
-                  autoComplete={signIn ? 'current-password' : 'new-password'} aria-invalid={!!errs.password}/>
-                <button type="button" className="af-eye" onClick={() => setShowPw(s => !s)}
-                  aria-label={showPw ? 'Hide password' : 'Show password'} title={showPw ? 'Hide password' : 'Show password'}>
-                  <Icon name={showPw ? 'eyeoff' : 'eye'} className="sm"/>
-                </button>
-              </Field>
+            {/* No forgot-password flow by design (§8.6): a password is only rotated
+                from an active session via change-password. Sessions persist in
+                localStorage regardless — say so instead of a dead "Remember me". */}
+            <p className="flex items-start gap-2 text-footnote text-muted-foreground [&_.ico]:mt-0.5 [&_.ico]:size-4 [&_.ico]:flex-none">
+              <Icon name="shield"/><span>You’ll stay signed in on this device until you log out.</span>
+            </p>
 
-              {caps && <small className="af-caps" role="status">⇪ Caps Lock is on</small>}
+            {error && <FormAlert>{error}</FormAlert>}
 
-              {!signIn && fields.password && (
-                <div className={'pw-meter s' + score}>
-                  <div className="pw-bars" aria-hidden="true">{[1, 2, 3, 4].map(i => <i key={i} className={i <= score ? 'on' : ''}/>)}</div>
-                  <small aria-live="polite">{PW_LABEL[score]}</small>
-                </div>
-              )}
-
-              {signIn ? (
-                /* No forgot-password flow by design (§8.6): a password is only rotated
-                   from an active session via change-password. Sessions persist in
-                   localStorage regardless — say so instead of a dead "Remember me". */
-                <div className="auth-note"><Icon name="shield" className="sm"/><span>You’ll stay signed in on this device until you log out.</span></div>
-              ) : (
-                <>
-                  <label className={'auth-agree' + (errs.agree ? ' bad' : '')} htmlFor="f-agree">
-                    <input id="f-agree" type="checkbox" checked={agree}
-                      aria-invalid={!!errs.agree} aria-describedby={errs.agree ? 'f-agree-err' : undefined}
-                      onChange={e => { setAgree(e.target.checked); setErrs(x => (x.agree ? { ...x, agree: undefined } : x)) }}/>
-                    <span>
-                      I agree to the <PolicyLink to="/policies/terms">Terms of Service</PolicyLink> and{' '}
-                      <PolicyLink to="/policies/guidelines">Community Guidelines</PolicyLink>, and to the{' '}
-                      <PolicyLink to="/policies/privacy">Privacy Policy</PolicyLink>.
-                    </span>
-                  </label>
-                  {errs.agree && <small id="f-agree-err" className="af-err" role="alert">{errs.agree}</small>}
-                </>
-              )}
-
-              {error && <div className="auth-alert" role="alert"><Icon name="alert" className="sm"/><span>{error}</span></div>}
-
-              <button type="submit" className="btn btn-primary btn-lg btn-block mt-16" disabled={busy}>
-                {busy && <span className="auth-spin" aria-hidden="true"/>}
-                {busy ? 'Please wait…' : signIn ? 'Sign in' : 'Create account'}
-              </button>
-            </div>
+            <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>
+              {busy && <Spinner/>}
+              {busy ? 'Please wait…' : 'Sign in'}
+            </Button>
           </form>
 
           {/* No social/SSO buttons until a real OAuth/SAML flow exists on the
               backend — dead demo buttons on the front door erode trust. */}
-          <div className="auth-switch">
-            {signIn
-              ? <>New here? <a onClick={() => switchMode('SIGN_UP')}>Create an account</a></>
-              : <>Already have an account? <a onClick={() => switchMode('SIGN_IN')}>Sign in</a></>}
+          <div className="mt-6 grid gap-3">
+            <div className="flex items-center gap-3 text-footnote text-muted-foreground">
+              <span className="h-px flex-1 bg-border"/>{signupText('newHere')}<span className="h-px flex-1 bg-border"/>
+            </div>
+            <Button asChild variant="secondary" size="lg" className="h-11 w-full">
+              <Link to="/signup">{signupText('createAccount')}</Link>
+            </Button>
           </div>
-          </>
-          )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </AuthFrame>
   )
 }

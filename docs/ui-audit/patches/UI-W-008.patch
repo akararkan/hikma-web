@@ -1,0 +1,11 @@
+--- a/src/styles/styles-user.css
++++ b/src/styles/styles-user.css
+@@ -70,7 +70,7 @@
+ .pa-h{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}
+ .pa-chips{display:flex;flex-wrap:wrap;gap:7px}
+ .pa-chip{font-size:12.5px;font-weight:600;color:var(--emerald-deep);background:rgba(31,78,126,.1);border:1px solid rgba(31,78,126,.22);padding:5px 12px;border-radius:999px}
+-.pa-list{display:flex;flex-direction:column;gap:6px}
++.pa-list{display:flex;flex-direction:column;gap:6px;list-style:none}   /* UI-W-008: the global reset zeroes padding, not markers */
+ .pa-list li a,.pa-list li .pa-row{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);transition:background .15s,border-color .15s}
+ .pa-list li a:hover{background:var(--card-2)}
+ .pa-ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--card-2);color:var(--muted);flex:none}

@@ -1,0 +1,14 @@
+--- a/src/styles/warm/settings.css
++++ b/src/styles/warm/settings.css
+@@ -319,7 +331,10 @@
+ /* =========================================================
+    Settings search — finds a control by name, not by tab
+    ========================================================= */
+-.stx-find{position:relative;flex:1;min-width:0;max-width:380px}
++/* UI-W-020: a real flex-basis — `flex:1` (basis 0) always "fit" on the title's line, so between
++   ~410 and 470px the box was squeezed to 39px and its ⌘K hint pushed the page sideways instead of
++   wrapping onto its own line. */
++.stx-find{position:relative;flex:1 1 220px;min-width:0;max-width:380px}
+ .stx-find-wrap{display:flex;align-items:center;gap:8px;padding:0 12px;height:42px;background:var(--card);
+   border:1px solid var(--line);border-radius:12px;transition:border-color .15s ease,box-shadow .15s ease}
+ .stx-find-wrap:focus-within{border-color:var(--ox-blue-link);box-shadow:0 0 0 3px rgba(31,78,126,.12)}

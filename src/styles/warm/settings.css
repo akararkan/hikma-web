@@ -23,46 +23,28 @@
       `--ox-stone-strong` borders on white are 1.4-1.8:1, below
       the 3:1 that WCAG 1.4.11 requires for a control boundary.
       Every unchecked tick / unselected day chip / off switch now
-      draws its boundary in `--muted` slate (5.2:1) instead.
+      draws its boundary in `--muted-ink` slate (5.2:1) instead.
    ========================================================= */
 
 /* ---------- side nav: group labels ---------- */
-.set-group{margin:14px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.set-group:first-child{margin-top:6px}
-.set-side{scroll-margin-top:80px}
-.set-item{position:relative}
-.set-item:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
+
 /* attention dot — an unresolved item on the tab (failing security check, strike…) */
-.set-item .stx-dot{margin-inline-start:auto;width:7px;height:7px;border-radius:50%;background:var(--ox-amber);flex:none}
-.set-item.on .stx-dot{background:var(--ox-sky)}
 
 /* ---------- a tab's vertical card stack ---------- */
 .set-stack{display:flex;flex-direction:column;gap:16px}
 
 /* ---------- card head: title + hover-revealed link anchor ---------- */
-.stx-card{scroll-margin-top:88px}
-.stx-card:focus{outline:none}
+
 /* The title keeps its own 12px bottom margin (styles.css `.card h3.title`) —
    it is inside the flex row, so it still spaces the card body correctly. */
-.stx-head{display:flex;align-items:flex-start;gap:10px}
+
 /* The base `.card h3.title` is not a flex box, so its leading icon sat flush
    against the first letter. */
-.stx-head .title{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.stx-head .title .ico{flex:none}
-.stx-head-act{display:flex;align-items:center;gap:6px;flex:none}
-.stx-anchor{width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:var(--muted);
-  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;
-  transition:opacity .15s ease,background .15s ease,color .15s ease}
-.stx-card:hover .stx-anchor,.stx-anchor:focus-visible{opacity:1}
-.stx-anchor:hover{background:var(--ox-wash);color:var(--ox-blue-link)}
-.stx-anchor:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:1px}
 
 /* the card a deep link just landed on */
-@keyframes stx-flash{0%,55%{box-shadow:0 0 0 2px var(--ox-blue-link)}100%{box-shadow:0 0 0 2px transparent}}
-.stx-card.stx-flash{animation:stx-flash 1.5s ease forwards}
 
 /* ---------- section intro line under a card title ---------- */
-.stx-sub{margin:2px 0 14px;font-size:13.5px;color:var(--muted);line-height:1.5;max-width:560px}
+.stx-sub{margin:2px 0 14px;font-size:13.5px;color:var(--muted-ink);line-height:1.5;max-width:560px}
 
 /* ---------- a subordinate heading INSIDE a card ---------- */
 .stx-subhead{margin:20px 0 2px;padding-top:16px;border-top:1px solid var(--line-soft);
@@ -70,46 +52,31 @@
 .stx-subhead:first-child{margin-top:0;padding-top:0;border-top:0}
 
 /* ---------- "see also" cross-tab pointer ---------- */
-.stx-seealso{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
-.stx-seealso .ico{color:var(--ox-blue-link)}
-.stx-seealso a{color:var(--ox-blue-link);font-weight:600}
-.stx-seealso a:hover{color:var(--ox-blue);text-decoration:underline}
 
 /* ---------- inline save state on a row ---------- */
-.stx-state{margin-inline-start:auto;font-size:12px;font-weight:600;white-space:nowrap}
-.stx-state.saving{color:var(--muted)}
-.stx-state.saved{color:var(--ox-green);animation:stx-fade 1.8s ease forwards}
-.stx-state.failed{color:var(--ox-red)}
-@keyframes stx-fade{0%,55%{opacity:1}100%{opacity:0}}
 @keyframes stx-revert{0%{background:var(--ox-red-wash)}100%{background:transparent}}
-.set-toggle.is-reverted,.stx-row.is-reverted,.stx-matrix td.is-reverted{animation:stx-revert 1.1s ease}
+.stx-row.is-reverted,.stx-matrix td.is-reverted{animation:stx-revert 1.1s ease}
 /* .stx-state pushes the control right; the row already flexes, so only the
    plain .set-toggle needs its label to stop stretching */
-.set-toggle > div:first-child{flex:1;min-width:0}
 
 /* ---------- segmented pill control (single-choice) ---------- */
-.stx-seg{display:inline-flex;gap:4px;padding:4px;background:var(--ox-off-white);border:1px solid var(--ox-stone-soft);border-radius:999px;max-width:100%}
-.stx-seg-btn{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--ink-soft);cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease}
-.stx-seg-btn:hover{color:var(--ink)}
-.stx-seg-btn.on{background:var(--ox-blue);color:var(--ox-off-white)}
-.stx-seg-btn:disabled{opacity:.5;cursor:default}
-.stx-seg-btn:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:-2px}   /* the pill clips a positive offset */
+
+   /* the pill clips a positive offset */
 
 /* a labelled setting row whose control is a segmented pill / select */
 .stx-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--line-soft);flex-wrap:wrap}
 .stx-row:first-of-type{border-top:none}
 .stx-row b{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:2px}
-.stx-row small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;max-width:420px}
+.stx-row small{display:block;font-size:12.5px;color:var(--muted-ink);line-height:1.4;max-width:420px}
 .stx-row .field{width:auto;min-width:170px}
 /* A five-option control (playback quality) is ~330px wide. Left to shrink, the
    label column collapsed to a two-word-per-line sliver beside it, so the label
    claims a 240px basis and the control refuses to shrink — the row wraps to two
    lines instead, which is the readable outcome. */
 .stx-row > div:first-child{flex:1 1 240px;min-width:min(240px,100%)}
-.stx-row .stx-seg{flex:none}
 
 /* ---------- field hints ---------- */
-.stx-hint{display:block;margin-top:5px;font-size:12px;color:var(--muted);line-height:1.45}
+.stx-hint{display:block;margin-top:5px;font-size:12px;color:var(--muted-ink);line-height:1.45}
 
 /* ---------- a settings-owned search box (NOT the chat .cmt-box) ---------- */
 .stx-search{display:flex;align-items:center;gap:8px;margin:0 0 12px}
@@ -119,7 +86,7 @@
 .stx-scroll{overflow-x:auto;max-width:100%}
 
 /* ---------- notification matrix ---------- */
-.stx-mwrap{overflow:auto;max-width:100%;max-height:min(62vh,620px);border:1px solid var(--line-soft);border-radius:12px}
+.stx-mwrap{overflow:auto;max-width:100%;max-height:min(62vh,620px);border:1px solid var(--line-soft);border-radius:var(--r-card)}
 .stx-matrix{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:520px;background:var(--card)}
 .stx-matrix th{background:var(--ox-off-white);color:var(--ink-soft);font-weight:600;text-align:center;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.02em;position:sticky;top:0;z-index:3}
 .stx-matrix th:first-child{text-align:left;z-index:4;left:0}
@@ -127,20 +94,20 @@
 /* the row label stays put while the channel columns scroll */
 .stx-matrix td:first-child,.stx-matrix th:first-child{position:sticky;left:0;background:var(--card);text-align:left;max-width:260px;box-shadow:1px 0 0 var(--line-soft)}
 .stx-matrix td:first-child{color:var(--ink);font-weight:500;z-index:2}
-.stx-matrix td:first-child small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.stx-matrix td:first-child small{display:block;color:var(--muted-ink);font-weight:400;font-size:11.5px}
 .stx-matrix tr:hover td,.stx-matrix tr:focus-within td{background:var(--ox-wash)}
 .stx-matrix tr:hover td:first-child,.stx-matrix tr:focus-within td:first-child{background:var(--ox-wash)}
 .stx-matrix .stx-mgroup td{background:var(--paper-2);color:var(--ox-blue);font-family:var(--serif);font-size:13.5px;font-weight:700;text-align:left;padding-top:12px;z-index:2}
 .stx-matrix .stx-mgroup td:first-child{background:var(--paper-2)}
 /* compact checkbox for matrix cells — boundary in slate so it clears 3:1 */
-.stx-tick{appearance:none;width:20px;height:20px;border:1.5px solid var(--muted);border-radius:6px;background:#fff;cursor:pointer;position:relative;vertical-align:middle;transition:background .12s ease,border-color .12s ease}
+.stx-tick{appearance:none;width:20px;height:20px;border:1.5px solid var(--muted-ink);border-radius:6px;background:#fff;cursor:pointer;position:relative;vertical-align:middle;transition:background .12s ease,border-color .12s ease}
 .stx-tick:checked{background:var(--ox-blue);border-color:var(--ox-blue)}
 .stx-tick:checked::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
 .stx-tick:disabled{opacity:.5;cursor:default}
 .stx-tick:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
 /* the tap area, without growing the drawn box */
 .stx-cell{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:36px;cursor:pointer}
-.stx-mnote{margin:10px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.stx-mnote{margin:10px 0 0;font-size:12.5px;color:var(--muted-ink);line-height:1.5}
 .stx-mnote a{color:var(--ox-blue-link);font-weight:600}
 
 /* ---------- status chips ---------- */
@@ -159,7 +126,7 @@
 .stx-sess-ic .ico{width:19px;height:19px}
 .stx-sess-info{flex:1;min-width:0}
 .stx-sess-info b{font-size:14px;color:var(--ink)}
-.stx-sess-info small{display:block;font-size:12px;color:var(--muted);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stx-sess-info small{display:block;font-size:12px;color:var(--muted-ink);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stx-sess.current .stx-sess-ic{background:var(--ox-sky-wash);border-color:var(--ox-steel)}
 
 /* ---------- simple data table (login history, consent log) ---------- */
@@ -170,17 +137,17 @@
 .stx-table tr:hover td{background:var(--ox-wash)}
 
 /* ---------- secret / token plates (2FA secret, QR URI) ---------- */
-.stx-plate{display:flex;align-items:center;gap:10px;margin-top:8px;padding:11px 14px;background:var(--paper-2);border:1px dashed var(--ox-stone-strong);border-radius:10px}
+.stx-plate{display:flex;align-items:center;gap:10px;margin-top:8px;padding:11px 14px;background:var(--paper-2);border:1px dashed var(--ox-stone-strong);border-radius:var(--r-card)}
 .stx-plate code{flex:1;font-size:13px;color:var(--ink);word-break:break-all;letter-spacing:.04em;background:none;padding:0}
 .stx-plate .btn{flex:none}
 
 /* ---------- recovery codes ---------- */
 .stx-codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
-.stx-code{padding:9px 10px;text-align:center;background:var(--paper-2);border:1px solid var(--ox-stone-soft);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.08em;color:var(--ink);user-select:all;font-variant-numeric:tabular-nums}
+.stx-code{padding:9px 10px;text-align:center;background:var(--paper-2);border:1px solid var(--ox-stone-soft);border-radius:var(--r-card);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;letter-spacing:.08em;color:var(--ink);user-select:all;font-variant-numeric:tabular-nums}
 
 /* ---------- QR block ---------- */
 .stx-qr{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.stx-qr-box{flex:none;width:168px;height:168px;border-radius:14px;border:1px solid var(--ox-stone);background:#fff;display:flex;align-items:center;justify-content:center;padding:10px}
+.stx-qr-box{flex:none;width:168px;height:168px;border-radius:var(--r-card);border:1px solid var(--ox-stone);background:#fff;display:flex;align-items:center;justify-content:center;padding:10px}
 /* Belt and braces: the qrcode library sets an inline pixel size on the canvas
    (the JS clears it after painting), so the box also hard-clamps its child. */
 .stx-qr-box{overflow:hidden}
@@ -202,7 +169,7 @@
 .stx-score-num[data-level="EXCELLENT"]{--ring:var(--ox-green)}
 .stx-score-num i{width:72px;height:72px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-style:normal}
 .stx-score-num b{font-size:22px;color:var(--ring);line-height:1;font-variant-numeric:tabular-nums}
-.stx-score-num small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.stx-score-num small{font-size:10px;color:var(--muted-ink);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
 .stx-check{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-top:1px solid var(--line-soft)}
 .stx-check:first-of-type{border-top:none}
 .stx-check-ic{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:1px}
@@ -211,7 +178,7 @@
 .stx-check.fail .stx-check-ic{background:var(--ox-amber-wash);color:var(--ox-amber)}
 .stx-check-body{flex:1;min-width:0}
 .stx-check b{font-size:13.5px;color:var(--ink);display:block}
-.stx-check small{font-size:12.5px;color:var(--muted);display:block;line-height:1.4}
+.stx-check small{font-size:12.5px;color:var(--muted-ink);display:block;line-height:1.4}
 .stx-check .btn{flex:none;align-self:center}
 
 /* ---------- a single large figure (storage total, counts) ---------- */
@@ -223,12 +190,12 @@
 .stx-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--ink-soft)}
 .stx-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 /* series colors follow the theme's chart order */
-.stx-c0{background:var(--ox-blue)} .stx-c1{background:var(--ox-steel)} .stx-c2{background:var(--ox-sky)}
-.stx-c3{background:#8A4A5B} .stx-c4{background:#6B5B8A} .stx-c5{background:#2F6B72}
+  
+  
 
 /* ---------- day-of-week chips (DND) ---------- */
 .stx-days{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.stx-day{min-width:40px;height:38px;padding:0 6px;border-radius:9px;border:1px solid var(--muted);background:#fff;font-size:12px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}
+.stx-day{min-width:40px;height:38px;padding:0 6px;border-radius:9px;border:1px solid var(--muted-ink);background:#fff;font-size:12px;font-weight:600;color:var(--ink-soft);cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}
 .stx-day:hover{border-color:var(--ox-blue-link);color:var(--ox-blue)}
 .stx-day.on{background:var(--ox-blue);border-color:var(--ox-blue);color:var(--ox-off-white);font-weight:700}
 /* a state cue that survives greyscale / low vision */
@@ -240,19 +207,13 @@
    `.settings-shell .card h3.title` (0,3,1) and would otherwise out-specify a
    bare `.stx-danger h3.title` (0,2,1), so the destructive card used to render
    in the same Oxford blue as "Storage". */
-.settings-shell .card.stx-danger{border-color:var(--ox-stone-strong);background:var(--ox-red-wash)}
-.settings-shell .card.stx-danger h3.title{color:var(--ox-red)}
-.settings-shell .card.stx-danger h3.title .ico{color:var(--ox-red)}
-.settings-shell .card.stx-danger .stx-sub{color:var(--ink-soft)}
+
 /* Destructive hierarchy: outline red = reversible / erases data (core.css owns
    the quiet outline), FILLED red = the one irreversible action. Scoping the
    fill to .stx-danger stops it leaking into every uiConfirm({danger}) button. */
-.stx-danger .btn-danger{background:var(--ox-red);border:1px solid var(--ox-red);color:var(--ox-white)}
-.stx-danger .btn-danger:hover{background:var(--ox-red);filter:brightness(.88);color:var(--ox-white)}
-.stx-danger .btn-danger:disabled{opacity:.5}
 
 /* ---------- inline notices (info / warn banners inside cards) ---------- */
-.stx-note{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:11px 13px;border-radius:10px;font-size:13px;line-height:1.5}
+.stx-note{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:11px 13px;border-radius:var(--r-card);font-size:13px;line-height:1.5}
 .stx-note + .stx-note{margin-top:8px}
 .stx-note .ico{flex:none;width:15px;height:15px;margin-top:2px}
 .stx-note.info{background:var(--ox-sky-wash);color:var(--ox-blue-mid)}
@@ -263,9 +224,9 @@
 
 /* ---------- policy / about ---------- */
 .stx-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:13.5px;margin-top:10px}
-.stx-kv dt{color:var(--muted)}
+.stx-kv dt{color:var(--muted-ink)}
 .stx-kv dd{color:var(--ink);margin:0;font-weight:500}
-.stx-policy-body{margin-top:12px;max-height:420px;overflow-y:auto;padding:16px 18px;background:var(--paper-2);border:1px solid var(--ox-stone-soft);border-radius:12px}
+.stx-policy-body{margin-top:12px;max-height:420px;overflow-y:auto;padding:16px 18px;background:var(--paper-2);border:1px solid var(--ox-stone-soft);border-radius:var(--r-card)}
 
 /* ---------- upload progress (media pipeline) ---------- */
 .stx-prog{height:8px;border-radius:999px;background:var(--ox-stone-soft);overflow:hidden;margin-top:8px}
@@ -278,73 +239,26 @@
    must never be the thing covering the control a person is
    reaching for, so it sits inside the content column's width.
    ========================================================= */
-.vg-banner{position:fixed;left:16px;right:16px;bottom:calc(16px + var(--safe-b));max-width:520px;margin:0 auto;
-  z-index:3000;padding:12px 14px;display:flex;align-items:center;gap:10px;
-  box-shadow:0 18px 40px -18px rgba(13,21,32,.45)}
-.vg-banner-txt{flex:1;line-height:1.4}
-@media(max-width:720px){
-  /* above the bottom tab bar, not on it */
-  .vg-banner{left:10px;right:10px;bottom:calc(72px + var(--safe-b))}
-}
+/* (rules moved: the banner is Tailwind now and is placed by lib/bottomBar.js — see styles/nibras/dialogs.css, `.nb-banner`) */
 
 /* =========================================================
    Overview tab — status tiles
    ========================================================= */
 /* 178px keeps two tiles per row inside the settings content column (~440px on
    a 1280 viewport); auto-fit widens to three or four on a roomier layout. */
-.stx-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px;margin-top:4px}
-.stx-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:15px 16px;min-height:112px;
-  text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer;
-  transition:border-color .15s ease,background .15s ease,transform .12s ease}
-.stx-tile:hover{border-color:var(--ox-blue-link);background:var(--ox-wash)}
-.stx-tile:active{transform:scale(.99)}
-.stx-tile:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
-.stx-tile-top{display:flex;align-items:center;gap:8px;width:100%;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.stx-tile-top .ico{width:15px;height:15px;color:var(--ox-blue-link)}
-.stx-tile-val{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--ox-blue);line-height:1.15;font-variant-numeric:tabular-nums}
-.stx-tile-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
-.stx-tile .stx-chip{margin-top:2px}
-.stx-tile.attn{border-color:var(--ox-amber)}
-.stx-tile.attn .stx-tile-top .ico{color:var(--ox-amber)}
 
 /* quick links strip under the tiles */
-.stx-jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.stx-jump button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:999px;
-  border:1px solid var(--line);background:var(--card);color:var(--ink-soft);font-size:13px;font-weight:600;cursor:pointer;
-  transition:border-color .15s ease,color .15s ease,background .15s ease}
-.stx-jump button:hover{border-color:var(--ox-blue-link);color:var(--ox-blue);background:var(--ox-wash)}
-.stx-jump button:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
-.stx-jump .ico{width:14px;height:14px}
 
 /* =========================================================
    Settings search — finds a control by name, not by tab
    ========================================================= */
-.stx-find{position:relative;flex:1;min-width:0;max-width:380px}
-.stx-find-wrap{display:flex;align-items:center;gap:8px;padding:0 12px;height:42px;background:var(--card);
-  border:1px solid var(--line);border-radius:12px;transition:border-color .15s ease,box-shadow .15s ease}
-.stx-find-wrap:focus-within{border-color:var(--ox-blue-link);box-shadow:0 0 0 3px rgba(31,78,126,.12)}
-.stx-find-wrap .ico{flex:none;width:16px;height:16px;color:var(--muted)}
-.stx-find-input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:14px;color:var(--ink);outline:none}
-.stx-find-input::placeholder{color:#98A1B0}
-.stx-find-kbd{flex:none;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px;letter-spacing:.04em}
-.stx-find-pop{position:absolute;z-index:40;top:calc(100% + 6px);left:0;right:0;max-height:min(58vh,420px);overflow-y:auto;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);padding:6px}
-.stx-find-opt{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-radius:10px;background:transparent;
-  text-align:left;cursor:pointer;color:var(--ink)}
-.stx-find-opt:hover,.stx-find-opt.on{background:var(--ox-wash)}
-.stx-find-opt .ico{flex:none;width:15px;height:15px;color:var(--ox-blue-link)}
-.stx-find-txt{flex:1;min-width:0}
-.stx-find-txt b{display:block;font-size:13.5px;font-weight:600;line-height:1.3}
-.stx-find-path{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stx-find-none{padding:16px 12px;font-size:13px;color:var(--muted);text-align:center}
+/* UI-W-020: a real flex-basis — `flex:1` (basis 0) always "fit" on the title's line, so between
+   ~410 and 470px the box was squeezed to 39px and its ⌘K hint pushed the page sideways instead of
+   wrapping onto its own line. */
 
 /* =========================================================
    Per-tab heading / breadcrumb above the card stack
    ========================================================= */
-.stx-tabhead{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-family:var(--serif);font-size:20px;color:var(--ox-blue)}
-.stx-tabhead:focus{outline:none}
-.stx-tabhead .ico{width:19px;height:19px;color:var(--ox-blue-link)}
-.stx-crumb{margin-inline-start:auto;font-family:var(--sans);font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 
 /* =========================================================
    States inside cards
@@ -353,76 +267,57 @@
    a rounded stone box inside a rounded stone box. Strip the
    inner shell; keep the content.
    ========================================================= */
-.settings-shell .card .t-loader,
-.settings-shell .card .t-empty,
-.settings-shell .card .t-error{border:0;background:transparent;box-shadow:none;border-radius:0;padding:26px 0}
-.settings-shell .card .t-empty .t-empty-ic{width:48px;height:48px;margin-bottom:10px}
 
 /* content-shaped placeholder */
-.stx-skel{display:flex;flex-direction:column;gap:10px;padding:8px 0}
-.stx-skel-row{display:block;height:13px;border-radius:7px;background:linear-gradient(90deg,var(--ox-off-white) 25%,var(--ox-stone-soft) 37%,var(--ox-off-white) 63%);background-size:400% 100%;animation:stx-shimmer 1.4s ease infinite}
-.stx-skel-row:nth-child(2n){width:82%}
-.stx-skel-row:nth-child(3n){width:64%}
-@keyframes stx-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
 
 /* =========================================================
    Mobile — ONE breakpoint for the whole shell (see header note)
    ========================================================= */
 @media(max-width:780px){
-  .settings-shell{display:block}
-  .set-side{
-    position:sticky;top:calc(56px + var(--safe-t));z-index:6;
-    flex-direction:row;align-items:center;gap:8px;padding:8px 14px;margin:0 -14px 16px;
-    border-radius:0;border-left:0;border-right:0;background:var(--card);
-    overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-    scroll-snap-type:x proximity;
-  }
-  .set-side::-webkit-scrollbar{display:none}
+  
+  
+  
+  /* UI-W-019: a second sticky bar (this strip, 60px) sits under the 56px top bar on phones;
+     the global scroll-padding-top (76px) only clears the top bar, so keyboard focus and
+     anchors scrolled tiles UNDER the strip (focus obscured, WCAG 2.4.11). */
+  
   /* keep the grouping — it is the only thing that says Privacy owns seven of
      these pills — but lay it flat as a divider label */
-  .set-group{display:flex;align-items:center;flex:none;margin:0 2px;padding:0;font-size:10px;opacity:.75}
-  .set-group:first-child{margin-top:0}
-  .set-item{flex:none;width:auto;white-space:nowrap;min-height:44px;padding:0 15px;border-radius:999px;font-size:13.5px;background:var(--card-2);scroll-snap-align:center}
-  .set-item .ico{width:15px;height:15px}
-  .set-item:focus-visible{outline-offset:-2px}          /* the rail clips a positive offset */
-  .set-item .stx-dot{margin-inline-start:2px}
+  
+  
+  
+  
+            /* the rail clips a positive offset */
+  
 
   .stx-row{align-items:flex-start;flex-direction:column;gap:8px}
   .stx-row .field{width:100%}
-  .stx-state{margin-inline-start:0}
+  
   .stx-score{gap:14px}
   .stx-qr{justify-content:center}
   .stx-codes{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
-  .stx-seg{flex-wrap:wrap;border-radius:14px}
-  .stx-seg-btn{min-height:38px}
-  .stx-find{max-width:none;width:100%}
+  
+  
+  
   .stx-search .field{font-size:16px;min-height:44px}     /* 16px = no iOS focus zoom */
-  .stx-overview{grid-template-columns:1fr 1fr;gap:10px}
-  .stx-tile{min-height:104px;padding:13px 14px}
-  .stx-tile-val{font-size:21px}
-  .stx-anchor{display:none}                              /* no hover on touch */
-  .stx-tabhead{font-size:18px}
+  
+  
+  
+                                /* no hover on touch */
+  
   .stx-mwrap{max-height:none}
   /* comfortable tap targets for the row controls */
-  .set-toggle .btn-sm,.stx-row .btn-sm,.rail-row .btn-sm{min-height:38px}
-}
-@media(max-width:420px){
-  .stx-overview{grid-template-columns:1fr}
+  .stx-row .btn-sm{min-height:38px}
 }
 
 /* =========================================================
    Reduced motion — every animation above is decorative
    ========================================================= */
-:root[data-reduced-motion="on"] .stx-skel-row,
-:root[data-reduced-motion="on"] .stx-card.stx-flash,
-:root[data-reduced-motion="on"] .stx-state.saved,
-:root[data-reduced-motion="on"] .set-toggle.is-reverted,
 :root[data-reduced-motion="on"] .stx-row.is-reverted,
-:root[data-reduced-motion="on"] .stx-matrix td.is-reverted{animation:none}
+:root[data-reduced-motion="on"] .stx-matrix td.is-reverted {animation:none}
 @media(prefers-reduced-motion:reduce){
-  .stx-skel-row,.stx-card.stx-flash,.stx-state.saved,
-  .set-toggle.is-reverted,.stx-row.is-reverted,.stx-matrix td.is-reverted{animation:none}
-  .stx-tile,.stx-anchor,.stx-seg-btn,.stx-day{transition:none}
+  .stx-row.is-reverted,.stx-matrix td.is-reverted {animation:none}
+  .stx-day {transition:none}
 }
 
 /* =========================================================
@@ -431,7 +326,7 @@
    screen did not come from the database. Sits above the bottom
    nav on a phone, like the version banner.
    ========================================================= */
-.mockbadge{position:fixed;left:16px;bottom:calc(16px + var(--safe-b));z-index:3200}
+.mockbadge{position:fixed;left:16px;bottom:calc(16px + var(--safe-b));z-index:calc(var(--z-tooltip,1500) + 10)}
 .mockbadge-pill{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border-radius:999px;
   border:1px solid var(--ox-amber);background:var(--ox-amber-wash);color:var(--ox-amber);
   font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:var(--shadow-sm)}
@@ -440,10 +335,10 @@
 .mockbadge-lang{font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:6px;
   background:var(--ox-amber);color:var(--ox-white)}
 .mockbadge-pop{position:absolute;bottom:calc(100% + 8px);left:0;width:min(300px,calc(100vw - 32px));
-  padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg)}
+  padding:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-lg)}
 .mockbadge-pop p{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--ink-soft)}
 .mockbadge-pop code{font-size:11.5px}
-.mockbadge-pop small{display:block;margin-top:8px;font-size:11.5px;color:var(--muted);line-height:1.45}
+.mockbadge-pop small{display:block;margin-top:8px;font-size:11.5px;color:var(--muted-ink);line-height:1.45}
 .mockbadge-langs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .mockbadge-lbtn{min-height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
   background:var(--card);color:var(--ink-soft);font-size:12.5px;font-weight:600;cursor:pointer}

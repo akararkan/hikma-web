@@ -1,0 +1,49 @@
+/* Nibras web — the one stylesheet entry (docs/web/SHADCN_BRIEF.md §5).
+
+   Layer order, lowest first:  theme < base < legacy < components < utilities
+   · legacy    = every pre-shadcn sheet (styles/legacy.css). Unported screens keep their look.
+   · utilities = Tailwind. A shadcn component's classes always beat an old `button{}` / `input{}` rule.
+   Tailwind's preflight is NOT loaded: it would reset the old screens. The small reset below covers shadcn parts
+   (they all carry data-slot) and anything inside `.nb`. Drop it for the real preflight when legacy.css is empty. */
+@layer theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+/* GENERATED shadcn theme: colours (oklch), radius, fonts, sizes, shadows, breakpoints. Never edit by hand. */
+@import "./tokens.generated.css";
+
+@import "./legacy.css" layer(legacy);
+
+/* Nibras screens on the new shell: page frame first, then one sheet per ported area. */
+@import "./nibras/layout.css" layer(components);
+@import "./nibras/feed.css" layer(components);
+@import "./nibras/explore.css" layer(components);
+@import "./nibras/qna.css" layer(components);
+@import "./nibras/research.css" layer(components);
+@import "./nibras/chat.css" layer(components);
+@import "./nibras/settings.css" layer(components);
+@import "./nibras/profile.css" layer(components);
+@import "./nibras/reels.css" layer(components);
+@import "./nibras/stories.css" layer(components);
+@import "./nibras/create.css" layer(components);
+@import "./nibras/dialogs.css" layer(components);
+
+@layer base {
+  :where([data-slot], [data-slot] *, .nb, .nb *),
+  :where([data-slot], [data-slot] *, .nb, .nb *)::before,
+  :where([data-slot], [data-slot] *, .nb, .nb *)::after { box-sizing: border-box; border: 0 solid; margin: 0; padding: 0; }
+  :where(.nb, [data-slot]) :where(button, input, textarea, select) { font: inherit; color: inherit; background: transparent; }
+  :where(.nb, [data-slot]) :where(a) { color: inherit; text-decoration: inherit; }
+  :where(.nb, [data-slot]) :where(ul, ol) { list-style: none; }
+  :where(.nb, [data-slot]) :where(img, video, svg) { display: block; max-width: 100%; }
+  :where(.nb) :where(h1, h2, h3, h4, p) { font-size: inherit; font-weight: inherit; }
+  * { @apply border-border outline-ring/50; }
+  :lang(ar), :lang(ckb) { letter-spacing: 0; }
+  ::selection { background: color-mix(in oklch, var(--primary) 25%, transparent); }
+}
+
+:root { --feed-col: 40rem; }
+.feed-col { width: 100%; max-width: clamp(38rem, var(--feed-col), 44rem); margin-inline: auto; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

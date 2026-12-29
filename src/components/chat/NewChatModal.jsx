@@ -41,9 +41,9 @@ function UserRow({ u, selected, onPick }) {
       <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
       <span className="ch-urow-main">
         <span className="ch-urow-nm" dir="auto">
-          {u.full}{u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
+          {u.full}{u.verified && <Verify/>}
         </span>
-        <small dir="auto">@{u.handle}</small>
+        <small dir="auto"><bdi dir="ltr">@{u.handle}</bdi></small>
       </span>
       {selected && <Icon name="check" className="sm"/>}
     </button>

@@ -1,0 +1,7 @@
+{
+ "status": 404,
+ "error": "Not Found",
+ "message": "This content isn't available.",
+ "errorCode": "LINK_NOT_FOUND",
+ "code": "LINK_NOT_FOUND"
+}

@@ -14,6 +14,7 @@
    own devices ALSO receive message.new, so everything dedupes by
    messageId and reconciles optimistic sends by clientNonce.
    ========================================================= */
+import { markMediaGone, markViewOnceOpened } from '../../lib/chatExtras.js'
 import React from 'react'
 import { api, adapters } from '../../api/index.js'
 import { showToast } from '../ui.jsx'
@@ -23,6 +24,8 @@ import { chatError, isThrottle } from './chatErrors.js'
 import { isModerationError } from '../../lib/moderation.js'
 import { newTmpId, isTmpId, cmpId, gtId } from '../../api/ids.js'
 import { uploadChunked, toMediaRef, CHUNK_THRESHOLD } from '../../api/uploads.js'
+import { isFeatureOff } from '../../api/chatMedia.js'
+import { sendWithAttachments } from './attachmentSend.js'
 
 /* Message ids are Snowflake STRINGS (see api/ids.js): 18 digits, well past
    Number.MAX_SAFE_INTEGER. Optimistic bubbles get a `t<seq>` id instead —
@@ -32,6 +35,27 @@ const tmpId = newTmpId
 
 /** Ascending by id — pending (temp) ids sort after every real message. */
 const cmpMsg = (a, b) => cmpId(a.id, b.id)
+
+/** Re-send a failed file message: READY attachments are reused, otherwise the registry upload is repeated and the
+ *  legacy multipart path is the last resort (feature switched off). */
+async function retryFiles(conversationId, nonce, entry) {
+  try {
+    const sent = await sendWithAttachments(conversationId, {
+      nonce, body: entry.body, files: entry.files, replyToId: entry.replyToId,
+      voice: entry.voice, durationMs: entry.durationMs, readyIds: entry.ready, viewOnce: entry.viewOnce,
+    })
+    entry.ready = sent.attachmentIds
+    return sent.message
+  } catch (e) {
+    if (e?.attachmentIds?.length) entry.ready = e.attachmentIds
+    /* A view-once message never falls back to the legacy multipart path — that would send a NORMAL, keepable copy. */
+    if (!isFeatureOff(e) || entry.viewOnce) throw e
+    return api.chat.messages.sendFiles(conversationId, {
+      clientNonce: nonce, body: entry.body, files: entry.files, replyToId: entry.replyToId,
+      durationMs: entry.durationMs, waveform: entry.waveform,
+    })
+  }
+}
 
 /** File → message media kind. */
 function kindOfFile(f) {
@@ -391,7 +415,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     }
   }, [conversationId, buildOptimistic, reconcile, markFailed, dropPending])
 
-  const sendFiles = React.useCallback(async ({ files, body, replyToId, durationMs, waveform, onProgress, signal } = {}) => {
+  const sendFiles = React.useCallback(async ({ files, body, replyToId, durationMs, waveform, voice = false, onProgress, signal, viewOnce = false } = {}) => {
     const list = Array.from(files || [])
     if (!list.length || !conversationId) return
     const nonce = api.chat.newNonce()
@@ -399,7 +423,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     const media = list.map(f => {
       const url = URL.createObjectURL(f); urls.push(url)
       return {
-        kind: kindOfFile(f), url, thumbnailUrl: null,
+        kind: voice ? 'VOICE' : kindOfFile(f), url, thumbnailUrl: null,
         mime: f.type || '', bytes: f.size || 0, fileName: f.name || '', altText: '',
         // On the optimistic bubble these make the pending voice note whole:
         // a real clock instead of 0:00, the note's real shape instead of the
@@ -410,15 +434,42 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
         // not a reason to strip them here.
         durationMs: durationMs ?? null,
         waveform: waveform || null,
+        // The pending bubble of a view-once send shows the "View once" chip, never the photo itself.
+        ...(viewOnce ? { viewOnce: true, viewOnceStatus: 'SENT' } : null),
       }
     })
     pendingUrlsRef.current.set(nonce, urls)
-    outboxRef.current.set(nonce, { kind: 'files', body: body || '', files: list, replyToId, durationMs, waveform })
+    outboxRef.current.set(nonce, { kind: 'files', body: body || '', files: list, replyToId, durationMs, waveform, voice, viewOnce })
     const optimistic = buildOptimistic(nonce, { type: media[0]?.kind || 'FILE', body, media, replyToId })
     setMsgMap(prev => new Map(prev).set(optimistic.id, optimistic))
     try {
       let real
-      if (list.some(f => (f.size || 0) >= CHUNK_THRESHOLD)) {
+      let viaRegistry = false
+      /* The attachment registry first (scan + sanitized names + signed access + real voice metadata); the legacy
+         multipart path below only when the server has the feature switched off. */
+      try {
+        const sent = await sendWithAttachments(conversationId, {
+          nonce, body, files: list, replyToId, voice, durationMs, signal, onProgress, viewOnce,
+        })
+        real = sent.message
+        viaRegistry = true
+        outboxRef.current.set(nonce, { ...outboxRef.current.get(nonce), ready: sent.attachmentIds })
+      } catch (e) {
+        if (e?.attachmentIds?.length) {
+          // Uploaded and READY but the message itself failed: keep the ids so the retry only re-sends the message.
+          outboxRef.current.set(nonce, { ...outboxRef.current.get(nonce), ready: e.attachmentIds })
+        }
+        if (!isFeatureOff(e)) throw e
+        if (viewOnce) {
+          // Never degrade a view-once send into a normal multipart message.
+          const err = new Error("View-once messages aren't available right now.")
+          err.code = 'VIEW_ONCE_UNAVAILABLE'
+          throw err
+        }
+      }
+      if (viaRegistry) {
+        // nothing more to do — reconciled below
+      } else if (list.some(f => (f.size || 0) >= CHUNK_THRESHOLD)) {
         /* Big-file path: every file rides a resumable chunked session (a
            dropped connection resumes instead of restarting a 100MB PDF), then
            ONE JSON send attaches all the resulting media refs. Small files in
@@ -476,10 +527,7 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     patchMsg(msg.id, { pending: true, failed: false })
     try {
       const real = entry.kind === 'files'
-        ? await api.chat.messages.sendFiles(conversationId, {
-            clientNonce: nonce, body: entry.body, files: entry.files, replyToId: entry.replyToId,
-            durationMs: entry.durationMs, waveform: entry.waveform,
-          })
+        ? await retryFiles(conversationId, nonce, entry)
         : await api.chat.messages.send(conversationId, { clientNonce: nonce, type: 'TEXT', body: entry.body, replyToId: entry.replyToId })
       reconcile(nonce, real)
     } catch (e) {
@@ -681,8 +729,13 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
     catch (e) { showToast(chatError(e, 'Could not forward')); throw e }
   }, [])
 
-  const pinMessage = React.useCallback(async (id) => {
-    try { await api.chat.messages.pin(conversationId, id); reloadPinned() }
+  const pinMessage = React.useCallback(async (id, expiryHours) => {
+    /* A group pin may expire (24 h / 7 d / 30 d) — that route is the groups-v2 one; a DM keeps the plain pin. */
+    try {
+      if (expiryHours !== undefined) await api.chatGroups.pin(conversationId, id, expiryHours)
+      else await api.chat.messages.pin(conversationId, id)
+      reloadPinned()
+    }
     catch (e) { showToast(chatError(e, 'Could not pin message')) }
   }, [conversationId, reloadPinned])
 
@@ -902,6 +955,25 @@ export function useThread(conversationId, { onConvoPatch } = {}) {
           reload()
           reloadPinned()
           break
+
+        case 'attachment.taken_down': {
+          /* An admin take-down / purge: the bubble keeps its text, its media goes to the "File deleted" placeholder. */
+          if (evt.conversationId !== conversationId) return
+          const m = msgMapRef.current.get(evt.messageId)
+          if (!m) break
+          const media = markMediaGone(m.media, evt.attachmentId)
+          if (media !== m.media) patchMsg(evt.messageId, { media })
+          break
+        }
+        case 'view_once.opened': {
+          /* Sender only: a recipient opened my view-once photo / voice. */
+          if (evt.conversationId !== conversationId) return
+          const m = msgMapRef.current.get(evt.messageId)
+          if (!m) break
+          const media = markViewOnceOpened(m.media, evt.attachmentId)
+          if (media !== m.media) patchMsg(evt.messageId, { media })
+          break
+        }
 
         case 'poll.updated': {
           /* The broadcast aggregate is viewer-NEUTRAL — it carries no

@@ -1,0 +1,6 @@
+/* Reels viewer (old sheet). The viewer, its info block, rail, sheets and comments are ported (Tailwind + shadcn in
+   components/Reels.jsx and components/reels/*, plus styles/nibras/reels.css), so their rules are gone from here.
+   The reel card inside a chat bubble (components/reels/ReelLinkCard.jsx) is Tailwind now too; its .rlc rules are gone.
+   Left: the Saved page's collection rows, which belong to that page. */
+
+/* Saved page — server collections */

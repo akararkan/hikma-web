@@ -26,7 +26,7 @@ const PROD_API_FALLBACK = 'https://irc-bakend-production.up.railway.app'
 const isLocalHost = (h) => /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h || '')
 
 function resolveApiBase() {
-  const raw = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+  const raw = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '')
   const pageIsLocal = typeof location !== 'undefined' && isLocalHost(location.hostname)
   const rawIsLocal = /localhost|127\.0\.0\.1/.test(raw)
   if (raw && !(rawIsLocal && !pageIsLocal)) return raw   // honour a real base (incl. localhost during local dev)

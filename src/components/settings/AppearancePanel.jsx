@@ -21,13 +21,15 @@
    delete that sentence — it is the only copy that goes stale.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { Loader, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
 import { api } from '../../api/index.js'
-import { SetCard, ToggleRow, Seg, ControlRow, useSection } from './shared.jsx'
+import { SetCard, ToggleRow, Seg, ControlRow, useSection, ACTIONS, Skeleton, ErrorState } from './shared.jsx'
 
-const DEFAULT_ACCENT = '#1B7F5A'
+/* Oxford Blue is the brand accent (and the server's default). The old default was a green, #1B7F5A,
+   which "Reset" wrote into the account and which every client then painted on its buttons. */
+const DEFAULT_ACCENT = '#002147'
 
 /* The exact entity defaults. PUT replaces the WHOLE block (omitted keys become
    null server-side), so these objects must stay complete. */
@@ -68,10 +70,10 @@ function ResetToDefaults({ section, name, defaults, onDone }) {
   }
 
   return (
-    <div className="set-actions">
-      <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={run}>
-        <Icon name="refresh" className="xs"/>{busy ? 'Resetting…' : 'Reset to defaults'}
-      </button>
+    <div className={ACTIONS}>
+      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={run}>
+        <Icon name="refresh"/>{busy ? 'Resetting…' : 'Reset to defaults'}
+      </Button>
     </div>
   )
 }
@@ -82,17 +84,17 @@ function AccentControl({ value, onCommit }) {
   const [v, setV] = React.useState(value)
   React.useEffect(() => { setV(value) }, [value])
   return (
-    <div className="flex gap-8" style={{ alignItems: 'center' }}>
+    <div className="flex items-center gap-2">
       <input
-        type="color" className="field" style={{ width: 64, padding: 4, height: 38 }}
+        type="color" className="h-9 w-16 cursor-pointer rounded-md border border-input bg-transparent p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label="Accent colour" value={v}
         onChange={e => setV(e.target.value)}
         onBlur={() => { if (v !== value) onCommit(v) }}
       />
-      <button type="button" className="btn btn-ghost btn-sm"
+      <Button type="button" variant="ghost" size="sm"
         onClick={() => { setV(DEFAULT_ACCENT); if (value !== DEFAULT_ACCENT) onCommit(DEFAULT_ACCENT) }}>
         Reset
-      </button>
+      </Button>
     </div>
   )
 }
@@ -108,7 +110,7 @@ export function AppearancePanel() {
 function AppearanceCard({ onReset }) {
   const { block, setField, statusOf, loading, error, retry } = useSection('appearance')
   if (loading) {
-    return <SetCard id="appearance" icon="sparkle" title="Appearance"><Loader/></SetCard>
+    return <SetCard id="appearance" icon="sparkle" title="Appearance"><Skeleton rows={6}/></SetCard>
   }
   /* A failed load must NOT render the compiled-in defaults: every control
      would claim a value the account does not hold, and the person would
@@ -131,7 +133,7 @@ function AppearanceCard({ onReset }) {
       <ControlRow title="Theme" desc="System follows your device setting. Changes take effect straight away."
         status={statusOf('theme')}>
         <Seg ariaLabel="Theme" value={theme}
-          options={[['SYSTEM', 'System'], ['LIGHT', 'Light'], ['DARK', 'Dark']]}
+          options={[['LIGHT', 'Light'], ['DARK', 'Dark'], ['SYSTEM', 'System']]}
           onChange={v => setField('theme', v)}/>
       </ControlRow>
       {/* NO "dark mode is unfinished" caveat here. theme.css:295 carries the
@@ -180,7 +182,7 @@ export function AccessibilityPanel() {
 function AccessibilityCard({ onReset }) {
   const { block, setField, statusOf, loading, error, retry } = useSection('accessibility')
   if (loading) {
-    return <SetCard id="accessibility" icon="eye" title="Accessibility"><Loader/></SetCard>
+    return <SetCard id="accessibility" icon="eye" title="Accessibility"><Skeleton rows={6}/></SetCard>
   }
   // Same reasoning as Appearance: defaults must never impersonate saved values.
   if (error) {

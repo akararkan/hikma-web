@@ -1,0 +1,69 @@
+--- a/src/components/ui.jsx
++++ b/src/components/ui.jsx
+@@ -234,6 +241,7 @@
+     <span
+       className={'avatar ' + (square ? 'sq ' : '') + className}
+       style={{ width: size, height: size, background: bg, fontSize }}
++      dir="auto"
+     >
+       {src && !broken
+         ? <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={() => setBroken(true)}/>
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -74,10 +74,12 @@
+ import './styles/media-parity.css'
+ /* Chat v2: attach menu, voice recorder, location + live-share banner, file cards, link previews, group admin. */
+ import './styles/chat-v2.css'
++/* Arabic-script typography (letter-spacing, synthesized italics, line height) — UI audit §4.3. Last on purpose. */
++import './styles/script.css'
+ 
+ import App from './App.jsx'
+ import { applyCachedPrefs } from './lib/prefs.js'
+-import { applyUiLang, onUiLangChange } from './lib/uiLang.js'
++import { applyUiLang, onUiLangChange, uiLang, isRtlLang } from './lib/uiLang.js'
+ /* Mock mode parses a ~300 KB fixture on first use; warm it here so the opening
+    screen does not flash a loader. No-ops when the flag is off. */
+ import { preloadMocks } from './mock/flag-boot.js'
+--- a/src/styles/script.css
++++ b/src/styles/script.css
+@@ -0,0 +1,40 @@
++/* =========================================================
++   ARABIC-SCRIPT TYPOGRAPHY — UI audit §4.3 (UI-W-007)
++   One documented place for the rules that the Arabic and Sorani
++   (Arabic-script) text needs and that the Latin-tuned component
++   styles do not provide:
++     · tracking breaks the joined (cursive) letters → letter-spacing 0;
++     · there are no true italics or case → no synthesized slants;
++     · marks above and below the letters need taller lines.
++   Scope: the right-to-left UI languages (<html lang="ar|ckb">, set by
++   lib/uiLang.js) and any element whose own content resolved right-to-
++   left through dir="auto" (Arabic names and bios inside the English UI).
++   Imported last in main.jsx.
++   ========================================================= */
++
++/* The components carry ~250 letter-spacing values tuned for Latin caps
++   labels, avatars and headings. Zeroing them here — with the one
++   documented !important of this file, because component specificity
++   ranges from (0,1,0) to (0,4,0) — is the root fix; forking each rule
++   per direction would be 250 overrides. */
++:root:is([lang="ar"], [lang="ckb"]) body *,
++body [dir="auto"]:dir(rtl),
++body [dir="auto"]:dir(rtl) * {
++  letter-spacing: 0 !important;
++}
++
++/* Never fake an italic (or bold) onto Arabic script: the fonts carry real
++   weights, and a synthesized slant distorts the joins. Latin text keeps its
++   real italic faces — this only stops the browser from inventing one. */
++:root:is([lang="ar"], [lang="ckb"]),
++body [dir="auto"]:dir(rtl) {
++  font-synthesis-style: none;
++}
++
++/* Body copy and headings get the taller lines Arabic script needs. */
++:root:is([lang="ar"], [lang="ckb"]) :is(p, li, dd, blockquote) {
++  line-height: 1.7;
++}
++:root:is([lang="ar"], [lang="ckb"]) :is(h1, h2, h3, h4) {
++  line-height: 1.5;
++}

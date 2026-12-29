@@ -1,0 +1,82 @@
+--- a/index.html
++++ b/index.html
+@@ -42,7 +42,7 @@
+ 
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Amiri:ital,wght@0,400;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
++    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Amiri:ital,wght@0,400;0,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+   </head>
+   <body>
+     <div id="boot-splash" aria-hidden="true">
+--- a/src/main.jsx
++++ b/src/main.jsx
+@@ -90,6 +92,13 @@
+    change made in another tab. */
+ applyUiLang()
+ onUiLangChange(applyUiLang)
++/* UI-W-022: the Arabic-script companion font is only requested when Arabic text first renders —
++   which is after the feed data arrives — so its swap re-wrapped the first post and shifted the page
++   (CLS ≈0.10 at 1440 in Arabic). For the right-to-left UI languages, start the download at boot so
++   the face is ready before content paints. Best-effort; a failure just keeps the fallback. */
++if (isRtlLang(uiLang()) && document.fonts?.load) {
++  for (const w of [400, 500, 600, 700]) document.fonts.load(`${w} 16px "IBM Plex Sans Arabic"`, 'ا').catch(() => {})
++}
+ preloadMocks()
+ 
+ createRoot(document.getElementById('root')).render(
+--- a/src/styles/styles-content.css
++++ b/src/styles/styles-content.css
+@@ -1088,7 +1088,7 @@
+   --rose:#a4392f;
+   /* IBM Plex first, Arabic fallbacks preserved (RTL body must still render) */
+   --serif:"Lora","Amiri","Noto Naskh Arabic","Geeza Pro",Georgia,serif;
+-  --sans:"IBM Plex Sans","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;
++  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;
+ 
+   background:var(--paper);
+   min-height:calc(100vh - 60px);
+--- a/src/styles/styles.css
++++ b/src/styles/styles.css
+@@ -53,9 +53,9 @@
+ 
+   /* Type — Latin first; Arabic-script (Arabic / Sorani-Kurdish) glyphs the
+      primary lacks fall through to Amiri, then system Arabic. */
+-  --sans:"IBM Plex Sans","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
++  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+   --serif:"Lora","Amiri",Georgia,"Noto Naskh Arabic","Geeza Pro",serif;
+-  --mono:"IBM Plex Mono",ui-monospace,monospace;
++  --mono:"IBM Plex Mono","IBM Plex Sans Arabic",ui-monospace,monospace;
+ }
+ 
+ *{box-sizing:border-box;margin:0;padding:0}
+--- a/src/styles/warm/research.css
++++ b/src/styles/warm/research.css
+@@ -153,7 +153,7 @@
+   --brass:#1f4e7e; --brass-soft:#b9d6f2; --brass-tint:#dce9f6;
+   --rose:#b3453e;
+   --serif:"Lora","Amiri",Georgia,"Noto Naskh Arabic","Geeza Pro",serif;
+-  --sans:"IBM Plex Sans","Helvetica Neue",system-ui,"SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
++  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","Helvetica Neue",system-ui,"SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+ }
+ 
+ /* reading-progress bar — gold thread */
+--- a/src/styles/warm/theme.css
++++ b/src/styles/warm/theme.css
+@@ -125,10 +125,14 @@
+   --r-xs:8px; --r-sm:10px; --r:14px; --r-lg:16px; --r-xl:18px;
+ 
+   /* Type */
+-  --sans:"IBM Plex Sans","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
++  /* Layering scale (UI audit §7.2). One source of truth for NEW and touched code; the
++     existing per-component values map onto it as they are touched (docs/ui-audit/REPORT.md). */
++  --z-base:0; --z-raised:10; --z-sticky:100; --z-header:200; --z-sidebar:300;
++  --z-dropdown:1000; --z-popover:1100; --z-backdrop:1200; --z-modal:1300; --z-toast:1400; --z-tooltip:1500;
++  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+   --serif:"Lora","Amiri",Georgia,"Noto Naskh Arabic","Geeza Pro",serif;
+   --arabic:"Amiri","Noto Naskh Arabic","Geeza Pro",serif;
+-  --mono:"IBM Plex Mono",ui-monospace,monospace;
++  --mono:"IBM Plex Mono","IBM Plex Sans Arabic",ui-monospace,monospace;
+ 
+   /* ---------- Non-color tokens (2026-09-07) ----------
+      Colors above are FROZEN (OXFORD_THEME.md). These name the rest of the

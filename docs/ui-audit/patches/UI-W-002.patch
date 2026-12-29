@@ -1,0 +1,25 @@
+--- a/src/styles/warm/dark.css
++++ b/src/styles/warm/dark.css
+@@ -143,6 +143,11 @@
+   background:linear-gradient(140deg,var(--ox-blue),var(--ox-blue-deep));
+ }
+ 
++/* UI-W-002: the reels segment control is dark by design (bucket b) but its
++   selected pill pairs a fixed white plate with var(--ink), which inverts to
++   near-white on dark (1.2:1). Pin the ink to the light-theme ink it was drawn for. */
++:root[data-theme="dark"] .rv-segs .rv-tab.on{color:#1c2330}
++
+ /* Own-message bubbles stay a filled blue with off-white ink: every
+    child (quotes, files, waveform, polls, location, contact cards,
+    mentions, ticks) hard-codes light ink against them across four
+@@ -387,7 +469,9 @@
+ :root[data-theme="dark"] .stx-sess-ic,
+ :root[data-theme="dark"] .stx-tile-top .ico,
+ :root[data-theme="dark"] .stx-find-opt .ico,
+-:root[data-theme="dark"] .pw-meter.s4 small{color:var(--blue)}
++:root[data-theme="dark"] .pw-meter.s4 small,
++/* UI-W-002: Explore "See all" links read --emerald as TEXT (2.2:1 on the night body). */
++:root[data-theme="dark"] .xd-all{color:var(--blue)}
+ :root[data-theme="dark"] .pca.saved .ico{fill:var(--blue);stroke:var(--blue)}
+ :root[data-theme="dark"] .pca.active .ico{stroke:var(--blue)}
+ /* #163e66 (--ox-blue-mid) was the "emphasised accent on white" ink. */

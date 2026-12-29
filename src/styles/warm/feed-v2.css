@@ -1,0 +1,89 @@
+/* IKA "Warm Archive" — personalised feed v2 (social context, reactions,
+   featured comments, Reels unit, feed dialogs, Reels Friends/strip).
+   Palette discipline: Oxford-blue family + neutrals only. NO yellow, amber or
+   gold anywhere (the theme's --gold token is already blue; this file uses the
+   --ox-* / --navy / --ink tokens directly so a future re-map cannot leak one in). */
+
+/* ---------- feed tabs: seven pills must scroll, not wrap ---------- */
+
+/* ---------- social context bar ---------- */
+.sc-bar{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;
+  padding:6px 16px;margin:0;border:0;text-align:start;
+  font:inherit;font-size:13px;line-height:1.35;color:var(--ink-soft);background:transparent;
+}
+button.sc-bar{cursor:pointer}
+button.sc-bar:hover .sc-text{color:var(--ink)}
+.sc-bar:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:-2px}
+.sc-bar.is-header{background:color-mix(in srgb,var(--ox-blue-link) 9%,transparent);border-bottom:1px solid var(--line-soft)}
+.sc-bar.is-footer{min-height:36px;font-size:12.5px;color:var(--muted-ink);padding-top:2px;padding-bottom:6px}
+.sc-faces{display:inline-flex;flex:none}
+.sc-face{display:inline-flex;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+.sc-face + .sc-face{margin-inline-start:-8px}
+.sc-text{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* ---------- featured comments ---------- */
+.fc-wrap{padding:8px 16px 6px;display:flex;flex-direction:column;gap:8px}
+.fc-row{display:flex;gap:10px;align-items:flex-start}
+.fc-av{flex:none;cursor:pointer}
+.fc-bubble{flex:1;min-width:0;background:var(--card-2);border-radius:14px;padding:6px 12px 7px}
+.fc-name{font-size:12.5px;font-weight:600;color:var(--ink)}
+.fc-text{margin:1px 0 2px;font-size:14px;line-height:1.4;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.fc-meta{font-size:11.5px;color:var(--muted-ink)}
+
+/* ---------- reactions: counts line, picker ---------- */
+.pc-rx{
+  display:flex;align-items:center;gap:6px;margin:2px 16px 0;padding:4px 0;border:0;background:none;
+  font:inherit;font-size:12.5px;color:var(--muted-ink);cursor:pointer;
+}
+.pc-rx:hover{color:var(--ink)}
+.pc-rx .ico{color:var(--ox-blue-link)}
+/* the reaction you picked colours the button; LIKE keeps the warm heart */
+
+/* ---------- Reels unit ---------- */
+.ru-wrap{padding:10px 0 12px;overflow:hidden}
+.ru-head{display:flex;align-items:center;gap:8px;padding:0 16px 8px;color:var(--ink-soft)}
+.ru-head h3{flex:1;font-size:15px;font-weight:600;color:var(--ink);margin:0}
+.ru-all{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ox-blue-link);cursor:pointer}
+.ru-strip{display:flex;gap:10px;padding:0 16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+.ru-strip::-webkit-scrollbar{display:none}
+.ru-tile{
+  position:relative;flex:none;width:148px;height:236px;padding:0;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;
+  background:var(--card-2);color:#fff;cursor:pointer;scroll-snap-align:start;text-align:start;
+}
+.ru-tile:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
+.ru-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ru-noposter{background:linear-gradient(160deg,#1b2939,#080e16)}
+.ru-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 35%,rgba(0,0,0,.62))}
+.ru-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.4)}
+.ru-foot{position:absolute;inset-inline:0;bottom:0;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.ru-foot small{font-size:11px;line-height:1.3;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ru-foot b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+/* ---------- Reels viewer additions ---------- */
+.rv-social{
+  display:inline-flex;align-items:center;gap:8px;max-width:100%;margin:0 0 8px;padding:5px 12px 5px 6px;border-radius:999px;
+  background:rgba(0,0,0,.42);backdrop-filter:blur(6px);color:#fff;font-size:12.5px;line-height:1.3;
+}
+.rv-social .sc-faces .sc-face{box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.rv-social .sc-text{flex:1;min-width:0}
+.rv-nudge{
+  position:absolute;z-index:6;inset-inline:16px;top:64px;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:var(--r-card);
+  background:rgba(0,23,47,.88);color:#f2f0f0;font-size:13.5px;line-height:1.4;backdrop-filter:blur(8px);
+}
+.rv-nudge span{flex:1}
+.rv-nudge button.rv-nudge-quiet{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+.rv-nudge button{border:0;border-radius:999px;padding:6px 12px;background:var(--ox-sky-bright);color:var(--navy);font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+.rv-caught{position:absolute;z-index:5;inset-inline:0;bottom:84px;text-align:center;font-size:12.5px;color:rgba(255,255,255,.75);pointer-events:none}
+
+/* ---------- Settings → Activity sharing ---------- */
+.as-muted{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.as-muted li{display:flex;align-items:center;gap:10px;padding:6px 0}
+.as-muted li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+@media (max-width:640px){
+  .ru-tile{width:136px;height:218px}
+}
+
+/* Trending scope picker (§18) */

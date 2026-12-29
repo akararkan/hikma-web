@@ -20,7 +20,9 @@
    inherited text move together; at scale 1 the calcs are 16px / 15px, i.e.
    the current values unchanged. Explicit px rules elsewhere are untouched by
    design — this scales body copy, not the chrome. */
-html{font-size:calc(16px * var(--ui-font-scale,1))}
+/* 100%, not 16px: the reader's own browser text size is the base, and the in-app scale multiplies it. At the browser
+   default the two are the same number, so nothing moves for anyone who has not changed their browser setting. */
+html{font-size:calc(100% * var(--ui-font-scale,1))}
 body{font-size:calc(15px * var(--ui-font-scale,1))}
 
 /* ---------- density ---------- */
@@ -28,9 +30,6 @@ body{font-size:calc(15px * var(--ui-font-scale,1))}
    mode tightens the high-traffic containers directly — modest cuts (~25%) on
    vertical rhythm only; nothing reflows. */
 :root[data-density="compact"] .card-pad{padding:14px 16px}
-:root[data-density="compact"] .settings-shell .card-pad{padding:16px 18px}
-:root[data-density="compact"] .rail-row{padding:7px 0}
-:root[data-density="compact"] .set-toggle{padding:9px 0}
 :root[data-density="compact"] .stx-row{padding:9px 0}
 
 /* ---------- reduced motion ---------- */
@@ -53,7 +52,7 @@ body{font-size:calc(15px * var(--ui-font-scale,1))}
 :root[data-contrast="high"]{
   --line:var(--ox-stone-strong);
   --line-soft:var(--ox-stone);
-  --muted:var(--ink-soft);
+  --muted-ink:var(--ink-soft);
 }
 /* Dark mode remaps --line to a hairline blue; stone would read as a light
    border on a dark surface, so the dark arm strengthens with the on-dark
@@ -61,5 +60,5 @@ body{font-size:calc(15px * var(--ui-font-scale,1))}
 :root[data-theme="dark"][data-contrast="high"]{
   --line:var(--ox-steel);
   --line-soft:var(--ox-blue-glow);
-  --muted:var(--ink-soft);
+  --muted-ink:var(--ink-soft);
 }

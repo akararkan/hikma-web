@@ -1,0 +1,180 @@
+/* =========================================================
+   AppSheet — the one bottom sheet (components/AppSheet.jsx, docs/WEB_APPSHEET.md).
+
+   Tokens (new, local to the sheet; everything else is the app's existing theme tokens):
+     --sheet-surface   elevated surface            (the card colour in both themes)
+     --sheet-scrim     modal backdrop              (black at ~50 %)
+     --sheet-handle    the 36×4 drag pill          (≥ 3:1 against the surface, both themes)
+     --sheet-radius    top corners
+     --sheet-max-panel width of the centered panel at ≥ 840 px
+     --sheet-motion / --sheet-snap   open/close (≈260 ms) and detent snap (≈170 ms), decelerating, no bounce
+
+   Layers come from the shared z-index scale (theme.css): the layer sits at --z-modal and a nested second sheet one step
+   above it (--as-depth), still under toasts and tooltips. No magic numbers.
+
+   Direction: logical properties throughout (the close button is the FIRST flex item so it sits on the start side in RTL);
+   the only physical offset is the centered panel (left:50% + translate), which is symmetric by design.
+   Brand: no yellow anywhere — states use the Oxford blue family, red for danger, slate-indigo for caution.
+   ========================================================= */
+/* Themed 2026-12-28 (shadcn port): the surface is the theme's popover, the scrim the theme's scrim, corners the theme's
+   2xl radius. Only values changed — the component, its detents, focus handling and class names are untouched. */
+:root{
+  --sheet-surface:var(--popover);
+  --sheet-scrim:var(--scrim);
+  --sheet-handle:var(--muted-foreground);
+  --sheet-radius:var(--r-2xl,1.5rem);
+  --sheet-max-panel:35rem;
+  --sheet-motion:260ms;
+  --sheet-snap:170ms;
+  --sheet-ease:cubic-bezier(.2,.8,.2,1);
+}
+
+html.as-scroll-lock{overflow:hidden;scrollbar-gutter:stable}
+
+.appsheet-layer{position:fixed;inset:0;z-index:calc(var(--z-modal,1300) + var(--as-depth,1) - 1);isolation:isolate}
+.appsheet-layer.is-nonmodal{pointer-events:none}
+.appsheet-layer.is-nonmodal .appsheet{pointer-events:auto}
+
+.appsheet-scrim{position:absolute;inset:0;background:var(--sheet-scrim);animation:as-fade var(--sheet-motion) var(--sheet-ease) both}
+.appsheet-layer.is-closing .appsheet-scrim{animation:as-fade-out var(--sheet-snap) ease both}
+
+.appsheet{
+  position:absolute;inset-inline:0;bottom:var(--as-kb,0px);margin-inline:auto;
+  width:100%;max-width:100%;
+  display:flex;flex-direction:column;
+  background:var(--sheet-surface);color:var(--popover-foreground);
+  border-radius:var(--sheet-radius) var(--sheet-radius) 0 0;
+  box-shadow:var(--shadow-lg);
+  overflow:hidden;
+  transition:height var(--sheet-snap) var(--sheet-ease);
+  animation:as-rise var(--sheet-motion) var(--sheet-ease) both;
+  will-change:height;
+}
+.appsheet.is-dragging{transition:none}
+.appsheet.is-closing{animation:as-sink var(--sheet-snap) ease both}
+
+/* ---- handle: 36×4 pill, 44 px touch area ---- */
+.as-handle-zone{position:relative;flex:none;height:44px;touch-action:none;cursor:grab;user-select:none}
+.appsheet.is-dragging .as-handle-zone{cursor:grabbing}
+.as-handle{
+  position:absolute;inset:0;margin-inline:auto;inline-size:120px;block-size:44px;
+  display:grid;place-items:start center;padding-block-start:10px;
+  background:none;border:0;color:inherit;cursor:inherit;
+}
+.as-handle span{display:block;inline-size:2.5rem;block-size:.3125rem;border-radius:var(--r-pill,999px);background:var(--sheet-handle);opacity:.55}
+.as-handle:disabled{cursor:default}
+.as-handle:focus-visible,.as-close:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--r-pill,999px)}
+
+/* ---- header ---- */
+.as-head{flex:none;display:flex;align-items:center;gap:8px;min-block-size:44px;padding-inline:16px;padding-block:0 8px;touch-action:none}
+.appsheet:not(:has(.as-handle-zone)) .as-head{padding-block-start:12px}
+.as-close{
+  order:-1;flex:none;display:grid;place-items:center;inline-size:44px;block-size:44px;margin-inline-start:-10px;
+  background:transparent;border:0;border-radius:50%;color:var(--popover-foreground);cursor:pointer;
+}
+.as-close:hover{background:var(--accent);color:var(--accent-foreground)}
+.as-close .ico{inline-size:20px;block-size:20px}
+.as-title{flex:1 1 auto;min-inline-size:0;margin:0;font-size:var(--text-lg,1rem);font-weight:700;line-height:1.35;overflow-wrap:anywhere;outline:none}
+.as-title-hidden{flex:0 0 0}
+
+/* ---- body / footer ---- */
+.as-body{flex:1 1 auto;min-block-size:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-inline:16px}
+.as-body-inner{padding-block:4px calc(16px + env(safe-area-inset-bottom,0px))}
+.appsheet.has-foot .as-body-inner{padding-block-end:16px}
+.as-foot{
+  flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+  background:var(--sheet-surface);border-block-start:1px solid var(--separator);
+}
+
+/* ---- centered panel (≥ 840 px): same component, different presentation ---- */
+.appsheet.is-panel{
+  inset-inline:auto;left:50%;right:auto;top:50%;bottom:auto;margin:0;
+  inline-size:min(var(--sheet-max-panel),calc(100% - 48px));
+  block-size:auto;max-block-size:min(86dvh,47.5rem);
+  border-radius:var(--sheet-radius);border:1px solid var(--border);
+  transform:translate(-50%,-50%);
+  animation:as-pop var(--sheet-motion) var(--sheet-ease) both;
+}
+.appsheet.is-panel.is-closing{animation:as-pop-out var(--sheet-snap) ease both}
+.appsheet.is-panel .as-head{padding-block-start:16px}
+.appsheet-layer.is-nonmodal .appsheet.is-panel{top:auto;bottom:24px;transform:translateX(-50%)}
+
+/* ---- className="is-side": on wide screens the panel docks to the END side as a full-height side panel (the sound
+        picker beside the composer). Below 840 px nothing changes: it is the ordinary bottom sheet. ---- */
+.appsheet.is-panel.is-side{
+  left:auto;right:auto;inset-inline-end:1.5rem;top:1.5rem;bottom:1.5rem;
+  inline-size:min(26rem,calc(100% - 3rem));block-size:auto;max-block-size:none;
+  transform:none;animation:as-fade var(--sheet-motion) var(--sheet-ease) both;
+}
+.appsheet.is-panel.is-side.is-closing{animation:as-fade-out var(--sheet-snap) ease both}
+
+/* ---- motion ---- */
+@keyframes as-rise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes as-sink{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@keyframes as-fade{from{opacity:0}to{opacity:1}}
+@keyframes as-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes as-pop{from{opacity:0;transform:translate(-50%,-48%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes as-pop-out{from{opacity:1}to{opacity:0}}
+
+/* Reduced motion (the OS setting OR the app's own accessibility switch): a short fade instead of any slide. */
+@media (prefers-reduced-motion:reduce){
+  .appsheet,.appsheet.is-panel,.appsheet.is-closing{animation:as-fade 120ms linear both;transition:none}
+  .appsheet.is-panel{transform:translate(-50%,-50%)}
+  .appsheet-layer.is-nonmodal .appsheet.is-panel{transform:translateX(-50%)}
+}
+:root[data-reduced-motion="on"] .appsheet,
+:root[data-reduced-motion="on"] .appsheet.is-panel,
+:root[data-reduced-motion="on"] .appsheet.is-closing{animation:as-fade 120ms linear both;transition:none}
+:root[data-reduced-motion="on"] .appsheet.is-panel{transform:translate(-50%,-50%)}
+:root[data-reduced-motion="on"] .appsheet-layer.is-nonmodal .appsheet.is-panel{transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){.appsheet.is-panel.is-side{transform:none}}
+:root[data-reduced-motion="on"] .appsheet.is-panel.is-side{transform:none}
+
+/* ---- forced colours: keep the edges visible ---- */
+@media (forced-colors:active){
+  .appsheet{border:1px solid CanvasText}
+  .as-handle span{background:CanvasText}
+}
+
+/* ---- SoundPicker inside AppSheet: the sheet body is the one scroller, so the list must not clip itself ---- */
+.snd-in-sheet{display:flex;flex-direction:column;min-block-size:0}
+.snd-in-sheet .snd-scroll{overflow:visible;max-block-size:none;flex:none}
+.snd-in-sheet .snd-search{margin-inline:0}
+
+/* ---- Follow list inside AppSheet: tabs + search pinned in the header, the sheet body is the one scroller ---- */
+.fp-sheet-head{border-block-end:1px solid var(--line-soft,#e9e8e6)}
+.fp-sheet .fp-body{max-block-size:none;overflow:visible;padding-inline:var(--sp-2,8px)}
+
+
+/* ---- surface="glass": translucent Oxford-blue glass over the media behind (the Reels caption panel) --------------------
+   A tinted, blurred pane the clip shows through — NOT a solid card. Text stays white (≥ 4.5:1 against the darkest the
+   glass can be over the brightest footage: the tint is 62 % Oxford night, so white on it is ≥ 7:1 even over white).
+   Where backdrop-filter is unsupported the pane falls back to a more opaque plate, so legibility never depends on blur.
+   Brand: Oxford blue family only — no yellow. */
+:root{
+  --glass-tint:rgba(0,23,47,.62);
+  --glass-tint-solid:rgba(0,23,47,.9);
+  --glass-line:rgba(185,214,242,.28);
+  --glass-ink:#fff;
+  --glass-ink-soft:rgba(226,234,243,.86);
+  --glass-link:#b9d6f2;
+}
+.appsheet-layer.is-glass .appsheet-scrim{background:rgba(0,12,28,.2)}
+.appsheet.is-glass{
+  background:var(--glass-tint-solid);color:var(--glass-ink);
+  border:1px solid var(--glass-line);border-block-end:0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.35);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .appsheet.is-glass{
+    background:var(--glass-tint);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  }
+}
+.appsheet.is-glass.is-panel{border-block-end:1px solid var(--glass-line)}
+.appsheet.is-glass .as-handle span{background:rgba(255,255,255,.7)}
+.appsheet.is-glass .as-close{color:var(--glass-ink)}
+.appsheet.is-glass .as-close:hover{background:rgba(255,255,255,.14)}
+.appsheet.is-glass .as-handle:focus-visible,.appsheet.is-glass .as-close:focus-visible{outline-color:var(--glass-link)}
+.appsheet.is-glass .as-foot{background:transparent;border-block-start-color:var(--glass-line)}

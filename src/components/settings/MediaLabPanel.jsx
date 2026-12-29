@@ -16,8 +16,9 @@
    http.upload, which the presigned path never goes through.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
+import { uiConfirm } from './dialogs.jsx'
 import { api } from '../../api/index.js'
 import { MEDIA_LIMITS } from '../../api/media.js'
 import { getTier, TIER_EDGE } from '../../lib/mediaTier.js'
@@ -332,12 +333,12 @@ export function MediaLabPanel() {
     <SetCard id="media-lab" icon="upload" title="Upload check"
       sub="Send a file and read back exactly what the server kept. Photos are always redrawn — location and camera metadata cannot survive that. Video is re-encoded only where the server has a transcoder; a rendition labelled “original” means yours was stored as sent.">
 
-      <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+      <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <span className="stx-chip info"><Icon name="sparkle"/>Uploading at {tier || 'HIGH'}</span>
         {/* Do NOT claim the on-device resize here: that lives in http.upload,
             and this pipeline PUTs the file straight to storage. The tier still
             travels (X-Media-Tier), so the server caps its renditions. */}
-        <span className="muted text-xs">
+        <span className="text-muted-foreground text-xs">
           Sent exactly as picked, so you can see the server&rsquo;s own re-encode — elsewhere in the app a
           photo is downscaled to {TIER_EDGE[tier] || TIER_EDGE.HIGH} px first. Change the tier in Media &amp; uploads above.
         </span>
@@ -351,21 +352,21 @@ export function MediaLabPanel() {
         onChange={onFile}/>
 
       {!staged && (
-        <div className="set-actions" style={{ marginTop: 12 }}>
-          <button type="button" className="btn btn-primary" disabled={!!job} onClick={pick}>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+          <Button type="button" disabled={!!job} onClick={pick}>
             <Icon name="upload" className="xs"/>Choose a file
-          </button>
+          </Button>
         </div>
       )}
 
       {staged && (
         <div style={{ marginTop: 12 }}>
-          <div className="flex gap-8" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <div className="flex gap-2" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
             <b className="text-sm" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{staged.file.name}</b>
-            <span className="muted text-xs" style={{ flex: 'none' }}>{fmtBytes(staged.file.size)}</span>
+            <span className="text-muted-foreground text-xs" style={{ flex: 'none' }}>{fmtBytes(staged.file.size)}</span>
           </div>
-          <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
-            <span className="muted text-xs">Send it as</span>
+          <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+            <span className="text-muted-foreground text-xs">Send it as</span>
             <Seg ariaLabel="Asset type" options={ASSET_TYPES}
               value={staged.type}
               onChange={v => setStaged(s => (s ? { ...s, type: v } : s))}/>
@@ -379,21 +380,21 @@ export function MediaLabPanel() {
               </span>
             </p>
           )}
-          <div className="set-actions" style={{ marginTop: 10 }}>
-            <button type="button" className="btn btn-primary" disabled={overCap || !!job}
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10 }}>
+            <Button type="button"  disabled={overCap || !!job}
               onClick={() => start(staged.file, staged.type)}>
               <Icon name="upload" className="xs"/>Upload
-            </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStaged(null)}>Choose another</button>
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setStaged(null)}>Choose another</Button>
           </div>
         </div>
       )}
 
       {job && (
         <div style={{ marginTop: 12 }}>
-          <div className="flex gap-8" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <div className="flex gap-2" style={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
             <b className="text-sm" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{job.name}</b>
-            <span className="muted text-xs" style={{ flex: 'none' }}>
+            <span className="text-muted-foreground text-xs" style={{ flex: 'none' }}>
               {job.phase === 'processing' ? 'Processing…' : `${job.pct}%`}
             </span>
           </div>
@@ -402,14 +403,14 @@ export function MediaLabPanel() {
             aria-valuetext={job.phase === 'processing' ? 'Processing on the server' : `${job.pct}%`}>
             <i style={{ width: job.pct + '%' }}/>
           </div>
-          <div className="set-actions" style={{ marginTop: 8 }}>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={cancel}>Cancel</button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 8 }}>
+            <Button type="button" variant="ghost" size="sm" onClick={cancel}>Cancel</Button>
           </div>
         </div>
       )}
 
       {items.length > 0 && (
-        <div className="rail-list" style={{ marginTop: 14 }}>
+        <div className="flex flex-col" style={{ marginTop: 14 }}>
           {items.map(item => {
             const res = item.res || null
             const err = item.error || null
@@ -418,45 +419,45 @@ export function MediaLabPanel() {
             const chip = err ? err.chip : (STATUS_CHIP[res?.status] || res?.status || 'Unknown')
             const ok = !err && res?.status === 'READY'
             return (
-              <div key={item.key} className="rail-row">
+              <div key={item.key} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
                 <span className="stx-sess-ic">
                   {thumb
                     ? <img src={thumb.url} alt="" width={40} height={40}
                       style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 11 }}/>
                     : <Icon name={TYPE_ICONS[res?.type || item.type] || 'doc'}/>}
                 </span>
-                <div className="rail-info" style={{ minWidth: 0 }}>
-                  <div className="rail-name">
+                <div className="min-w-0 flex-1" style={{ minWidth: 0 }}>
+                  <div className="truncate text-callout font-medium text-foreground">
                     <b style={{ overflowWrap: 'anywhere' }}>{item.name}</b>
                   </div>
-                  <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>
+                  <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap', margin: '4px 0' }}>
                     <span className={'stx-chip ' + (err ? err.tone : ok ? 'ok' : 'plain')}>
                       <Icon name={err ? (err.tone === 'warn' ? 'clock' : 'alert') : ok ? 'check' : 'clock'}/>{chip}
                     </span>
                     {rends.map((r, i) => <RenditionChip key={(r.label || 'rendition') + i} r={r}/>)}
                   </div>
-                  {res && <div className="rail-sub">{metaLine(res)}</div>}
-                  {err && <div className="rail-sub">{err.text}</div>}
+                  {res && <div className="truncate text-footnote text-muted-foreground">{metaLine(res)}</div>}
+                  {err && <div className="truncate text-footnote text-muted-foreground">{err.text}</div>}
                   {/* The server's own words, kept under the translation rather
                       than instead of it — they name the failing codec. */}
-                  {res?.errorMessage && <div className="rail-sub">{res.errorMessage}</div>}
+                  {res?.errorMessage && <div className="truncate text-footnote text-muted-foreground">{res.errorMessage}</div>}
                 </div>
                 {/* Every row repeats the same two words, so the file name has to
                     ride in the accessible name — otherwise a screen reader hears
                     "Delete, Delete, Delete". */}
-                <div className="flex gap-8" style={{ flex: 'none' }}>
+                <div className="flex gap-2" style={{ flex: 'none' }}>
                   {err?.retryable && item.file && (
-                    <button type="button" className="btn btn-secondary btn-sm" disabled={!!job}
+                    <Button type="button" variant="outline" size="sm" disabled={!!job}
                       aria-label={`Try uploading ${item.name} again`}
-                      onClick={() => retry(item)}>Try again</button>
+                      onClick={() => retry(item)}>Try again</Button>
                   )}
                   {item.id
-                    ? <button type="button" className="btn btn-danger btn-sm"
+                    ? <Button type="button" variant="outline" size="sm" className="border-destructive/40 text-danger hover:bg-danger-soft hover:text-danger dark:border-destructive/50"
                       aria-label={`Delete ${item.name} from the server`}
-                      onClick={() => remove(item)}>Delete</button>
-                    : <button type="button" className="btn btn-ghost btn-sm"
+                      onClick={() => remove(item)}>Delete</Button>
+                    : <Button type="button" variant="ghost" size="sm"
                       aria-label={`Dismiss ${item.name}`}
-                      onClick={() => drop(item)}>Dismiss</button>}
+                      onClick={() => drop(item)}>Dismiss</Button>}
                 </div>
               </div>
             )
@@ -464,7 +465,7 @@ export function MediaLabPanel() {
         </div>
       )}
 
-      <p className="muted text-xs" style={{ marginTop: 12 }}>
+      <p className="text-muted-foreground text-xs" style={{ marginTop: 12 }}>
         There is no endpoint that lists your uploads, so this list only covers files you send from this page and it empties when you leave.
       </p>
     </SetCard>

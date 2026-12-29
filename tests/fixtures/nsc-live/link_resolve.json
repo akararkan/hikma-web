@@ -1,0 +1,13 @@
+{
+ "available": true,
+ "contentType": "POST",
+ "contentId": "00000000-0000-4000-8000-000000000027",
+ "appRoute": "/posts/00000000-0000-4000-8000-000000000027",
+ "webUrl": "https://nibras.example/p/TESTtoken1",
+ "summary": {
+  "authorUsername": "indus_report",
+  "authorFullName": "Indus Report",
+  "caption": "ISLAMABAD · A reminder for visitors in the winter season: Faisal Mosque, completed in 1986 and designed by the Turkish architect Vedat Dalo…",
+  "thumbnailUrl": "/api/v1/media/media/MEDIA/jpeg_1080.jpg"
+ }
+}

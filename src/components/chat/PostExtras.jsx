@@ -21,12 +21,44 @@ function nfmt(n) {
 /* ---------------------------------------------------------
    POLL — including quiz mode.
    --------------------------------------------------------- */
+/** A coarse clock for countdowns: re-renders every `ms` while mounted, never reads Date.now() during render. */
+function useNow(ms = 30_000) {
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(t)
+  }, [ms])
+  return now
+}
+
+/** "Closes in 3 h" / "Closes in 12 min" / "Closed". */
+function closesText(closesAt, now) {
+  const left = Date.parse(closesAt) - now
+  if (!(left > 0)) return 'Closed'
+  const min = Math.ceil(left / 60_000)
+  if (min < 60) return `Closes in ${min} min`
+  const h = Math.round(min / 60)
+  return h < 48 ? `Closes in ${h} h` : `Closes in ${Math.round(h / 24)} days`
+}
+
 export function PollCard({ msg, poll, canClose, onPoll }) {
   const [busy, setBusy] = React.useState(false)
+  const [voters, setVoters] = React.useState(null)       // { '0': [{fullName,…}], … } for a named poll
+  const now = useNow()
   if (!poll) return null
 
   const multi = poll.allowsMultipleAnswers
-  const locked = poll.closed || (poll.quiz && poll.voted)
+  /* A poll with a deadline is closed for voting once it passes — the server pushes nothing at that moment, so the
+     client compares clocks itself. */
+  const expired = !!poll.closesAt && Date.parse(poll.closesAt) <= now
+  const closed = poll.closed || expired
+  const locked = closed || (poll.quiz && poll.voted)
+
+  const showVoters = async () => {
+    if (voters) { setVoters(null); return }
+    try { setVoters(await api.chatGroups.pollVoters(msg.id)) }
+    catch (e) { showToast(chatError(e, 'Could not load the voters')) }
+  }
 
   /* Quiz answers are FINAL — the API refuses a change or a retract — so the
      options stop being buttons the moment one is picked, rather than staying
@@ -61,14 +93,14 @@ export function PollCard({ msg, poll, canClose, onPoll }) {
   }
 
   return (
-    <div className={'ch-poll' + (poll.quiz ? ' quiz' : '') + (poll.closed ? ' closed' : '')}>
+    <div className={'ch-poll' + (poll.quiz ? ' quiz' : '') + (closed ? ' closed' : '')}>
       <div className="ch-poll-head">
         <span className="ch-poll-kind">
           <Icon name={poll.quiz ? 'award' : 'qna'} className="xs"/>
           {poll.quiz ? 'Quiz' : poll.anonymous ? 'Anonymous poll' : 'Poll'}
           {multi && ' · pick several'}
         </span>
-        {poll.closed && <span className="ch-poll-closed">Closed</span>}
+        {closed && <span className="ch-poll-closed">Closed</span>}
       </div>
 
       <div className="ch-poll-q" dir="auto">{poll.question}</div>
@@ -85,7 +117,7 @@ export function PollCard({ msg, poll, canClose, onPoll }) {
               key={o.index}
               type="button"
               className={'ch-poll-opt' + (o.mine ? ' mine' : '') + (right ? ' right' : '') + (wrong ? ' wrong' : '')}
-              style={{ '--pct': `${poll.revealed || poll.closed ? o.pct : 0}%` }}
+              style={{ '--pct': `${poll.revealed || closed ? o.pct : 0}%` }}
               disabled={locked || busy}
               aria-pressed={o.mine}
               onClick={() => vote(o.index)}
@@ -100,7 +132,7 @@ export function PollCard({ msg, poll, canClose, onPoll }) {
               {/* The split stays hidden until the viewer has answered — seeing
                   it first is what biases a poll. A closed poll shows it to
                   everyone, voted or not. */}
-              {(poll.voted || poll.closed) && <span className="ch-poll-pct">{o.pct}%</span>}
+              {(poll.voted || closed) && <span className="ch-poll-pct">{o.pct}%</span>}
             </button>
           )
         })}
@@ -111,14 +143,29 @@ export function PollCard({ msg, poll, canClose, onPoll }) {
       )}
 
       <div className="ch-poll-foot">
-        <span>{nfmt(poll.totalVoters)} {poll.totalVoters === 1 ? 'vote' : 'votes'}</span>
-        {!poll.closed && poll.voted && !poll.quiz && (
+        <span>{nfmt(poll.totalVoters)} {poll.totalVoters === 1 ? 'vote' : 'votes'}
+          {poll.closesAt && !poll.closed && <> · {closesText(poll.closesAt, now)}</>}
+        </span>
+        {!poll.anonymous && poll.totalVoters > 0 && (
+          <button className="ch-poll-act" onClick={showVoters} aria-expanded={!!voters}>{voters ? 'Hide voters' : 'Who voted'}</button>
+        )}
+        {!closed && poll.voted && !poll.quiz && (
           <button className="ch-poll-act" disabled={busy} onClick={retract}>Retract</button>
         )}
-        {!poll.closed && canClose && (
+        {!closed && canClose && (
           <button className="ch-poll-act" disabled={busy} onClick={close}>Close poll</button>
         )}
       </div>
+      {voters && (
+        <div className="ch-poll-voters">
+          {poll.options.map(o => (
+            <div key={o.index} className="ch-poll-voter-row">
+              <b dir="auto"><bdi>{o.text}</bdi></b>
+              <span dir="auto">{(voters[String(o.index)] || []).map(v => v.fullName || v.username).join(', ') || '—'}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

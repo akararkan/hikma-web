@@ -27,7 +27,9 @@ import React from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon, BrandMark } from '../components/ui.jsx'
 import { RichText } from '../components/RichText.jsx'
-import { EmptyState, ErrorState, Loader } from '../components/states.jsx'
+import { Page, EmptyState } from '../components/nibras/kit.jsx'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { api, session, POLICY_KEYS } from '../api/index.js'
 
 export function PolicyPage() {
@@ -67,68 +69,80 @@ export function PolicyPage() {
   const others = POLICY_KEYS.filter(([k]) => k !== wanted)
 
   return (
-    <div className="main center">
-      <div className="col-main">
-        <Link to="/" className="brand" style={{ width: 'auto', marginBottom: 20, textDecoration: 'none' }}>
-          <div className="word"><BrandMark/>Nibras</div>
+    <div className="min-h-dvh bg-background text-foreground">
+      <Page width="reading" className="flex flex-col gap-6 px-4 py-8 sm:py-12">
+        <Link to="/" className="flex w-fit items-center gap-2.5 rounded-sm font-serif text-2xl font-bold text-primary outline-none dark:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_.brand-glyph]:h-7 [&_.brand-glyph]:w-auto">
+          <BrandMark/>Nibras
         </Link>
 
-        <div className="phead">
-          <div>
-            <h1>{state === 'ready' ? doc.title : 'Policies'}</h1>
-            <p className="sub">
-              {state === 'ready'
-                ? `Version ${doc.version}`
-                : 'Privacy, terms and the community guidelines for the archive.'}
-            </p>
-          </div>
-        </div>
+        <header className="grid gap-1">
+          <h1 className="text-3xl font-bold leading-tight text-foreground">{state === 'ready' ? doc.title : 'Policies'}</h1>
+          <p className="text-sm text-muted-foreground">
+            {state === 'ready'
+              ? `Version ${doc.version}`
+              : 'Privacy, terms and the community guidelines for the archive.'}
+          </p>
+        </header>
 
-        {state === 'loading' && <Loader label="Loading this document…"/>}
+        {state === 'loading' && (
+          <div role="status" aria-label="Loading this document…" className="grid gap-3 rounded-card border border-border bg-card p-5 sm:p-8">
+            <Skeleton className="h-4 w-11/12"/><Skeleton className="h-4 w-full"/><Skeleton className="h-4 w-4/5"/>
+            <Skeleton className="h-4 w-full"/><Skeleton className="h-4 w-3/5"/>
+          </div>
+        )}
 
         {state === 'missing' && (
           <EmptyState
             icon="doc"
             title="We don’t publish a document at that address"
-            sub="Pick one of the policies below."
+            text="Pick one of the policies below."
+            className="rounded-card border border-border bg-card py-12"
           />
         )}
 
         {state === 'error' && (
-          <ErrorState
-            message="This document could not be loaded right now."
-            onRetry={() => setRetry(n => n + 1)}
-          />
-        )}
-
-        {state === 'ready' && (
-          <div className="card card-pad">
-            {/* The body carries no format flag; <RichText> escapes plain text and
-                sanitises anything richer, so a summary that later ships Markdown
-                or HTML renders instead of leaking its markup. */}
-            <RichText source={doc.body} className="text-sm"/>
-            <p className="muted text-xs" style={{ marginTop: 14 }}>
-              This is the in-app summary. The full document is published on the web.
+          <div role="alert" className="flex flex-col items-start gap-3 rounded-card border border-border bg-card p-5 sm:p-8">
+            <p className="flex items-start gap-2 text-sm text-danger [&_.ico]:mt-0.5 [&_.ico]:size-4 [&_.ico]:flex-none">
+              <Icon name="alert"/>This document could not be loaded right now.
             </p>
-            {session.isAuthed() && (
-              <div className="set-actions" style={{ marginTop: 16 }}>
-                <Link className="btn btn-secondary btn-sm" to="/settings/about">
-                  <Icon name="check" className="xs"/>Review &amp; accept in Settings
-                </Link>
-              </div>
-            )}
+            <Button type="button" variant="outline" size="sm" className="[&_.ico]:size-4" onClick={() => setRetry(n => n + 1)}>
+              <Icon name="refresh"/>Try again
+            </Button>
           </div>
         )}
 
-        <div className="flex gap-8" style={{ marginTop: 18, flexWrap: 'wrap' }}>
-          <nav className="flex gap-8" style={{ flexWrap: 'wrap' }} aria-label="Other policies">
+        {state === 'ready' && (
+          <article className="rounded-card border border-border bg-card p-5 text-card-foreground sm:p-8">
+            {/* The body carries no format flag; <RichText> escapes plain text and
+                sanitises anything richer, so a summary that later ships Markdown
+                or HTML renders instead of leaking its markup. */}
+            <RichText source={doc.body} className="text-callout leading-relaxed"/>
+            <p className="mt-4 text-footnote text-muted-foreground">
+              This is the in-app summary. The full document is published on the web.
+            </p>
+            {session.isAuthed() && (
+              <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-separator pt-4">
+                <Button asChild variant="secondary" size="sm" className="[&_.ico]:size-4">
+                  <Link to="/settings/about"><Icon name="check"/>Review &amp; accept in Settings</Link>
+                </Button>
+              </div>
+            )}
+          </article>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <nav className="flex flex-wrap gap-2" aria-label="Other policies">
             {others.map(([k, label]) => (
-              <Link key={k} className="btn btn-secondary btn-sm" to={`/policies/${k}`}>{label}</Link>
+              <Button key={k} asChild variant="outline" size="sm" className="max-sm:h-11">
+                <Link to={`/policies/${k}`}>{label}</Link>
+              </Button>
             ))}
           </nav>
-          <Link className="btn btn-secondary btn-sm" to="/login"><Icon name="user" className="xs"/>Sign in</Link>
+          <Button asChild variant="outline" size="sm" className="max-sm:h-11 [&_.ico]:size-4">
+            <Link to="/login"><Icon name="user"/>Sign in</Link>
+          </Button>
         </div>
-      </div>
+      </Page>
     </div>
   )
 }

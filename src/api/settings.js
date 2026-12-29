@@ -204,10 +204,19 @@ export const settings = {
     update(body) { return http.put('/api/v1/settings/presence', body) },           // null field = unchanged
   },
 
+  /* ---- the one-time guest-mode card (docs/guest/BRIEF.md 5.2): its need arrives in GET /me/onboarding → guestNotice.needed ---- */
+  guestNotice: {
+    ack() { return http.post('/api/v1/me/guest-notice/ack', {}) },                 // → { needed: false }; idempotent
+  },
+
   /* ---- discovery (/api/v1/settings/discovery) — PUT is merge-style ---- */
   discovery: {
-    get() { return http.get('/api/v1/settings/discovery') },                       // {byUsername,byPhone,byEmail,byQr,indexable}
+    get() { return http.get('/api/v1/settings/discovery') },                       // {byUsername,byPhone,byEmail,byQr,indexable,guestVisible,searchIndexable}
     update(body) { return http.put('/api/v1/settings/discovery', body) },
+    /* Guest mode (docs/guest/BRIEF.md 5.2). PUT is partial: only the key that changed is sent. The server answers with the merged flags;
+       searchIndexable reads false while guestVisible is false. */
+    setGuestVisible(on) { return http.put('/api/v1/settings/discovery', { guestVisible: !!on }) },
+    setSearchIndexable(on) { return http.put('/api/v1/settings/discovery', { searchIndexable: !!on }) },
     qr() { return http.get('/api/v1/settings/discovery/qr') },                     // {opaqueToken,uri,rotatedAt}
     rotateQr() { return http.post('/api/v1/settings/discovery/qr/rotate', {}) },
     async resolveQr(opaque) { return userFrom(await http.get(`/api/v1/discovery/qr/resolve/${opaque}`)) },

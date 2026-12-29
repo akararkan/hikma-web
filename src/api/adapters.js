@@ -4,7 +4,11 @@
    `_author` (and `_user`) object so the components can render
    identically whether the data is mock or live.
    ========================================================= */
+import { coverFromDto } from '../lib/qnaView.js'
 import { assetUrl } from './config.js'
+import { normalizeRole, isVerifiedFlag } from '../lib/roles.js'
+import { pickImageUrl } from '../lib/imageVariants.js'
+import { imageSupportNow } from '../lib/imageSupport.js'
 
 /* Plain-text projection of a possibly-HTML string — used for card previews so a
    body that arrives as HTML (e.g. an editor dumped tags into `abstractText`)
@@ -63,8 +67,8 @@ export function authorFrom(a, fallbackId) {
     initials: initialsOf(full),
     avc: gradientFor(id || handle),
     profileImage: assetUrl(a?.profileImage || a?.authorProfileImage || null),
-    verified: !!a?.verified,
-    role: a?.role || 'MEMBER',
+    verified: isVerifiedFlag(a),
+    role: normalizeRole(a?.role),
   }
 }
 
@@ -94,28 +98,49 @@ export function userAttachmentFrom(a) {
 }
 
 /** UserResponse (per USER_API, with nested `profile`) → view user/author.
- *  May 2026: accountType / verificationTier were removed. `verified` is now
- *  derived from `role` (SCHOLAR or RESEARCHER) or from the pre-computed
- *  `badges` array — never from the deprecated accountType field. */
+ *  There are two roles only (USER | ADMIN — lib/roles.js). `verified` is the server's own flag (or a pre-computed
+ *  `badges` array) — NEVER derived from a role, and there is no scholar/researcher account type. */
+/* ProfileResponse.avatarMedia / coverMedia (backend docs/media/MEDIA_CAPABILITIES.md): optimized variants + a
+   placeholder, present only when the image pipeline is ACTIVE. Values arrive relative → absolutised here. A
+   moderation-held avatar comes as `{ variants: {} }` with no placeholder, which falls back to the legacy url. */
+function profileMediaOf(m) {
+  if (!m || typeof m !== 'object') return null
+  const variants = {}
+  for (const [k, v] of Object.entries(m.variants || {})) if (v) variants[k] = assetUrl(v)
+  return {
+    variants,
+    placeholder: (m.thumbhash || m.blurhash || m.dominantColor)
+      ? { thumbhash: m.thumbhash || null, blurhash: m.blurhash || null, dominantColor: m.dominantColor || null }
+      : null,
+  }
+}
+const dprNow = () => (typeof window !== 'undefined' && window.devicePixelRatio) || 1
+
 export function meFrom(u) {
   if (!u) return null
   const p = u.profile || {}
+  const avatarMedia = profileMediaOf(p.avatarMedia || u.avatarMedia)
+  const coverMedia = profileMediaOf(p.coverMedia || u.coverMedia)
+  const imgEnv = { ...(imageSupportNow() || {}), dpr: dprNow() }
   const fullName = [u.fname, u.lname].filter(Boolean).join(' ').trim()
   const full = p.displayName || fullName || u.fullName || u.username || u.handle || 'Member'
   const handle = handleOf(u.username || u.handle)
   const id = u.id || u.userId || handle
-  const role = u.role || 'USER'
-  const verified = role === 'SCHOLAR' || role === 'RESEARCHER' || (Array.isArray(u.badges) && u.badges.length > 0)
+  const role = normalizeRole(u.role)
+  const verified = isVerifiedFlag(u)
   return {
     id, full, handle,
     initials: initialsOf(full),
     avc: gradientFor(id),
-    profileImage: assetUrl(p.avatarUrl || u.avatarUrl || u.profileImage || null),
-    coverImage: assetUrl(p.coverImageUrl || null),
+    profileImage: pickImageUrl(avatarMedia?.variants, 'thumb', assetUrl(p.avatarUrl || u.avatarUrl || u.profileImage || null), imgEnv),
+    coverImage: pickImageUrl(coverMedia?.variants, 'large', assetUrl(p.coverImageUrl || null), imgEnv),
+    avatarPlaceholder: avatarMedia?.placeholder || null,
+    coverPlaceholder: coverMedia?.placeholder || null,
     role,
     verified,
     badges: Array.isArray(u.badges) ? u.badges : [],   // §6.2 pre-computed, priority-sorted (render via <Badges>)
     emailVerified: !!u.isEmailVerified,
+    onboardingStep: u.onboardingStep || '',                // phone sign-up: the next personalise step, or '' / 'done' (docs/signup/API.md)
     /* Own record only in practice (public cards don't carry it) — the Settings
        verify-email card shows which inbox the code went to. */
     email: u.email || '',
@@ -127,33 +152,15 @@ export function meFrom(u) {
     selfDescriber: p.selfDescriber || '',
     academicTitle: p.academicTitle || '',
     institution: p.institutionName || '',
-    // The profile carries the ENGLISH madhhab name only; `madhhabId` is what a
-    // reader resolves against GET /madhhabs for Arabic / Kurdish (TAXONOMY §3.2).
-    madhhab: p.madhhabName || '',
-    madhhabId: p.madhhabId ?? null,
     location: p.location || '',
     website: p.websiteUrl || u.websiteUrl || '',
     orcid: u.orcidId || u.orcid || '',
     isForHire: !!p.isForHire,
     profileLocked: !!p.isProfileLocked,
+    accountPrivate: !!p.accountPrivate,                     // docs/privacy/PRIVATE_ACCOUNTS.md §4.3 (additive)
     contentLanguage: p.contentLanguage || u.preferredLanguage || '',
     profileViews: p.profileViews ?? 0,
     joinedAt: monthYear(u.createdAt),
-    /* A specialization IS a topic row (TAXONOMY §3.1 renders TopicDto), so all
-       three names are kept — a reader on an Arabic or Kurdish UI must not be
-       shown the English one just because the adapter flattened it. `name`
-       stays as the English default for callers that never localise. */
-    specializations: (p.specializations || [])
-      .map(s => ({
-        id: s.topicId ?? s.id,
-        name: s.topicName || s.nameEn || s.name || '',
-        nameEn: s.nameEn || s.topicName || s.name || '',
-        nameAr: s.nameAr || '',
-        nameCkb: s.nameCkb || '',
-        order: s.displayOrder ?? 0,
-      }))
-      .filter(s => s.id != null && (s.nameEn || s.nameAr || s.nameCkb))
-      .sort((a, b) => a.order - b.order),
     links: (p.links || [])
       .map(l => ({ id: l.id, platform: l.platform || 'OTHER', url: l.url || '', label: l.description || platformLabel(l.platform), order: l.displayOrder ?? 0 }))
       .filter(l => l.url).sort((a, b) => a.order - b.order),
@@ -190,19 +197,18 @@ export function userStatsFrom(s) {
 }
 
 /** FollowSuggestionResponse → view person row (Who to follow / suggestions).
- *  May 2026 shape (USER_API §6.7): single `role` field replaced the old
- *  `verificationTier` + `accountType` pair. Verified pill follows role. */
+ *  Two roles only (USER | ADMIN); the Verified pill follows the server's verified flag, never a role. */
 export function followSuggestionFrom(dto) {
   const full = dto.displayName || dto.username || 'Member'
   const handle = handleOf(dto.username)
   const id = dto.id || dto.candidateId || ''
-  const role = dto.role || 'USER'
+  const role = normalizeRole(dto.role)
   return {
     id, full, handle,
     initials: initialsOf(full),
     avc: gradientFor(id || handle),
     profileImage: assetUrl(dto.avatarUrl || null),
-    verified: role === 'SCHOLAR' || role === 'RESEARCHER',
+    verified: isVerifiedFlag(dto),
     role,
     followers: dto.followerCount ?? 0,
     mutual: dto.mutualCount ?? 0,
@@ -282,22 +288,88 @@ const isImageUrl = (u) => {
   return /^data:image\//i.test(s) || /\.(jpe?g|png|webp|gif|avif|heic|heif|bmp)([?#]|$)/i.test(s)
 }
 
+/** PostMediaDto.variants → absolutised map (urls arrive relative like every other media url); empty/legacy → null. */
+function variantsFrom(m) {
+  const raw = m?.variants
+  if (!raw || typeof raw !== 'object') return null
+  const out = {}
+  for (const k of Object.keys(raw)) { if (raw[k]) out[k] = assetUrl(raw[k]) }
+  return Object.keys(out).length ? out : null
+}
+
+/** Post-level layout from the create-flow API (additive; absent on legacy posts → null → the old rendering). */
+export function layoutFrom(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const mode = String(raw.mode || raw.layoutMode || '').toUpperCase()
+  if (!mode) return null
+  return {
+    mode,
+    frameMode: String(raw.frameMode || 'FIRST').toUpperCase(),
+    frameRatio: Number(raw.frameRatio) > 0 ? Number(raw.frameRatio) : null,
+    version: Number(raw.version) || 1,
+    /* GRID / MOSAIC tiles: COLUMNS | ROWS (additive 2026-12-25); null = the automatic arrangement. */
+    arrangement: raw.arrangement === 'COLUMNS' || raw.arrangement === 'ROWS' ? raw.arrangement : null,
+  }
+}
+
+/** Per-media create-flow fields (additive): the true shape, how to fit it, the focal point, alt text, video length. */
+function layoutMediaFields(r) {
+  if (!r) return {}
+  const ar = Number(r.aspectRatio)
+  const fx = Number(r.focal?.x ?? r.focalX), fy = Number(r.focal?.y ?? r.focalY)
+  return {
+    aspectRatio: ar > 0 ? ar : null,
+    fitMode: r.fitMode ? String(r.fitMode).toUpperCase() : null,
+    focal: Number.isFinite(fx) && Number.isFinite(fy) ? { x: fx, y: fy } : null,
+    altText: r.altText || null,
+    durationMs: Number(r.durationMs) > 0 ? Number(r.durationMs) : null,
+  }
+}
+
 function mediaFromUrls(urls = [], types = [], rich = []) {
   const tarr = types || []   // default param only catches `undefined`; the backend can send `mediaTypes: null`
   const rarr = rich || []    // PostResponse.media[] descriptors, index-aligned with mediaUrls; absent on legacy rows
   return (urls || []).map((url, i) => {
     const t = tarr[i] || 'IMAGE'
     const src = assetUrl(url)   // backend media URLs are relative → make absolute
-    if (t === 'IMAGE') return { type: 'IMAGE', url: src, label: 'image', bg: `center/cover no-repeat url("${src}")`, ratio: '16/10' }
-    if (t === 'VIDEO') {
-      /* Adaptive HLS (additive): once the pipeline has packaged this video,
-         `variants.hls` carries the master playlist — preferred for playback,
-         with the progressive MP4 in `url` as the fallback. Legacy rows carry
-         no variants map and keep the extension-sniffed MP4 exactly as before. */
-      const hls = rarr[i]?.variants?.hls ? assetUrl(rarr[i].variants.hls) : null
-      return { type: 'VIDEO', url: hls || src, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio: '16/10' }
+    const r = rarr[i]
+    /* Quarantine: the rich descriptor of an asset the server has not approved carries url:null (the flat mediaUrls
+       list still holds the persisted string). Such media is WITHHELD — never rendered, never fetched, and the
+       placeholder tile never tries to build a URL for it. Legacy rows have no descriptor, or a url, and are untouched. */
+    const withheld = !!(r && r.assetId && !r.url)
+    const variants = variantsFrom(r)
+    /* Additive pipeline fields (optimized images / quality-first video): `thumbhash` + `dominantColor` paint before
+       the bytes land (ACTIVE mode only; legacy rows carry `blurhash`), width/height reserve the frame so the layout
+       never jumps, `processing` marks a video whose rendition ladder is still being made. */
+    const extra = {
+      variants,
+      blurhash: r?.blurhash || null,
+      thumbhash: r?.thumbhash || null,
+      dominantColor: r?.dominantColor || null,
+      width: r?.width || null,
+      height: r?.height || null,
+      assetId: r?.assetId || null,
+      processing: r?.processing === true,
+      ...layoutMediaFields(r),
     }
-    return { type: t, url: src, label: t.toLowerCase() }
+    const ratio = extra.width && extra.height ? `${extra.width}/${extra.height}` : '16/10'
+    if (withheld) return { type: t === 'VIDEO' ? 'VIDEO' : t === 'IMAGE' ? 'IMAGE' : t, label: 'withheld', withheld: true, ratio, ...extra }
+    if (t === 'IMAGE') {
+      /* `url` = the best single URL THIS browser decodes (lightbox, background, downloads); the <picture> in
+         OptimizedImage chooses by itself from `variants`. Legacy media: the stored url, exactly as before. */
+      const best = pickImageUrl(variants, 'feed', src, { ...imageSupportNow(), dpr: typeof window !== 'undefined' ? window.devicePixelRatio : 1 })
+      const full = pickImageUrl(variants, 'full', src, { ...imageSupportNow() })
+      return { type: 'IMAGE', url: best, fullUrl: full, label: 'image', bg: `center/cover no-repeat url("${best}")`, ratio, ...extra }
+    }
+    if (t === 'VIDEO') {
+      /* Adaptive HLS (additive): once the pipeline has packaged this video, `variants.hls` carries the master
+         playlist — preferred for playback (native on Safari, hls.js elsewhere), with the progressive MP4 in `url`
+         as the fallback. Legacy rows carry no variants map and keep the extension-sniffed MP4 exactly as before. */
+      const hls = variants?.hls || null
+      const poster = r?.thumbnailUrl ? assetUrl(r.thumbnailUrl) : undefined
+      return { type: 'VIDEO', url: hls || src, mp4Url: src, poster, label: 'video', bg: 'linear-gradient(160deg,#1a2836,#0b131d)', ratio, ...extra }
+    }
+    return { type: t, url: src, label: t.toLowerCase(), ...extra }
   })
 }
 
@@ -370,6 +442,7 @@ export function postFromFeedItem(dto) {
     body: dto.textPreview || '',
     location: null,
     media,
+    layout: layoutFrom(dto.layout),
     videoUrl: video,        // progressive MP4 — kept as-is so fallbacks stay HLS-free
     videoHlsUrl: hls,
     audioUrl: isVoice ? cover : null,   // VOICE_POST playable audio (feed puts it in mediaUrl)
@@ -427,6 +500,18 @@ export function researchFromFeedItem(dto) {
   }
 }
 
+/** A question's cover with every URL made absolute (relative paths arrive from the API like every other media url). */
+function coverOf(dto) {
+  const c = coverFromDto(dto)
+  if (!c) return null
+  let variants = null
+  if (c.variants && typeof c.variants === 'object') {
+    variants = {}
+    for (const k of Object.keys(c.variants)) if (c.variants[k]) variants[k] = assetUrl(c.variants[k])
+  }
+  return { ...c, url: c.url ? assetUrl(c.url) : null, variants }
+}
+
 /** FeedItemResponse (QUESTION) → light Q&A feed-card object. */
 export function questionFromFeedItem(dto) {
   const a = authorFrom(dto.author, dto.authorId)
@@ -439,6 +524,8 @@ export function questionFromFeedItem(dto) {
     title: dto.textPreview || 'Untitled question',
     time: timeAgo(dto.createdAt),
     createdAt: dto.createdAt || null,
+    cover: coverOf(dto),                             // optional cover (QNA v2); null when the question has none
+    ...(typeof dto.canEdit === 'boolean' ? { canEdit: dto.canEdit } : {}),
   }
 }
 
@@ -494,6 +581,7 @@ export function postFromResponse(dto) {
     body: dto.textContent || '',
     location: dto.locationName || null,
     media,
+    layout: layoutFrom(dto.layout),
     audioUrl: assetUrl(dto.audioTrackUrl || null),   // VOICE_POST playable audio
     /* The ATTACHED Sound (§19) — a picked track, not the media itself. A reel
        keeps its own recorded audio inside the video file, so these two are
@@ -526,6 +614,7 @@ export function commentFrom(dto) {
     _author: a,
     body: dto.textContent || '',
     time: timeAgo(dto.createdAt),
+    createdAt: dto.createdAt || null,   // raw ISO Instant — the comment order (lib/commentSort.js) and the reel panel's date read it
     likes: dto.reactionCount || 0,
     liked: !!dto.likedByMe,
     replyCount: dto.replyCount || 0,
@@ -540,10 +629,9 @@ export function commentFrom(dto) {
 export function questionFrom(dto) {
   const a = authorFrom({
     username: dto.authorUsername, fullName: dto.authorFullName, profileImage: dto.authorProfileImage, id: dto.authorId,
-    // author role / verification carried when the backend provides it (field
-    // spelling varies across DTO revisions) — enables the Scholars feed filter
-    // and the Verify badge without breaking rows that omit them.
-    role: dto.authorRole || dto.authorAccountType || undefined,
+    // author verification carried when the backend provides it (field spelling varies across DTO revisions).
+    // The role is never an account type any more — it is normalized to USER | ADMIN downstream.
+    role: dto.authorRole || undefined,
     verified: dto.authorVerified ?? dto.isAuthorVerified ?? undefined,
   })
   return {
@@ -565,8 +653,9 @@ export function questionFrom(dto) {
     answersLocked: !!dto.answersLocked,
     maxAnswers: dto.maxAnswers ?? null,
     acceptsNewAnswers: dto.acceptsNewAnswers ?? null,   // §5 — use this to gate the composer, not status
-    hasAcceptedAnswer: !!dto.hasAcceptedAnswer,         // "resolved" badge
-    acceptedAnswerCount: dto.acceptedAnswerCount || 0,
+    /* No accepted answers (removed 2026-12-21): a question is Open / Answered / Closed by its answer count (src/lib/qnaView.js). */
+    cover: coverOf(dto),                                // optional cover image (QNA v2)
+    ...(typeof dto.canEdit === 'boolean' ? { canEdit: dto.canEdit } : (dto.capabilities && typeof dto.capabilities.canEdit === 'boolean' ? { canEdit: dto.capabilities.canEdit } : {})),
     savedAt: dto.savedAt || null,                    // saved-list endpoints only (§17)
     tags: dto.tags || [],
     keywords: dto.keywords || '',
@@ -621,10 +710,9 @@ export function sourceFrom(s) {
 export function researchFrom(dto) {
   const a = authorFrom({
     username: dto.researcherUsername, fullName: dto.researcherFullName, profileImage: dto.researcherProfileImage, id: dto.researcherId,
-    // researcher role / verification when present (publishing is role-gated, so
-    // this is effectively always SCHOLAR/RESEARCHER — carried for the badge).
-    role: dto.researcherRole || dto.researcherAccountType || 'RESEARCHER',
-    verified: dto.researcherVerified ?? true,
+    // Anyone can publish research now: no role is implied, and "verified" is only what the server says.
+    role: dto.researcherRole || undefined,
+    verified: dto.researcherVerified ?? dto.verified ?? false,
   })
   return {
     kind: 'RESEARCH',
@@ -670,7 +758,7 @@ export function answerFrom(dto) {
     formattedDate: dto.formattedDate || '',
     createdAt: dto.createdAt || null,
     updatedAt: dto.updatedAt || null,
-    accepted: !!dto.accepted,                        // author-accept is the sole quality signal (best-answer voting removed)
+    ...(typeof dto.canEdit === 'boolean' ? { canEdit: dto.canEdit } : (dto.capabilities && typeof dto.capabilities.canEdit === 'boolean' ? { canEdit: dto.capabilities.canEdit } : {})),
     likes: dto.reactionCount || 0,
     myReaction: dto.myReaction || null,
     _liked: dto.myReaction === 'LIKE',
@@ -703,6 +791,7 @@ export function researchCommentFrom(dto) {
     _author: a,
     body: dto.content || '',
     time: dto.timeAgo || timeAgo(dto.createdAt),
+    createdAt: dto.createdAt || null,   // raw ISO Instant — Most relevant / Oldest are sorted in the browser (lib/commentSort.js)
     likes: dto.likeCount || 0,
     liked: dto.myReaction === 'LIKE',
     replyCount: dto.replyCount || 0,
@@ -744,7 +833,7 @@ export function researchDetailFrom(dto) {
     coverImageUrl: assetUrl(dto.coverImageUrl || null),         // raw URL for the editor (cover prefill / remove)
     scheduledPublishAt: dto.scheduledPublishAt || null,         // prefill the scheduler on drafts
     commentsEnabled: dto.commentsEnabled !== false,
-    downloadsEnabled: dto.downloadsEnabled !== false,
+    downloadsEnabled: true,   // no paper restricts its files (owner, 2026-12-27); the server reports true as well
     shareUrl: dto.shareUrl || null,
     slug: dto.slug || null,
     mediaFiles: (dto.mediaFiles || []).map(m => ({

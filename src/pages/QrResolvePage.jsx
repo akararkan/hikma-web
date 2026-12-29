@@ -25,8 +25,13 @@
    ========================================================= */
 import React from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Page, PageHeader, EmptyState } from '@/components/nibras/kit'
 import { Icon, Avatar } from '../components/ui.jsx'
-import { EmptyState, ErrorState, Loader } from '../components/states.jsx'
+import { ErrorState } from '../components/states.jsx'
 import { extractQrToken } from '../lib/qrToken.js'
 import { api } from '../api/index.js'
 
@@ -63,7 +68,7 @@ export function QrResolvePage() {
   }, [token, tick])
 
   const rotationNote = (
-    <p className="stx-sub" style={{ marginTop: 14 }}>
+    <p className="mt-4 px-4 text-sm text-muted-foreground sm:px-0">
       A QR code can be rotated at any time. That is what makes a printed or
       forwarded code stop working — the old token stops resolving the moment a
       new one is minted.
@@ -71,62 +76,51 @@ export function QrResolvePage() {
   )
 
   return (
-    <div className="main center">
-      <div className="col-main">
-        <div className="phead">
-          <div>
-            <h1>Scanned <em>code</em></h1>
-            <p className="sub">The account this Nibras code points at.</p>
-          </div>
+    <Page width="form">
+      <PageHeader title="Scanned code" subtitle="The account this Nibras code points at."/>
+
+      {state === 'loading' && (
+        <div className="flex items-center gap-4 px-4 py-4 sm:px-0" role="status" aria-label="Looking up this code…">
+          <Skeleton className="size-[4.5rem] flex-none rounded-full"/>
+          <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-4 w-1/2"/><Skeleton className="h-3.5 w-1/3"/></div>
         </div>
+      )}
 
-        {state === 'loading' && <Loader label="Looking up this code…"/>}
+      {state === 'error' && (
+        <>
+          <ErrorState message="Could not look this code up" onRetry={() => setTick(t => t + 1)}/>
+          <TryAnother/>
+        </>
+      )}
 
-        {state === 'error' && (
-          <>
-            <ErrorState message="Could not look this code up" onRetry={() => setTick(t => t + 1)}/>
-            <TryAnother/>
-          </>
-        )}
+      {state === 'invalid' && (
+        <>
+          <EmptyState
+            icon="alert"
+            title="This code is no longer valid"
+            text="The person may have rotated their QR code. Ask them for a fresh one."
+            action={<Button variant="secondary" className="cursor-pointer [&_.ico]:size-4" onClick={() => navigate('/')}><Icon name="home"/>Go home</Button>}
+            className="py-10"
+          />
+          <TryAnother/>
+          {rotationNote}
+        </>
+      )}
 
-        {state === 'invalid' && (
-          <>
-            <EmptyState
-              icon="alert"
-              title="This code is no longer valid"
-              sub="The person may have rotated their QR code. Ask them for a fresh one."
-            />
-            <div className="flex gap-8" style={{ marginTop: 14, justifyContent: 'center' }}>
-              <button className="btn btn-secondary" onClick={() => navigate('/')}>
-                <Icon name="home" className="sm"/>Go home
-              </button>
-            </div>
-            <TryAnother/>
-            {rotationNote}
-          </>
-        )}
-
-        {state === 'ready' && user && (
-          <>
-            <div className="card card-pad">
-              <div className="flex gap-8" style={{ alignItems: 'center' }}>
-                <Avatar size={72} initials={user.initials} color={user.avc} src={user.profileImage}/>
-                <div style={{ minWidth: 0 }}>
-                  <h3 className="title" style={{ margin: 0 }} dir="auto">{user.full}</h3>
-                  <div className="muted text-sm">@{user.handle}</div>
-                </div>
-              </div>
-              <div className="set-actions" style={{ marginTop: 16 }}>
-                <button className="btn btn-primary" onClick={() => navigate(`/u/${user.id}`)}>
-                  <Icon name="user" className="sm"/>View profile
-                </button>
-              </div>
-            </div>
-            {rotationNote}
-          </>
-        )}
-      </div>
-    </div>
+      {state === 'ready' && user && (
+        <>
+          <div className="flex flex-col items-center gap-1 px-4 py-6 text-center">
+            <Avatar size={96} initials={user.initials} color={user.avc} src={user.profileImage}/>
+            <h2 className="mt-3 text-xl font-bold text-foreground" dir="auto">{user.full}</h2>
+            <p className="text-callout text-muted-foreground"><bdi dir="ltr">@{user.handle}</bdi></p>
+            <Button className="mt-4 h-11 cursor-pointer px-6 font-semibold [&_.ico]:size-4" onClick={() => navigate(`/u/${user.id}`)}>
+              <Icon name="user"/>View profile
+            </Button>
+          </div>
+          {rotationNote}
+        </>
+      )}
+    </Page>
   )
 }
 
@@ -146,19 +140,19 @@ function TryAnother() {
   }
 
   return (
-    <form className="card card-pad" style={{ marginTop: 14 }} onSubmit={submit}>
-      <label className="field-label" htmlFor="qr-another">Try another code</label>
-      <div className="flex gap-8" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-        <input id="qr-another" className="field" style={{ flex: '1 1 220px', minWidth: 0 }}
+    <form className="mt-2 flex flex-col gap-2 px-4 sm:px-0" onSubmit={submit}>
+      <Label htmlFor="qr-another">Try another code</Label>
+      <div className="flex flex-wrap gap-2">
+        <Input id="qr-another" className="h-11 min-w-0 flex-[1_1_14rem] rounded-pill px-4"
           value={value} placeholder="Paste a code or link…"
           aria-invalid={bad || undefined}
           aria-describedby={bad ? 'qr-another-e' : undefined}
           onChange={e => { setValue(e.target.value); setBad(false) }}/>
-        <button type="submit" className="btn btn-secondary" disabled={!value.trim()}>
-          <Icon name="search" className="sm"/>Open
-        </button>
+        <Button type="submit" variant="secondary" className="h-11 cursor-pointer px-5 [&_.ico]:size-4" disabled={!value.trim()}>
+          <Icon name="search"/>Open
+        </Button>
       </div>
-      {bad && <p className="stx-hint" id="qr-another-e" role="alert" style={{ marginTop: 6 }}>That doesn’t look like a Nibras code.</p>}
+      {bad && <p className="text-sm text-danger" id="qr-another-e" role="alert">That doesn’t look like a Nibras code.</p>}
     </form>
   )
 }

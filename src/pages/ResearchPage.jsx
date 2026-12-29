@@ -14,37 +14,96 @@
    pushes one. See src/lib/moderation.js.
    ========================================================= */
 import React from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Icon, Verify, Avatar, fmt, showToast, ViewSeg } from '../components/ui.jsx'
+import { canEditContent } from '../lib/roles.js'
+import { useNavigate, Link } from 'react-router-dom'
+import { Icon, Verify, Avatar, fmt, showToast } from '../components/ui.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
-import { Loader, EmptyState } from '../components/states.jsx'
+import { Page, PageHeader, Pills, EmptyState } from '../components/nibras/kit.jsx'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from '@/lib/utils'
 import { ResearchComposeModal } from '../components/ResearchComposeModal.jsx'
 import { ModerationAlert, ModerationBadge, useHeldWatch } from '../components/Moderation.jsx'
 import { isModerationError, isUnderReview, heldPublish } from '../lib/moderation.js'
 import { authorOf } from '../lib/userView.js'
-import { useViewMode } from '../lib/useViewMode.js'
-import { useAuth, hasRole } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { api, adapters } from '../api/index.js'
 
 // Filter chip metadata (icon + contextual subtitle for the hint card)
 const FILTER_META = {
   ALL:       { icon:'list',     label:'All your research',  desc:'Everything you authored, across every status.' },
-  DRAFT:     { icon:'doc',      label:'Drafts',             desc:'Private — only you can see these. Publish when ready to mint an IRC ID.' },
-  PUBLISHED: { icon:'check',    label:'Published work',     desc:'Live in the public feed with a minted IRC ID.' },
+  DRAFT:     { icon:'doc',      label:'Drafts',             desc:'Private — only you can see these. Publish when ready to get a Nibras code.' },
+  PUBLISHED: { icon:'check',    label:'Published work',     desc:'Live in the public feed with its Nibras code.' },
   ARCHIVED:  { icon:'bookmark', label:'Archived papers',    desc:'Hidden from public feeds but still readable by direct link — for superseded works that should remain citable.' },
   RETRACTED: { icon:'flag',     label:'Retracted papers',   desc:'Kept publicly readable with a retraction banner — preserves citation integrity.' },
 }
 const STATUS_ICON = { DRAFT:'doc', ARCHIVED:'lock', RETRACTED:'flag', PUBLISHED:'check' }
 const ACTION_TOAST = { publish:'Published', unpublish:'Moved to drafts', archive:'Archived', retract:'Retracted', unretract:'Retraction lifted' }
+const STATUS_TONE = {
+  PUBLISHED: 'bg-success-soft text-success',
+  DRAFT:     'bg-muted text-muted-foreground',
+  ARCHIVED:  'bg-muted text-muted-foreground',
+  RETRACTED: 'bg-danger-soft text-danger',
+}
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
+
+/* Presentation pieces. They hold no data logic: the page hands them a mapped paper. */
+function StatusPill({ status }) {
+  const s = String(status || '')
+  return (
+    <span className={cn('inline-flex h-6 flex-none items-center gap-1 rounded-pill px-2.5 text-xs font-semibold capitalize [&_.ico]:size-3', STATUS_TONE[s] || STATUS_TONE.DRAFT)}>
+      <Icon name={STATUS_ICON[s] || 'doc'}/>{s.toLowerCase()}
+    </span>
+  )
+}
+
+/* The paper's Nibras code. Always left-to-right and mono, so it reads the same inside Arabic or Kurdish text. */
+function PaperCode({ code, className }) {
+  if (!code) return null
+  return <bdi dir="ltr" className={cn('font-mono text-xs text-text-secondary', className)}>{code}</bdi>
+}
+
+function Cover({ paper, className, play = true }) {
+  return (
+    <div className={cn('relative overflow-hidden rounded-card bg-muted', className)} style={{ background: paper.cover }} aria-hidden="true">
+      {play && paper.hasVideo && (
+        <span className="absolute bottom-2 end-2 grid size-8 place-items-center rounded-full bg-background/85 text-foreground [&_.ico]:size-4"><Icon name="play"/></span>
+      )}
+    </div>
+  )
+}
+
+function Counts({ m, className }) {
+  const cell = 'inline-flex items-center gap-1 [&_.ico]:size-3.5'
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-footnote tabular-nums text-muted-foreground', className)}>
+      <span className={cell} title="Reads"><Icon name="eye"/>{fmt(m.views)}<span className="sr-only"> reads</span></span>
+      <span className={cell} title="Downloads"><Icon name="download"/>{fmt(m.downloads)}<span className="sr-only"> downloads</span></span>
+      <span className={cell} title="Reactions"><Icon name="heart"/>{fmt(m.reactions)}<span className="sr-only"> reactions</span></span>
+      <span className={cell} title="Comments"><Icon name="comment"/>{fmt(m.comments)}<span className="sr-only"> comments</span></span>
+      <span className={cn(cell, 'font-semibold text-foreground')}><Icon name="cite"/>{fmt(m.citations)} cited</span>
+    </div>
+  )
+}
+
+function RowSkeleton() {
+  return (
+    <div className="grid gap-4 px-4 pt-2 sm:grid-cols-2 sm:px-0 lg:grid-cols-3" aria-busy="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="flex flex-col overflow-hidden rounded-card border border-border bg-card">
+          <Skeleton className="aspect-video w-full rounded-none"/>
+          <div className="flex flex-col gap-2.5 p-4"><Skeleton className="h-4 w-11/12"/><Skeleton className="h-4 w-3/5"/><Skeleton className="h-3 w-2/5"/></div>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 export function ResearchPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const meId = user?.id
-  // Shared helper: this list used to omit SUPER_ADMIN (and compared raw), so a
-  // super-admin saw no publish affordance at all while a plain admin did.
-  const canPublish = hasRole(user, 'SCHOLAR', 'RESEARCHER', 'ADMIN', 'SUPER_ADMIN')
-  const [view, setView] = useViewMode('research')
+  // Every signed-in user can publish research — there are no account types (lib/roles.js).
+  const canPublish = !!user
   const [tab, setTab] = React.useState('DISCOVER')
   const [filter, setFilter] = React.useState('ALL')
   const [items, setItems] = React.useState([])
@@ -172,210 +231,160 @@ export function ResearchPage() {
 
   const hint = tab === 'MINE' && filter !== 'ALL' && FILTER_META[filter]
 
-  // Owner lifecycle bar — shared by the full card and the compact row.
+  const open = (r) => navigate(`/research/${r.id}`)
+  /* The whole row opens the paper (as on the phone), and it is an <article> so J/K lands on it; Enter on a
+     focused row opens it. Inner buttons and links stop the click themselves. */
+  const rowProps = (r) => ({
+    onClick: () => open(r),
+    onKeyDown: (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) open(r) },
+  })
+  const stop = (e) => e.stopPropagation()
+
+  // Owner lifecycle bar — shared by every layout.
   const ownerBar = (r) => (
-    <div className="r-owner-bar" onClick={e => e.stopPropagation()}>
-      <button onClick={() => openEdit(r)}><Icon name="compose" className="xs"/>Edit</button>
-      {r.status === 'DRAFT'     && <button className="primary" onClick={() => lifecycle(r.id, 'publish')}><Icon name="upload" className="xs"/>Publish</button>}
-      {r.status === 'PUBLISHED' && <button onClick={() => lifecycle(r.id, 'unpublish')}><Icon name="download" className="xs"/>To draft</button>}
-      {r.status === 'ARCHIVED'  && <button className="primary" onClick={() => lifecycle(r.id, 'publish')}><Icon name="check" className="xs"/>Restore</button>}
-      {r.status !== 'ARCHIVED' && r.status !== 'RETRACTED' && <button onClick={() => lifecycle(r.id, 'archive')}><Icon name="bookmark" className="xs"/>Archive</button>}
-      {r.status !== 'RETRACTED' && <button className="danger" onClick={() => lifecycle(r.id, 'retract', 'It stays publicly readable with a retraction banner — citations to it remain valid.')}><Icon name="flag" className="xs"/>Retract</button>}
-      {r.status === 'RETRACTED' && <button className="primary" onClick={() => lifecycle(r.id, 'unretract')}><Icon name="check" className="xs"/>Unretract</button>}
-      <span className="spacer"/>
-      <button className="danger" title="Delete permanently" onClick={() => removeR(r.id)}><Icon name="close" className="xs"/></button>
+    <div className="mt-3 flex flex-wrap items-center gap-2" onClick={stop}>
+      <Button size="sm" variant="secondary" onClick={() => openEdit(r)}><Icon name="compose"/>Edit</Button>
+      {r.status === 'DRAFT'     && <Button size="sm" onClick={() => lifecycle(r.id, 'publish')}><Icon name="upload"/>Publish</Button>}
+      {r.status === 'PUBLISHED' && <Button size="sm" variant="secondary" onClick={() => lifecycle(r.id, 'unpublish')}><Icon name="download"/>To draft</Button>}
+      {r.status === 'ARCHIVED'  && <Button size="sm" onClick={() => lifecycle(r.id, 'publish')}><Icon name="check"/>Restore</Button>}
+      {r.status !== 'ARCHIVED' && r.status !== 'RETRACTED' && <Button size="sm" variant="secondary" onClick={() => lifecycle(r.id, 'archive')}><Icon name="bookmark"/>Archive</Button>}
+      {r.status !== 'RETRACTED' && <Button size="sm" variant="secondary" className="text-danger" onClick={() => lifecycle(r.id, 'retract', 'It stays publicly readable with a retraction banner — citations to it remain valid.')}><Icon name="flag"/>Retract</Button>}
+      {r.status === 'RETRACTED' && <Button size="sm" onClick={() => lifecycle(r.id, 'unretract')}><Icon name="check"/>Unretract</Button>}
+      <span className="flex-1"/>
+      <Button size="icon-sm" variant="ghost" className="text-danger" title="Delete permanently" aria-label="Delete permanently" onClick={() => removeR(r.id)}><Icon name="trash"/></Button>
     </div>
   )
 
-  // Full card — Feed, Grid and Grouped modes.
-  const RCard = (r, i) => {
+  const byline = (r) => {
     const u = authorOf(r)
-    const sLower = r.status.toLowerCase()
-    const isOwner = tab === 'MINE' && r.author === meId
-    const goAuthor = e => { e.stopPropagation(); if (r.author) navigate(`/u/${r.author}`) }
+    const inner = (<>
+      <Avatar initials={u.initials} color={u.avc} size={22} src={u.profileImage}/>
+      <span className="truncate font-semibold text-foreground">{u.full}</span>
+      {u.verified && <Verify/>}
+    </>)
     return (
-      <article key={r.id} className={`r-card rise is-${sLower}`} style={{ animationDelay:`${i*60}ms` }} onClick={() => navigate(`/research/${r.id}`)}>
-        <div className="r-cover" style={{ background:r.cover }}>
-          <span className="t-zoom" style={{ background:r.cover }} aria-hidden="true"/>
-          <span className="r-irc font-mono">{r.irc || (r.status === 'DRAFT' ? 'DRAFT' : '')}</span>
-          {r.hasVideo && <button className="r-play" onClick={e => { e.stopPropagation(); navigate(`/research/${r.id}`) }}><Icon name="play"/></button>}
-          {r.status !== 'PUBLISHED' && (
-            <span className={'r-status-ribbon ' + sLower}>
-              <Icon name={STATUS_ICON[r.status]} className="xs"/>{sLower}
-            </span>
-          )}
+      <div className="flex min-w-0 items-center gap-1.5 text-footnote text-muted-foreground">
+        {r.author
+          ? <Link to={`/u/${r.author}`} onClick={stop} className={cn('flex min-w-0 items-center gap-1.5 rounded-pill hover:underline', FOCUS)}>{inner}</Link>
+          : <span className="flex min-w-0 items-center gap-1.5">{inner}</span>}
+        <span className="flex-none">· {r.time}</span>
+      </div>
+    )
+  }
+  const tagRow = (r) => !!r.tags?.length && (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {r.tags.slice(0, 4).map(t => (
+        <Link key={t} to={`/tags/${encodeURIComponent(t)}`} onClick={stop}
+          className={cn('inline-flex h-6 items-center rounded-pill bg-scholar-soft px-2.5 text-xs font-medium text-foreground hover:bg-accent', FOCUS)}>#{t}</Link>
+      ))}
+      {r.tags.length > 4 && <span className="text-xs text-muted-foreground">+{r.tags.length - 4}</span>}
+    </div>
+  )
+  const titleLink = (r, cls) => (
+    <h3 dir="auto" className={cn('font-serif font-semibold text-foreground', cls)}>
+      <Link to={`/research/${r.id}`} onClick={stop} className={cn('rounded-sm hover:underline', FOCUS)}>{r.title || 'Untitled paper'}</Link>
+    </h3>
+  )
+  const badges = (r, always) => {
+    const isHeld = heldIds.includes(r.id)
+    if (!always && r.status === 'PUBLISHED' && !isHeld) return null
+    return (
+      <span className="flex flex-none flex-wrap items-center gap-1.5">
+        <StatusPill status={r.status}/>
+        {/* Author-only by construction: the chip is driven by a publish response only this viewer received. */}
+        {isHeld && <ModerationBadge state="checking"/>}
+      </span>
+    )
+  }
+  const ROW = cn('group relative scroll-mt-36 cursor-pointer bg-background', FOCUS)
+
+  // Grid card — cover first.
+  const RTile = (r) => {
+    const isOwner = tab === 'MINE' && canEditContent(user, r)
+    return (
+      <article key={r.id} {...rowProps(r)} className={cn(ROW, 'flex flex-col overflow-hidden rounded-card border border-border bg-card transition-shadow hover:shadow-md')}>
+        <Cover paper={r} className="aspect-video w-full rounded-none"/>
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <PaperCode code={r.irc}/>
+          {badges(r, tab === 'MINE')}
         </div>
-        <div className="r-body">
-          <div className="r-top">
-            <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/></span>
-            <div>
-              <div className="rail-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
-              <small className="muted">{r.time}{r.irc ? <> · <span className="font-mono">{r.irc}</span></> : null}</small>
-            </div>
-            <span className={'status ' + sLower} style={{marginLeft:'auto'}}>{sLower}</span>
-            {/* Author-only by construction: the chip is driven by a publish
-                response only this viewer received. */}
-            {heldIds.includes(r.id) && <ModerationBadge state="checking"/>}
-          </div>
-          <h3>{r.title}</h3>
-          <p className="r-abs">{r.abstract}</p>
-          {!!r.tags?.length && <div className="qna-tags">{r.tags.map(t => <a key={t}>#{t}</a>)}</div>}
-          <footer className="r-foot">
-            <span><Icon name="eye" className="xs"/>{fmt(r.metrics.views)}</span>
-            <span><Icon name="download" className="xs"/>{r.metrics.downloads}</span>
-            <span><Icon name="heart" className="xs"/>{fmt(r.metrics.reactions)}</span>
-            <span><Icon name="cite" className="xs"/>{r.metrics.citations} cited</span>
-          </footer>
-        </div>
+        {titleLink(r, 'line-clamp-3 text-lg leading-snug')}
+        {r.abstract && <p dir="auto" className="line-clamp-2 text-sm leading-relaxed text-text-secondary">{r.abstract}</p>}
+        {tagRow(r)}
+        {byline(r)}
+        <Counts m={r.metrics} className="mt-auto pt-1"/>
         {isOwner && ownerBar(r)}
+        </div>
       </article>
     )
   }
 
-  // Dense horizontal row — Compact mode (owner bar wraps to a full-width line).
-  const RRow = (r, i) => {
-    const u = authorOf(r)
-    const sLower = r.status.toLowerCase()
-    const isOwner = tab === 'MINE' && r.author === meId
-    const goAuthor = e => { e.stopPropagation(); if (r.author) navigate(`/u/${r.author}`) }
-    return (
-      <article key={r.id} className={`rrow rise is-${sLower}`} style={{ animationDelay:`${i*35}ms` }} onClick={() => navigate(`/research/${r.id}`)}>
-        <div className="rrow-cover" style={{ background:r.cover }}>
-          {r.hasVideo && <span className="rrow-play"><Icon name="play"/></span>}
-        </div>
-        <div className="rrow-mid">
-          <div className="rrow-head"><b className="rrow-name lk" role="button" onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar/>}<span className="rrow-meta">{r.time}{r.irc ? <> · <span className="font-mono">{r.irc}</span></> : null}</span></div>
-          <h3 className="rrow-title">{r.title}</h3>
-          <p className="rrow-body">{r.abstract}</p>
-          {!!r.tags?.length && <div className="qna-tags">{r.tags.map(t => <a key={t}>#{t}</a>)}</div>}
-        </div>
-        <div className="rrow-right">
-          <span className={'status ' + sLower}>{sLower}</span>
-          {heldIds.includes(r.id) && <ModerationBadge state="checking"/>}
-          <div className="rrow-metrics">
-            <span><Icon name="eye" className="xs"/>{fmt(r.metrics.views)}</span>
-            <span><Icon name="cite" className="xs"/>{r.metrics.citations}</span>
-          </div>
-        </div>
-        {isOwner && ownerBar(r)}
-      </article>
-    )
-  }
-
-  // Grouped mode buckets — by lifecycle status.
-  const R_GROUPS = [
-    { key:'PUBLISHED', label:'Published', dot:'var(--emerald-bright)' },
-    { key:'DRAFT',     label:'Drafts',    dot:'var(--brass)' },
-    { key:'ARCHIVED',  label:'Archived',  dot:'var(--muted)' },
-    { key:'RETRACTED', label:'Retracted', dot:'var(--rose)' },
+  const tabs = [
+    { value:'DISCOVER', label:'Discover' },
+    { value:'FOLLOWING', label:'Following' },
+    ...(canPublish ? [{ value:'MINE', label:'My research' }] : []),
   ]
+  const statusPills = Object.entries(FILTER_META).map(([key, meta]) => ({
+    value: key, icon: meta.icon, label: key === 'ALL' ? 'All' : key[0] + key.slice(1).toLowerCase(),
+  }))
 
   return (
-    <div className="main center">
-      <div className="col-main">
-        <div className="phead">
-          <div>
-            <h1>Scholarly <em>Research</em></h1>
-            <p className="sub">Peer-reviewed publications with minted IRC IDs, contributors, sources, and tracked citations.</p>
-          </div>
-          {canPublish && (
-            <div style={{textAlign:'right'}}>
-              <button className="btn btn-primary btn-lg" onClick={() => setComposing(true)}><Icon name="upload" className="sm"/>Publish research</button>
-              <div className="muted text-xs mt-8 flex-c gap-6" style={{justifyContent:'flex-end'}}><Icon name="award" className="xs"/>Scholar / Researcher role</div>
-            </div>
-          )}
+    <>
+    <Page width="wide">
+      <PageHeader
+        title="Research"
+        subtitle="Papers with a Nibras code, sources and tracked citations."
+        actions={canPublish && (
+          <Button className="h-11 sm:h-9" onClick={() => setComposing(true)}>
+            <Icon name="upload"/><span className="sm:hidden">Publish</span><span className="hidden sm:inline">Publish research</span>
+          </Button>
+        )}>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:gap-2">
+          {/* The header already pads the phone layout; the pills bleed back to the edge so they scroll under it. */}
+          <Pills label="Research lists" items={tabs} value={tab} onChange={setTab} className="-mx-4 min-w-0 sm:mx-0 sm:flex-1"/>
         </div>
+        {tab === 'MINE' && <Pills label="Status" items={statusPills} value={filter} onChange={setFilter} className="-mx-4 sm:mx-0"/>}
+      </PageHeader>
 
-        <div className="tabs">
-          <button className={'tab ' + (tab==='DISCOVER'?'on':'')} onClick={() => setTab('DISCOVER')}>Discover</button>
-          <button className={'tab ' + (tab==='FOLLOWING'?'on':'')} onClick={() => setTab('FOLLOWING')}>Following</button>
-          {canPublish && <button className={'tab ' + (tab==='MINE'?'on':'')} onClick={() => setTab('MINE')}>My research</button>}
-        </div>
-
-        {tab === 'MINE' ? (
-          <>
-            <div className="list-toolbar">
-              <ViewSeg value={view} onChange={setView}/>
-              <div className="chips statuses">
-                {Object.entries(FILTER_META).map(([key, meta]) => (
-                  <button key={key} className={'chip ' + (filter===key ? 'on' : '')} onClick={() => setFilter(key)}>
-                    <Icon name={meta.icon} className="xs"/>{key === 'ALL' ? 'All' : key[0]+key.slice(1).toLowerCase()}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {hint && (
-              <div className={'r-section-hint ' + filter.toLowerCase()}>
-                <div className="ico-wrap"><Icon name={hint.icon}/></div>
-                <div>
-                  <b>{hint.label}</b>
-                  <p>{hint.desc}</p>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="list-toolbar">
-            <ViewSeg value={view} onChange={setView}/>
+      {hint && (
+        <div className="mx-4 mb-3 flex items-start gap-3 rounded-card bg-muted p-3 sm:mx-0">
+          <span className="grid size-9 flex-none place-items-center rounded-full bg-background text-foreground [&_.ico]:size-4"><Icon name={hint.icon}/></span>
+          <div className="min-w-0">
+            <b className="block text-sm font-semibold text-foreground">{hint.label}</b>
+            <p className="text-footnote text-muted-foreground">{hint.desc}</p>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* CONTENT_UNDER_REVIEW is the one refusal a retry can resolve — the
-            verdict may simply have landed since. A block gets no button: the
-            same text can only be refused the same way, so the way out is the
-            editor. */}
-        {modErr && (
+      {/* CONTENT_UNDER_REVIEW is the one refusal a retry can resolve — the
+          verdict may simply have landed since. A block gets no button: the
+          same text can only be refused the same way, so the way out is the
+          editor. */}
+      {modErr && (
+        <div className="px-4 pb-3">
           <ModerationAlert
             error={modErr.error}
             onRetry={isUnderReview(modErr.error) ? () => lifecycle(modErr.id, modErr.action) : undefined}
             onDismiss={() => setModErr(null)}/>
-        )}
+        </div>
+      )}
 
-        {loading ? <Loader label="Loading research…"/>
-          : !list.length ? (
-            <EmptyState
-              icon={(hint?.icon) || 'research'}
-              title={tab==='MINE' ? (filter === 'ALL' ? 'No research here yet' : `No ${filter.toLowerCase()} research`) : 'No research published yet'}
-              sub={tab==='MINE' && filter === 'ALL' ? 'Publish your first paper — it starts as a draft.' : undefined}
-            />
-          ) : view === 'grouped' ? (
-            <div className="list-groups">
-              {R_GROUPS.map(g => {
-                const items = list.filter(r => r.status === g.key)
-                if (!items.length) return null
-                return (
-                  <section className="lg-group" key={g.key}>
-                    <div className="lg-head">
-                      <span className="lg-dot" style={{ background:g.dot }}/>
-                      <h2>{g.label}</h2>
-                      <span className="lg-count">{items.length}</span>
-                      <span className="lg-line"/>
-                    </div>
-                    <div className="r-list" data-view="feed">{items.map((r, i) => RCard(r, i))}</div>
-                  </section>
-                )
-              })}
-            </div>
-          ) : view === 'compact' ? (
-            <div className="r-list" data-view="compact">{list.map((r, i) => RRow(r, i))}</div>
-          ) : (
-            <>
-              {!!list.length && (
-                <article className="r-hero rise" onClick={() => navigate(`/research/${list[0].id}`)}>
-                  <span className="rh-ph" style={{ background: list[0].cover }}/>
-                  <div className="rh-panel">
-                    <span className="rh-meta font-mono">{list[0].irc || ''}{list[0].irc && list[0].status ? ' · ' : ''}<b className={'rh-st is-' + String(list[0].status || '').toLowerCase()}>{String(list[0].status || '').toLowerCase()}</b></span>
-                    <h3 dir="auto">{list[0].title}</h3>
-                    {list[0].abstract && <p className="r-abs">{list[0].abstract}</p>}
-                  </div>
-                </article>
-              )}
-              <div className="r-list" data-view={view}>{list.slice(1).map((r, i) => RCard(r, i))}</div>
-            </>
-          )}
-      </div>
-      {composing && <ResearchComposeModal onClose={() => setComposing(false)} onCreated={onCreated}/>}
-      {editing && <ResearchComposeModal editResearch={editing} onClose={closeEdit} onEdited={onEdited}/>}
-    </div>
+      {loading ? <RowSkeleton/>
+        : !list.length ? (
+          <EmptyState
+            icon={(hint?.icon) || 'research'}
+            title={tab==='MINE' ? (filter === 'ALL' ? 'No research here yet' : `No ${filter.toLowerCase()} research`) : 'No research published yet'}
+            text={tab==='MINE' && filter === 'ALL' ? 'Publish your first paper — it starts as a draft.' : undefined}
+            action={tab==='MINE' && filter === 'ALL' ? <Button onClick={() => setComposing(true)}><Icon name="upload"/>Publish research</Button> : undefined}
+          />
+        ) : (
+          <div className="grid gap-4 px-4 pt-2 sm:grid-cols-2 sm:px-0 lg:grid-cols-3">{list.map(RTile)}</div>
+        )}
+    </Page>
+    {/* Outside <Page>: the composer still wears its old sheet and must not inherit the .nb reset. */}
+    {composing && <ResearchComposeModal onClose={() => setComposing(false)} onCreated={onCreated}/>}
+    {editing && <ResearchComposeModal editResearch={editing} onClose={closeEdit} onEdited={onEdited}/>}
+    </>
   )
 }

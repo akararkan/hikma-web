@@ -27,6 +27,8 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from './ui.jsx'
 import { api, session, POLICY_KEYS } from '../api/index.js'
 import { CLIENT_VERSION, compareVersions as cmp } from '../lib/version.js'
+import { keepPlaced } from '../lib/bottomBar.js'
+import { Button } from '@/components/ui/button'
 
 const UPDATE_KEY = 'ika_update_dismissed'
 const POLICY_KEY = 'ika_policy_prompt_dismissed'
@@ -78,17 +80,22 @@ function remember(key) {
 
 /* ---------- the slim bottom banner ---------- */
 
-/* Positioning lives in settings.css (.vg-banner) rather than inline, because it
-   has to clear the mobile bottom nav — a fixed `bottom:16px` planted this
-   directly on top of the tab bar, covering it. */
+/* It floats, so it must never sit ON something: it measures what is pinned to the bottom of the window under it
+   (the phone tab bar, a page's sticky footer, the chat composer) and sits above that (lib/bottomBar.js), inside
+   the main column, beside the sidebar. The page also gets extra bottom room while it shows, so the last row can
+   scroll clear of it (styles/nibras/dialogs.css). Shown / dismissed exactly as before. */
 function Banner({ icon, text, actionLabel, onAction, onDismiss }) {
+  const ref = React.useRef(null)
+  React.useEffect(() => keepPlaced(ref.current), [])
   return (
-    <div className="card vg-banner" role="status">
-      <Icon name={icon} className="sm"/>
-      <span className="text-sm vg-banner-txt">{text}</span>
-      <button type="button" className="btn btn-primary btn-sm" onClick={onAction}>{actionLabel}</button>
-      <button type="button" className="icon-btn" aria-label="Dismiss" onClick={onDismiss}>
-        <Icon name="close" className="sm"/>
+    <div ref={ref} data-nb-float="1" role="status"
+      className="nb nb-banner flex items-center gap-2.5 rounded-card border border-border bg-popover py-2 pe-1.5 ps-3.5 text-popover-foreground shadow-lg">
+      <span aria-hidden="true" className="grid size-8 flex-none place-items-center rounded-full bg-accent text-accent-foreground [&_.ico]:size-4"><Icon name={icon}/></span>
+      <span className="min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]">{text}</span>
+      <Button type="button" size="sm" className="flex-none max-sm:h-11 max-sm:px-4" onClick={onAction}>{actionLabel}</Button>
+      <button type="button" aria-label="Dismiss" onClick={onDismiss}
+        className="grid size-9 flex-none cursor-pointer place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:size-11 [&_.ico]:size-4">
+        <Icon name="close"/>
       </button>
     </div>
   )
@@ -156,30 +163,26 @@ export function VersionGate() {
   /* 1 — hard gate. No dismiss control: that is the point. */
   if (gate === 'block') {
     return (
-      <div role="dialog" aria-modal="true" aria-labelledby="vg-title"
-        style={{
-          position: 'fixed', inset: 0, zIndex: 4000,
-          background: 'rgba(11,18,32,.72)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-        }}>
-        <div className="dlg" style={{ maxWidth: 420, borderRadius: 'var(--r-xl)' }}>
-          <div className="dlg-head">
-            <div className="dlg-ic"><Icon name="download"/></div>
-            <h3 id="vg-title">Update required</h3>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="vg-title" aria-describedby="vg-desc"
+        className="nb fixed inset-0 z-[4000] grid place-items-center bg-scrim p-5">
+        <div className="flex w-full max-w-[26rem] flex-col gap-4 rounded-card border border-border bg-popover p-5 text-start text-popover-foreground shadow-lg">
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-full bg-accent text-accent-foreground [&_.ico]:size-5"><Icon name="download"/></span>
+            <div className="min-w-0 flex-1 pt-1.5">
+              <h2 id="vg-title" className="text-lg font-semibold leading-snug text-foreground">Update required</h2>
+              <p id="vg-desc" className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                This version of Nibras is no longer supported. Reload the page to pick up the current
+                build — nothing you have saved is affected.
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                You are running {CLIENT_VERSION}{latest ? ` · current build is ${latest}` : ''}
+              </p>
+            </div>
           </div>
-          <div className="dlg-body">
-            <p className="dlg-msg">
-              This version of Nibras is no longer supported. Reload the page to pick up the current
-              build — nothing you have saved is affected.
-            </p>
-            <p className="muted text-xs">
-              You are running {CLIENT_VERSION}{latest ? ` · current build is ${latest}` : ''}
-            </p>
-          </div>
-          <div className="dlg-foot">
-            <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-              <Icon name="refresh" className="xs"/>Reload
-            </button>
+          <div className="flex justify-end">
+            <Button type="button" autoFocus className="max-sm:h-11 max-sm:flex-1 [&_.ico]:size-4" onClick={() => window.location.reload()}>
+              <Icon name="refresh"/>Reload
+            </Button>
           </div>
         </div>
       </div>

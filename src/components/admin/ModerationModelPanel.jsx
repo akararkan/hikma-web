@@ -30,10 +30,8 @@
       note sits beside the "add an example" box, which is precisely where
       someone would otherwise paste a reported message to route around it.
 
-   Roles worth remembering, because they surface as 403s rather than as a
-   missing button: the versions registry is ADMIN | ANALYST and refuses a
-   MODERATOR, while the rest of this controller is ADMIN | MODERATOR with
-   ADMIN-only deletes and golden-case writes.
+   Roles: there are two (USER | ADMIN). Everything here is ADMIN-only, and a 403 surfaces as a refusal in place
+   rather than as a missing button.
    ========================================================= */
 import React from 'react'
 import { api } from '../../api/index.js'
@@ -41,9 +39,18 @@ import {
   MODERATION_LABELS, MODEL_VERSION_STATUSES, TRAINING_SOURCES, goldenLabelsOf,
 } from '../../api/moderation.js'
 import { Icon, showToast } from '../ui.jsx'
-import { Loader } from '../states.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { Field, SubHead, fmtWhen, humanEnum, runStepUp } from '../settings/shared.jsx'
+/* The settings confirm: same promise contract as components/Dialog.jsx, drawn as a shadcn AlertDialog.
+   Its host is mounted by AdminModerationPage; without one it hands over to the app-wide dialog. */
+import { uiConfirm, useMinWidth } from '../settings/dialogs.jsx'
+import { Field, Pick, SubHead, fmtWhen, humanEnum, runStepUp } from '../settings/shared.jsx'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table.jsx'
+import {
+  Panel, Chip, Note, Hint, Kpis, Kpi, Bars, Bar, Tick, Toolbar, Spacer, StoredText, EmptyLine, PanelSkeleton, INPUT_H,
+} from './kit.jsx'
 
 /* Only these three can be promoted (ModelVersionStatus). Kept as a set here
    rather than re-derived per row so the disabled state and the sentence that
@@ -82,14 +89,13 @@ function ActionError({ err, fallback = 'That did not work.', hint }) {
   if (!err) return null
   const heading = ERROR_HEADING[err.code]
   return (
-    <div className="stx-note err" role="alert">
-      <Icon name="alert" className="xs"/>
+    <Note tone="err" icon="alert" role="alert">
       <span>
         {heading && <><b>{heading}.</b>{' '}</>}
         {err.message || err.code || fallback}
-        {hint && <><br/><span className="text-xs">{hint}</span></>}
+        {hint && <span className="mt-1 block text-xs">{hint}</span>}
       </span>
-    </div>
+    </Note>
   )
 }
 
@@ -105,17 +111,13 @@ const f3 = (v) => (v == null ? '—' : Number(v).toFixed(3))
  *  lookup and would silently store 0 for `identity_attack`. */
 function LabelTicks({ value, onChange, disabled, name }) {
   return (
-    <div className="flex gap-12 mt-8" style={{ flexWrap: 'wrap' }}>
+    <div role="group" aria-label={name} className="flex flex-wrap gap-x-5 gap-y-1">
       {MODERATION_LABELS.map(label => (
-        <label key={label} className="flex-c gap-6 text-sm" style={{ cursor: 'pointer' }}>
-          <input
-            type="checkbox" className="stx-tick" disabled={disabled}
-            checked={!!value[label]}
-            aria-label={`${name} — ${label}`}
-            onChange={() => onChange({ ...value, [label]: !value[label] })}
-          />
-          <span style={{ fontFamily: 'var(--mono)' }}>{label}</span>
-        </label>
+        <Tick key={label} disabled={disabled}
+          checked={!!value[label]}
+          aria-label={`${name} — ${label}`}
+          label={<span className="font-mono">{label}</span>}
+          onChange={() => onChange({ ...value, [label]: !value[label] })}/>
       ))}
     </div>
   )
@@ -125,15 +127,84 @@ function LabelTicks({ value, onChange, disabled, name }) {
  *  a NEGATIVE example, not a broken row — say so rather than showing nothing. */
 function LabelChips({ labels }) {
   const on = MODERATION_LABELS.filter(l => Number(labels?.[l] || 0) > 0)
-  if (!on.length) return <span className="stx-chip ok">clean example</span>
-  return <>{on.map(l => <span key={l} className="stx-chip err">{l}</span>)}</>
+  if (!on.length) return <Chip tone="ok">clean example</Chip>
+  return <>{on.map(l => <Chip key={l} tone="err">{l}</Chip>)}</>
 }
+
+/** The remove button of a stored row: quiet until pointed at, then clearly destructive. */
+const TRASH_BTN = 'text-muted-foreground hover:bg-danger-soft hover:text-danger max-md:size-11'
 
 const emptyLabels = () => Object.fromEntries(MODERATION_LABELS.map(l => [l, false]))
 
 /* =========================================================
    §1 registry — versions and the four lifecycle actions
    ========================================================= */
+
+/** Why a version cannot be promoted, or null when it can. One function so the
+ *  disabled menu item and the sentence that explains it can never drift apart. */
+const promoteBlock = (v) => (PROMOTABLE.has(v.status) ? null
+  : `Only READY, SHADOW or RETIRED versions can be promoted; this one is ${v.status}.`)
+
+const VER_LINE = 'text-footnote leading-normal text-muted-foreground [overflow-wrap:anywhere]'
+
+/** A version's name, lifecycle chips and everything the server said about it. */
+function VersionName({ v, gateBlocked }) {
+  const blocked = promoteBlock(v)
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-callout font-bold text-foreground">{v.version}</span>
+        <Chip tone={STATUS_TONE[v.status] || 'plain'}>{v.status}</Chip>
+        {v.gatePassed === true && <Chip tone="ok">gate passed</Chip>}
+        {v.gatePassed === false && <Chip tone="err">gate failed</Chip>}
+      </div>
+      {v.gateDetail && <div className={VER_LINE}>{v.gateDetail}</div>}
+      {v.notes && <div className={VER_LINE}>{v.notes}</div>}
+      {v.error && <div className="text-footnote text-danger [overflow-wrap:anywhere]">{v.error}</div>}
+      {/* The reason lives next to the row, not inside a tooltip: a
+          disabled action with no explanation reads as a broken screen. */}
+      {blocked && <div className={VER_LINE}>{blocked}</div>}
+      {gateBlocked && (
+        <div className={VER_LINE}>
+          The gate refused this version. <b className="font-semibold text-foreground">Promote anyway</b> (in this row's menu) overrides that decision.
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The lifecycle actions of one version. The same three calls the row's
+ *  buttons made; each still goes through its own confirmation and step-up. */
+function VersionMenu({ v, busy, gateBlocked, onShadow, onPromote }) {
+  const blocked = promoteBlock(v)
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="flex-none max-md:size-11 [&_.ico]:size-5"
+          aria-label={`Actions for version ${v.version}`} aria-busy={busy === v.id || undefined}>
+          <Icon name="more"/>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuItem className="max-md:min-h-11" disabled={!!busy || v.status === 'SHADOW'} onSelect={() => onShadow(v)}>
+          <Icon name="eye"/>{v.status === 'SHADOW' ? 'Already running in shadow' : 'Run in shadow'}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="max-md:min-h-11" disabled={!!busy || !!blocked} onSelect={() => onPromote(v, false)}>
+          <Icon name="check"/>{busy === v.id ? 'Working…' : 'Promote'}
+        </DropdownMenuItem>
+        {/* Only after the gate has actually refused, and only on that row. */}
+        {gateBlocked && (
+          <>
+            <DropdownMenuSeparator/>
+            <DropdownMenuItem variant="destructive" className="max-md:min-h-11" disabled={!!busy} onSelect={() => onPromote(v, true)}>
+              <Icon name="alert"/>Promote anyway
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 function Registry({ datasetTotal }) {
   const [items, setItems] = React.useState([])
   const [total, setTotal] = React.useState(0)
@@ -147,6 +218,7 @@ function Registry({ datasetTotal }) {
   const [gateBlocked, setGateBlocked] = React.useState(null)   // id whose promote hit MODEL_GATE_FAILED
   const [notes, setNotes] = React.useState('')
   const [baseVersion, setBaseVersion] = React.useState('')
+  const asTable = useMinWidth(900)
 
   const load = React.useCallback(async (nextPage = 0, append = false) => {
     setLoading(true); setLoadErr(null)
@@ -270,57 +342,56 @@ function Registry({ datasetTotal }) {
       ? 'The container reload is attempted before the registry is changed, so nothing was promoted.'
       : undefined
 
-  if (loading && !items.length && !loadErr) return <Loader label="Reading the model registry…"/>
+  if (loading && !items.length && !loadErr) return <PanelSkeleton label="Reading the model registry…"/>
 
   return (
-    <section className="card card-pad">
-      <h3 className="title"><Icon name="sparkle" className="sm"/>Model registry</h3>
-      <p className="stx-sub">
+    <Panel icon="sparkle" title="Model registry">
+      <Hint>
         Every trained artifact and where it sits in its lifecycle. Exactly one version is
         ACTIVE — that is the one scoring content right now.
-      </p>
+      </Hint>
 
       {loadErr && (
         <ActionError
           err={loadErr}
           fallback="Could not read the registry."
           hint={denied(loadErr)
-            ? 'The registry is restricted to ADMIN and ANALYST accounts — a moderator is refused here even though the training data below still loads.'
+            ? 'The registry is restricted to administrators.'
             : undefined}
         />
       )}
 
       {health && (
-        <div className="flex gap-8 mt-12" style={{ flexWrap: 'wrap' }}>
-          <span className={'stx-chip ' + (health.inferenceUp === false ? 'err' : 'ok')}>
-            <Icon name={health.inferenceUp === false ? 'alert' : 'check'} className="xs"/>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip tone={health.inferenceUp === false ? 'err' : 'ok'}>
+            <Icon name={health.inferenceUp === false ? 'alert' : 'check'}/>
             {health.inferenceUp === false ? 'Inference down' : 'Inference up'}
-          </span>
-          <span className={'stx-chip ' + (health.trainingUp === false ? 'err' : 'plain')}>
+          </Chip>
+          <Chip tone={health.trainingUp === false ? 'err' : 'plain'}>
             {health.trainingUp === false ? 'Trainer down' : 'Trainer up'}
-          </span>
-          {health.residentVersion && <span className="stx-chip plain">Serving {health.residentVersion}</span>}
+          </Chip>
+          {health.residentVersion && <Chip tone="plain">Serving {health.residentVersion}</Chip>}
           {health.registryInSync === false && (
-            <span className="stx-chip warn" title="The container is serving a different artifact from the one the registry calls ACTIVE.">
+            <Chip tone="warn" title="The container is serving a different artifact from the one the registry calls ACTIVE.">
               Registry out of sync
-            </span>
+            </Chip>
           )}
-          {health.avgLatencyMs != null && <span className="stx-chip plain">~{health.avgLatencyMs} ms</span>}
+          {health.avgLatencyMs != null && <Chip tone="plain">~{health.avgLatencyMs} ms</Chip>}
         </div>
       )}
 
       {/* ---- retrain / refresh / rollback ---- */}
       <SubHead>Train a new version</SubHead>
-      <div className="flex gap-16" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 200px' }}>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-44 flex-1 flex-col gap-1.5">
           <Field label="Base checkpoint (optional)" hint="Empty starts from the current ACTIVE version.">
-            <input className="field" value={baseVersion} maxLength={40}
+            <Input className={INPUT_H} value={baseVersion} maxLength={40}
               onChange={e => setBaseVersion(e.target.value)} placeholder="v3"/>
           </Field>
         </div>
-        <div style={{ flex: '2 1 300px' }}>
+        <div className="flex min-w-64 flex-[2] flex-col gap-1.5">
           <Field label="Notes (optional)" hint="Why this run exists. Stored on the version row.">
-            <input className="field" value={notes} maxLength={500}
+            <Input className={INPUT_H} value={notes} maxLength={500}
               onChange={e => setNotes(e.target.value)} placeholder="added 40 threat examples"/>
           </Field>
         </div>
@@ -330,117 +401,106 @@ function Registry({ datasetTotal }) {
           button: the server owns the real decision (the minimum example count
           is configurable, so our number is a prediction, not the rule). */}
       {running && (
-        <p className="stx-note warn">
-          <Icon name="hourglass" className="xs"/>
+        <Note tone="warn" icon="hourglass">
           <span>
             {running.version} is {humanEnum(running.status).toLowerCase()}. A second run is refused
             until it settles — use <b>Check for finished jobs</b> if you think it is already done.
           </span>
-        </p>
+        </Note>
       )}
       {datasetTotal != null && datasetTotal < 20 && (
-        <p className="stx-note warn">
-          <Icon name="alert" className="xs"/>
+        <Note tone="warn" icon="alert">
           <span>
             The dataset holds {datasetTotal} example{datasetTotal === 1 ? '' : 's'}. The server refuses a
             run below its configured minimum, which defaults to 20 — add examples below first.
           </span>
-        </p>
+        </Note>
       )}
 
-      <div className="mdq-acts">
-        <button type="button" className="btn btn-primary btn-sm"
+      <Toolbar>
+        <Button type="button" className="max-sm:h-11"
           disabled={!!busy || !!running} onClick={retrain}>
-          <Icon name="sparkle" className="xs"/>{busy === 'retrain' ? 'Starting…' : 'Retrain'}
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm"
+          <Icon name="sparkle"/>{busy === 'retrain' ? 'Starting…' : 'Retrain'}
+        </Button>
+        <Button type="button" variant="outline" className="max-sm:h-11"
           disabled={!!busy} onClick={refresh}>
-          <Icon name="refresh" className="xs"/>{busy === 'refresh' ? 'Checking…' : 'Check for finished jobs'}
-        </button>
-        <span className="mdq-bar-sp"/>
-        <button type="button" className="btn btn-danger btn-sm"
+          <Icon name="refresh"/>{busy === 'refresh' ? 'Checking…' : 'Check for finished jobs'}
+        </Button>
+        <Spacer/>
+        <Button type="button" variant="destructive" className="max-sm:h-11"
           disabled={!!busy} onClick={rollback}>
-          <Icon name="chevleft" className="xs"/>{busy === 'rollback' ? 'Rolling back…' : 'Roll back'}
-        </button>
-      </div>
-      <p className="stx-hint">
+          <Icon name="chevleft"/>{busy === 'rollback' ? 'Rolling back…' : 'Roll back'}
+        </Button>
+      </Toolbar>
+      <Hint>
         Retrain, promote and roll back all ask you to confirm it is you. Shadow does not —
         it changes nothing that is enforced.
-      </p>
+      </Hint>
 
       <ActionError err={actionErr} fallback="The registry action failed." hint={actionHint}/>
 
       {/* ---- the versions ---- */}
       <SubHead>Versions</SubHead>
-      {!items.length && !loadErr ? (
-        <p className="mdq-empty">No versions yet. The first retrain creates one.</p>
-      ) : items.map(v => {
-        const blocked = PROMOTABLE.has(v.status) ? null
-          : `Only READY, SHADOW or RETIRED versions can be promoted; this one is ${v.status}.`
-        const gateFailed = v.gatePassed === false
-        return (
-          <div className="mdq-ver" key={v.id}>
-            <div>
-              <div className="flex-c gap-8" style={{ flexWrap: 'wrap' }}>
-                <span className="mdq-ver-n">{v.version}</span>
-                <span className={'stx-chip ' + (STATUS_TONE[v.status] || 'plain')}>{v.status}</span>
-                {v.gatePassed === true && <span className="stx-chip ok">gate passed</span>}
-                {gateFailed && <span className="stx-chip err">gate failed</span>}
-              </div>
-              <div className="mdq-ver-m">
-                macro-F1 {f3(v.macroF1)} · {v.trainingExamples ?? 0} train / {v.validationCount ?? 0} validation
+      {!items.length ? (
+        /* Nothing to list. When the read failed the error above already says so — "no versions yet" would be a guess. */
+        !loadErr && <EmptyLine>No versions yet. The first retrain creates one.</EmptyLine>
+      ) : asTable ? (
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="ps-0">Version</TableHead>
+              <TableHead className="text-end">Macro-F1</TableHead>
+              <TableHead className="text-end">Train / validation</TableHead>
+              <TableHead>Trained</TableHead>
+              <TableHead>Promoted</TableHead>
+              <TableHead className="w-10 px-0"><span className="sr-only">Actions</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map(v => (
+              <TableRow key={v.id} data-nb-row="">
+                <TableCell className="ps-0 align-top"><VersionName v={v} gateBlocked={gateBlocked === v.id}/></TableCell>
+                <TableCell className="text-end align-top tabular-nums">{f3(v.macroF1)}</TableCell>
+                <TableCell className="text-end align-top tabular-nums whitespace-nowrap">{v.trainingExamples ?? 0} / {v.validationCount ?? 0}</TableCell>
                 {/* Timestamps carry a literal Z bolted onto a zoneless server
                     clock, so they are rendered as local time on the same
                     assumption the rest of the app makes. */}
-                {v.trainedAt && <> · trained {fmtWhen(v.trainedAt)}</>}
-                {v.promotedAt && <> · promoted {fmtWhen(v.promotedAt)}</>}
-              </div>
-              {v.gateDetail && <div className="mdq-ver-m">{v.gateDetail}</div>}
-              {v.notes && <div className="mdq-ver-m">{v.notes}</div>}
-              {v.error && <div className="mdq-ver-m" style={{ color: 'var(--ox-red)' }}>{v.error}</div>}
-              {/* The reason lives next to the row, not inside a tooltip: a
-                  disabled button with no explanation reads as a broken screen. */}
-              {blocked && <div className="mdq-ver-m">{blocked}</div>}
-              {gateBlocked === v.id && (
-                <div className="mdq-ver-m">
-                  The gate refused this version. <b>Promote anyway</b> overrides that decision.
+                <TableCell className="align-top text-footnote whitespace-nowrap text-muted-foreground">{v.trainedAt ? fmtWhen(v.trainedAt) : '—'}</TableCell>
+                <TableCell className="align-top text-footnote whitespace-nowrap text-muted-foreground">{v.promotedAt ? fmtWhen(v.promotedAt) : '—'}</TableCell>
+                <TableCell className="px-0 align-top">
+                  <VersionMenu v={v} busy={busy} gateBlocked={gateBlocked === v.id} onShadow={shadow} onPromote={promote}/>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <ul className="flex flex-col">
+          {items.map(v => (
+            <li key={v.id} data-nb-row="" className="flex items-start gap-2 border-t border-separator py-3 first:border-t-0">
+              <div className="min-w-0 flex-1">
+                <VersionName v={v} gateBlocked={gateBlocked === v.id}/>
+                <div className="mt-1 text-footnote leading-normal text-muted-foreground">
+                  macro-F1 {f3(v.macroF1)} · {v.trainingExamples ?? 0} train / {v.validationCount ?? 0} validation
+                  {v.trainedAt && <> · trained {fmtWhen(v.trainedAt)}</>}
+                  {v.promotedAt && <> · promoted {fmtWhen(v.promotedAt)}</>}
                 </div>
-              )}
-            </div>
-            <div className="flex gap-8" style={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn btn-secondary btn-sm"
-                disabled={!!busy || v.status === 'SHADOW'}
-                title={v.status === 'SHADOW' ? 'Already running in shadow' : 'Score live traffic without enforcing it'}
-                onClick={() => shadow(v)}>
-                <Icon name="eye" className="xs"/>Shadow
-              </button>
-              <button type="button" className="btn btn-primary btn-sm"
-                disabled={!!busy || !!blocked}
-                title={blocked || 'Make this the model that scores content'}
-                onClick={() => promote(v, false)}>
-                <Icon name="check" className="xs"/>{busy === v.id ? 'Working…' : 'Promote'}
-              </button>
-              {/* Only after the gate has actually refused, and only on that row. */}
-              {gateBlocked === v.id && (
-                <button type="button" className="btn btn-danger btn-sm"
-                  disabled={!!busy} onClick={() => promote(v, true)}>
-                  <Icon name="alert" className="xs"/>Promote anyway
-                </button>
-              )}
-            </div>
-          </div>
-        )
-      })}
+              </div>
+              <VersionMenu v={v} busy={busy} gateBlocked={gateBlocked === v.id} onShadow={shadow} onPromote={promote}/>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {items.length > 0 && items.length < total && (
-        <div className="mdq-acts">
-          <button type="button" className="btn btn-secondary btn-sm"
+        <Toolbar>
+          <Button type="button" variant="outline" className="max-sm:h-11"
             disabled={loading} onClick={() => load(page + 1, true)}>
             {loading ? 'Loading…' : `Show more (${items.length} of ${total})`}
-          </button>
-        </div>
+          </Button>
+        </Toolbar>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -466,59 +526,49 @@ function ScoreProbe() {
   }
 
   return (
-    <section className="card card-pad mt-16">
-      <h3 className="title"><Icon name="search" className="sm"/>Score probe</h3>
-      <p className="stx-sub">
+    <Panel icon="search" title="Score probe">
+      <Hint>
         Runs one piece of text through the live model. No case is created, nothing is
         stored, and the text is not added to any dataset — this only tells you what the
         classifier currently thinks.
-      </p>
+      </Hint>
 
-      <textarea
-        className="field" rows={3} value={text} maxLength={5000}
+      <Textarea
+        className="min-h-20" rows={3} value={text} maxLength={5000}
         aria-label="Text to score"
         placeholder="Paste the text to score…"
         onChange={e => setText(e.target.value)}
-        style={{ width: '100%' }}
       />
-      <div className="mdq-acts">
-        <button type="button" className="btn btn-primary btn-sm" disabled={busy || !text.trim()} onClick={probe}>
-          <Icon name="play" className="xs"/>{busy ? 'Scoring…' : 'Score it'}
-        </button>
+      <Toolbar>
+        <Button type="button" className="max-sm:h-11" disabled={busy || !text.trim()} onClick={probe}>
+          <Icon name="play"/>{busy ? 'Scoring…' : 'Score it'}
+        </Button>
         {/* The call has a 5s server-side budget; a down container is a 400, not
             a hang, so there is nothing to cancel and no retry loop to build. */}
-        <span className="mdq-hint">Times out after five seconds.</span>
-      </div>
+        <Hint as="span">Times out after five seconds.</Hint>
+      </Toolbar>
 
       <ActionError err={err} fallback="The probe failed."/>
 
       {result && (
-        <div className="mt-12" aria-live="polite">
-          <div className="mdq-ver-m">
+        <div className="flex flex-col gap-3" aria-live="polite">
+          <div className="text-footnote leading-normal text-muted-foreground [overflow-wrap:anywhere]">
             {result.modelVersion || 'unknown version'}
             {result.inferenceMs != null && <> · {Number(result.inferenceMs).toFixed(1)} ms in the container</>}
           </div>
-          <div className="mdq-labels">
+          <Bars>
             {MODERATION_LABELS.map(label => {
               const v = Number(result.scores?.[label] ?? 0)
-              return (
-                <React.Fragment key={label}>
-                  <span className="mdq-label-n">{label}</span>
-                  <span className="mdq-label-bar">
-                    <span className="mdq-label-fill" style={{ width: `${Math.min(100, v * 100)}%` }}/>
-                  </span>
-                  <span className="mdq-label-v">{v.toFixed(3)}</span>
-                </React.Fragment>
-              )
+              return <Bar key={label} label={label} width={`${Math.min(100, v * 100)}%`}><b>{v.toFixed(3)}</b></Bar>
             })}
-          </div>
-          <p className="stx-hint">
+          </Bars>
+          <Hint>
             Raw scores only. Whether a score means approve, review or block depends on the
             band configured for the entity type — see the Policy tab.
-          </p>
+          </Hint>
         </div>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -621,101 +671,88 @@ function TrainingData({ onSummary }) {
   }
 
   return (
-    <section className="card card-pad mt-16">
-      <h3 className="title"><Icon name="book" className="sm"/>Training data</h3>
-      <p className="stx-sub">
+    <Panel icon="book" title="Training data">
+      <Hint>
         The labelled sentences the next retrain learns from. Nothing here changes how
         content is scored until a new version is trained and promoted.
-      </p>
+      </Hint>
 
       {summary && (
-        <div className="mdq-kpis">
-          <div className="mdq-kpi">
-            <div className="mdq-kpi-v">{summary.total ?? 0}</div>
-            <div className="mdq-kpi-k">examples</div>
-          </div>
-          <div className={'mdq-kpi ' + ((summary.untrained ?? 0) > 0 ? 'warn' : '')}>
-            <div className="mdq-kpi-v">{summary.untrained ?? 0}</div>
-            <div className="mdq-kpi-k">not yet trained on</div>
-          </div>
-          <div className="mdq-kpi">
-            <div className="mdq-kpi-v">{summary.goldenCases ?? 0}</div>
-            <div className="mdq-kpi-k">golden cases</div>
-          </div>
-        </div>
+        <Kpis>
+          <Kpi value={summary.total ?? 0} label="examples"/>
+          <Kpi value={summary.untrained ?? 0} label="not yet trained on" tone={(summary.untrained ?? 0) > 0 ? 'warn' : ''}/>
+          <Kpi value={summary.goldenCases ?? 0} label="golden cases"/>
+        </Kpis>
       )}
       {summary?.labelTotals && (
-        <p className="stx-hint">
+        <Hint>
           By label: {MODERATION_LABELS.map(l => `${l} ${summary.labelTotals[l] ?? 0}`).join(' · ')}
-        </p>
+        </Hint>
       )}
 
       {/* ---- add one example ---- */}
       <SubHead>Add an example</SubHead>
 
       {/* This is the exact spot where someone reaches for a reported DM. */}
-      <p className="stx-note info">
-        <Icon name="lock" className="xs"/>
+      <Note tone="info" icon="lock">
         <span>
           Chat and direct-message bodies never enter the training set by policy — staff cannot
           even read them in the review queue, and marking a chat case &ldquo;teach the model&rdquo;
           is a silent no-op. Do not paste message text here to work around that.
         </span>
-      </p>
+      </Note>
 
-      <textarea
-        className="field" rows={3} value={text} maxLength={5000}
+      <Textarea
+        className="min-h-20" rows={3} value={text} maxLength={5000}
         aria-label="Example text"
         placeholder="A sentence the model should learn from…"
         onChange={e => setText(e.target.value)}
-        style={{ width: '100%' }}
       />
       <LabelTicks value={labels} onChange={setLabels} name="Example labels" disabled={!!busy}/>
-      <p className="stx-hint">
+      <Hint>
         Leave every box unticked to teach a <b>clean</b> example — negatives matter as much as
         positives. Re-adding a sentence that already exists updates its labels instead of
         duplicating it, and puts it back in the untrained pool.
-      </p>
-      <div className="mt-12">
+      </Hint>
+      <div>
         <Field label="Note (optional)" hint="Why this example exists. Shown in the list below.">
-          <input className="field" value={note} maxLength={300}
+          <Input className={INPUT_H} value={note} maxLength={300}
             onChange={e => setNote(e.target.value)} placeholder="from case 0f9c…"/>
         </Field>
       </div>
-      <div className="mdq-acts">
-        <button type="button" className="btn btn-primary btn-sm"
+      <Toolbar>
+        <Button type="button" className="max-sm:h-11"
           disabled={!!busy || !text.trim()} onClick={addExample}>
-          <Icon name="compose" className="xs"/>{busy === 'example' ? 'Saving…' : 'Add example'}
-        </button>
-      </div>
+          <Icon name="compose"/>{busy === 'example' ? 'Saving…' : 'Add example'}
+        </Button>
+      </Toolbar>
 
       {/* ---- add a word ---- */}
       <SubHead>Add a word</SubHead>
-      <p className="stx-sub">
+      <Hint>
         The server expands one word into short template sentences and stores all of them, so a
         single term produces usable training signal instead of a one-word fragment.
-      </p>
-      <div className="flex gap-16" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 240px' }}>
+      </Hint>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-44 flex-1 flex-col gap-1.5">
           <Field label="Word" hint="One term. It is expanded, not matched.">
-            <input className="field" value={word} maxLength={100}
+            <Input className={INPUT_H} value={word} maxLength={100}
               onChange={e => setWord(e.target.value)}/>
           </Field>
         </div>
       </div>
       <LabelTicks value={wordLabels} onChange={setWordLabels} name="Word labels" disabled={!!busy}/>
-      <div className="mdq-acts">
-        <button type="button" className="btn btn-secondary btn-sm"
+      <Toolbar>
+        <Button type="button" variant="outline" className="max-sm:h-11"
           disabled={!!busy || !word.trim()} onClick={addWord}>
-          <Icon name="hash" className="xs"/>{busy === 'word' ? 'Expanding…' : 'Add word'}
-        </button>
-        <span className="mdq-hint">A word only changes behaviour after the next retrain.</span>
-      </div>
+          <Icon name="hash"/>{busy === 'word' ? 'Expanding…' : 'Add word'}
+        </Button>
+        <Hint as="span">A word only changes behaviour after the next retrain.</Hint>
+      </Toolbar>
       {wordNote && (
-        <p className="stx-note info">
-          <Icon name="info" className="xs"/>
+        <Note tone="info" icon="info">
           <span>{wordNote}</span>
-        </p>
+        </Note>
       )}
 
       <ActionError
@@ -726,36 +763,33 @@ function TrainingData({ onSummary }) {
 
       {/* ---- the dataset ---- */}
       <SubHead>Stored examples</SubHead>
-      <div className="mdq-bar">
-        <select className="field" aria-label="Filter by source" value={source}
-          onChange={e => setSource(e.target.value)}>
-          <option value="">Every source</option>
-          {TRAINING_SOURCES.map(s => <option key={s} value={s}>{humanEnum(s)}</option>)}
-        </select>
-        <span className="mdq-hint">{total} example{total === 1 ? '' : 's'}{source ? ' from this source' : ''}</span>
-      </div>
+      <Toolbar>
+        <Pick ariaLabel="Filter by source" className="w-auto rounded-pill" value={source} onChange={setSource}
+          options={[['', 'Every source'], ...TRAINING_SOURCES.map(x => [x, humanEnum(x)])]}/>
+        <Hint as="span">{total} example{total === 1 ? '' : 's'}{source ? ' from this source' : ''}</Hint>
+      </Toolbar>
 
       {loadErr && <ActionError err={loadErr} fallback="Could not read the dataset."/>}
 
       {!items.length && !loading && !loadErr ? (
-        <p className="mdq-empty">Nothing stored under this filter.</p>
+        <EmptyLine>Nothing stored under this filter.</EmptyLine>
       ) : items.map(row => (
-        <div className="mdq-field" key={row.id}>
-          <div className="mdq-field-h" style={{ flexWrap: 'wrap' }}>
+        <div className="flex flex-col gap-2 border-t border-separator pt-3 [h4+&]:border-t-0 [h4+&]:pt-0" key={row.id}>
+          <div className="flex flex-wrap items-center gap-2">
             <LabelChips labels={row.labels}/>
-            <span className="stx-chip plain">{humanEnum(row.source)}</span>
+            <Chip tone="plain">{humanEnum(row.source)}</Chip>
             {/* No `trainedInVersion` means no model has seen it yet — that is the
                 queue the retrain will consume, so it is worth calling out. */}
-            {!row.trainedInVersion && <span className="stx-chip warn">untrained</span>}
-            <span className="mdq-bar-sp"/>
-            <button type="button" className="btn btn-ghost btn-sm"
+            {!row.trainedInVersion && <Chip tone="warn">untrained</Chip>}
+            <Spacer/>
+            <Button type="button" variant="ghost" size="icon" className={TRASH_BTN}
               disabled={busy === row.id} onClick={() => remove(row)}
               aria-label="Remove this example">
-              <Icon name="trash" className="xs"/>
-            </button>
+              <Icon name="trash"/>
+            </Button>
           </div>
-          <p className="mdq-text">{row.text}</p>
-          <div className="mdq-ver-m">
+          <StoredText>{row.text}</StoredText>
+          <div className="text-footnote leading-normal text-muted-foreground [overflow-wrap:anywhere]">
             {row.trainedInVersion ? `trained in ${row.trainedInVersion}` : 'awaiting the next run'}
             {row.addedAt && <> · added {fmtWhen(row.addedAt)}</>}
             {row.note && <> · {row.note}</>}
@@ -764,14 +798,14 @@ function TrainingData({ onSummary }) {
       ))}
 
       {items.length > 0 && items.length < total && (
-        <div className="mdq-acts">
-          <button type="button" className="btn btn-secondary btn-sm"
+        <Toolbar>
+          <Button type="button" variant="outline" className="max-sm:h-11"
             disabled={loading} onClick={() => load(page + 1, source, true)}>
             {loading ? 'Loading…' : `Show more (${items.length} of ${total})`}
-          </button>
-        </div>
+          </Button>
+        </Toolbar>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -848,43 +882,41 @@ function GoldenCases() {
   }
 
   return (
-    <section className="card card-pad mt-16">
-      <h3 className="title"><Icon name="shield" className="sm"/>Golden cases</h3>
+    <Panel icon="shield" title="Golden cases">
       {/* The distinction is the whole point of the section, so it is the first
           sentence rather than a footnote under the list. */}
-      <p className="stx-sub">
+      <Hint>
         A held-out regression suite. Golden cases are <b>never trained on</b> — the promotion
         gate scores a freshly trained version against them, and a version that gets these
         wrong fails the gate before it can reach live traffic. Put the mistakes you never
         want to see again here, not in the training data above.
-      </p>
+      </Hint>
 
       <SubHead>Add a golden case</SubHead>
-      <textarea
-        className="field" rows={3} value={text} maxLength={5000}
+      <Textarea
+        className="min-h-20" rows={3} value={text} maxLength={5000}
         aria-label="Golden case text"
         placeholder="Text whose verdict must not regress…"
         onChange={e => setText(e.target.value)}
-        style={{ width: '100%' }}
       />
       <LabelTicks value={labels} onChange={setLabels} name="Golden case labels" disabled={!!busy}/>
-      <p className="stx-hint">
+      <Hint>
         Tick what the correct answer <em>is</em>. An untouched row means the model must call
         this text clean — the false-positive half of the suite, and the half people forget.
-      </p>
-      <div className="mt-12">
+      </Hint>
+      <div>
         <Field label="Note (optional)" hint="What regression this case guards against.">
-          <input className="field" value={note} maxLength={300}
+          <Input className={INPUT_H} value={note} maxLength={300}
             onChange={e => setNote(e.target.value)}/>
         </Field>
       </div>
-      <div className="mdq-acts">
-        <button type="button" className="btn btn-primary btn-sm"
+      <Toolbar>
+        <Button type="button" className="max-sm:h-11"
           disabled={!!busy || !text.trim()} onClick={add}>
-          <Icon name="compose" className="xs"/>{busy === 'add' ? 'Saving…' : 'Add golden case'}
-        </button>
-        <span className="mdq-hint">Re-adding the same text updates the existing case rather than duplicating it.</span>
-      </div>
+          <Icon name="compose"/>{busy === 'add' ? 'Saving…' : 'Add golden case'}
+        </Button>
+        <Hint as="span">Re-adding the same text updates the existing case rather than duplicating it.</Hint>
+      </Toolbar>
 
       <ActionError
         err={writeErr}
@@ -895,23 +927,23 @@ function GoldenCases() {
       <SubHead>The suite</SubHead>
       {loadErr && <ActionError err={loadErr} fallback="Could not read the golden set."/>}
       {!items.length && !loading && !loadErr ? (
-        <p className="mdq-empty">No golden cases yet — nothing is guarding the next promote.</p>
+        <EmptyLine>No golden cases yet — nothing is guarding the next promote.</EmptyLine>
       ) : items.map(row => (
-        <div className="mdq-field" key={row.id}>
-          <div className="mdq-field-h" style={{ flexWrap: 'wrap' }}>
+        <div className="flex flex-col gap-2 border-t border-separator pt-3 [h4+&]:border-t-0 [h4+&]:pt-0" key={row.id}>
+          <div className="flex flex-wrap items-center gap-2">
             {/* The one place request and response disagree about label keys:
                 you POST `identity_hate`, the entity answers `identityHate`. */}
             <LabelChips labels={goldenLabelsOf(row)}/>
-            <span className="mdq-bar-sp"/>
-            <button type="button" className="btn btn-ghost btn-sm"
+            <Spacer/>
+            <Button type="button" variant="ghost" size="icon" className={TRASH_BTN}
               disabled={busy === row.id} onClick={() => remove(row)}
               aria-label="Remove this golden case">
-              <Icon name="trash" className="xs"/>
-            </button>
+              <Icon name="trash"/>
+            </Button>
           </div>
-          <p className="mdq-text">{row.text}</p>
+          <StoredText>{row.text}</StoredText>
           {(row.note || row.addedAt) && (
-            <div className="mdq-ver-m">
+            <div className="text-footnote leading-normal text-muted-foreground [overflow-wrap:anywhere]">
               {row.addedAt && <>added {fmtWhen(row.addedAt)}</>}
               {row.note && <>{row.addedAt ? ' · ' : ''}{row.note}</>}
             </div>
@@ -920,14 +952,14 @@ function GoldenCases() {
       ))}
 
       {items.length > 0 && maybeMore && (
-        <div className="mdq-acts">
-          <button type="button" className="btn btn-secondary btn-sm"
+        <Toolbar>
+          <Button type="button" variant="outline" className="max-sm:h-11"
             disabled={loading} onClick={() => load(page + 1, true)}>
             {loading ? 'Loading…' : 'Show more'}
-          </button>
-        </div>
+          </Button>
+        </Toolbar>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -941,15 +973,15 @@ export function ModerationModelPanel() {
   const [summary, setSummary] = React.useState(null)
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <Registry datasetTotal={summary?.total ?? null}/>
       <ScoreProbe/>
       <TrainingData onSummary={setSummary}/>
       <GoldenCases/>
-      <p className="stx-hint mt-16">
+      <Hint>
         Statuses in this registry: {MODEL_VERSION_STATUSES.join(' · ')}. Promotion is only ever
         a human act — a retrain never promotes itself.
-      </p>
+      </Hint>
     </div>
   )
 }

@@ -31,51 +31,14 @@
    Row list = prototype .n-row; unread = #fafbfc wash + 9px
    gold dot; date-group headers re-skinned, not moved.
    ========================================================= */
-.ntf-count{background:var(--gold);color:#fff}
-
-.ntf-unread-toggle{border:1px solid var(--line);background:var(--card);color:var(--ink-soft)}
-.ntf-unread-toggle:hover{background:var(--card-2)}
-.ntf-unread-toggle.on{background:var(--blue-wash);border-color:#c3d3e4;color:var(--navy)}
-.ntf-unread-toggle.on .ntf-dot{background:var(--gold);box-shadow:0 0 0 3px rgba(127,168,206,.22)}
-
-.ntf-group{font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--muted)}
-
-.ntf-list{border-radius:15px;border-color:var(--line)}
-.ntf-row{border-bottom:1px solid var(--line-soft)}
-.ntf-row:hover{background:var(--card-2)}
-.ntf-row.unread{background:#f2f6fc}
-.ntf-row.unread:hover{background:#e7eef9}
 /* base drew a red accent rail; re-purpose the pseudo as the prototype's
    9px gold unread dot (display:block also re-enables it on phones where
    the base responsive layer hid the rail). It lives in the START gutter
    where the old rail was (row start padding is 18px, so 6–15px is clear
    of the avatar) — the row's end is occupied by the 30px .ntf-x dismiss
    button, which is always visible on touch (@media(hover:none)). */
-.ntf-row.unread::before{
-  content:"";display:block;
-  left:auto;right:auto;top:24px;bottom:auto;
-  inset-inline-end:auto;inset-inline-start:6px;
-  width:9px;height:9px;border-radius:50%;background:var(--gold);
-}
-.ntf-row.unread .ntf-badge{border-color:#f2f6fc}
-.ntf-badge{box-shadow:0 2px 6px rgba(23,31,45,.18)}
-.ntf-tile{border-radius:12px}
-.ntf-body p{color:var(--ink-2)}
-.ntf-body p b{color:var(--ink)}
-.ntf-meta{color:var(--muted)}
-.ntf-x:hover{background:var(--card-2);color:var(--ink)}
 /* quoted line under a notification — italic, muted, gold-edged */
-.ntf-snippet{
-  color:var(--muted);background:var(--card-2);
-  border-left:0;border-inline-start:2px solid var(--gold);
-}
 /* trending-digest tag chips inside a row → blue-wash tag pills */
-.ntf-body .chip{
-  padding:4px 12px;border:1px solid transparent;border-radius:999px;
-  background:var(--blue-wash);color:var(--blue);
-  font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;
-}
-.ntf-body .chip:hover{border-color:var(--blue);color:var(--navy);background:var(--blue-wash)}
 
 /* =========================================================
    3 · Activity — /activity
@@ -84,51 +47,11 @@
    14px dots (3px paper border) on the row badges, time label
    above the entry, entry cards radius 12.
    ========================================================= */
-.ntf-page > .card.t-stagger:not(.ntf-list){
-  position:relative;background:transparent;border:0;border-radius:0;box-shadow:none;
-  /* neutralize the <=460px full-bleed hack (styles-responsive.css
-     `.ntf-page > .card{margin-left:-14px;margin-right:-14px}`) — the
-     skin is stripped here, so bleeding the transparent container past
-     the column edges only clips the inset row cards at the viewport */
-  margin-inline:0;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-group{
-  margin:18px 0 12px;margin-inline-start:46px;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-group:first-child{margin-top:2px}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-row{
-  position:relative;margin-inline-start:46px;margin-bottom:12px;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  transition:border-color .15s,background .14s;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-row:hover{background:var(--card);border-color:var(--blue)}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-row.static:hover{border-color:var(--line)}
 /* the spine — drawn per row so date headers break it naturally */
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-row::after{
-  content:"";position:absolute;inset-inline-start:-26px;top:-14px;bottom:-14px;
-  width:2px;border-radius:2px;background:var(--line);
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-row:last-child::after{bottom:50%}
 /* the dot: hide the avatar, let the tinted .ntf-badge (inline background
    from the JSX type map) sit on the spine as a 14px dot w/ 3px paper ring */
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-avatar{
-  position:absolute;inset-inline-start:-32px;top:16px;
-  width:14px;height:14px;z-index:1;align-self:auto;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-avatar .avatar{display:none}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-badge{
-  position:static;display:block;width:14px;height:14px;
-  border:3px solid var(--paper);border-radius:50%;box-shadow:none;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-badge .ico{display:none}
 /* time label above the entry text (DOM order is label → time) */
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-body{display:flex;flex-direction:column-reverse;gap:2px}
-.ntf-page > .card.t-stagger:not(.ntf-list) .ntf-body small{font-size:12px;color:var(--muted)}
 /* per-row remove button — quiet ghost inside the entry card */
-.ntf-page > .card.t-stagger:not(.ntf-list) .icon-btn{
-  width:30px;height:30px;color:var(--muted);align-self:flex-start;
-}
-.ntf-page > .card.t-stagger:not(.ntf-list) .icon-btn:hover{background:var(--card-2);color:var(--ink)}
 
 /* =========================================================
    4 · Explore — /explore
@@ -136,52 +59,15 @@
    by warm/qna.css / warm/research.css; here: the search box,
    kickers, banners, media tiles, and the tag surfaces.)
    ========================================================= */
-.explore-search{
-  border-radius:13px;background:var(--card);border:1px solid var(--line);
-  box-shadow:var(--shadow-sm);transition:border-color .15s,box-shadow .15s;
-}
-.explore-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,78,126,.12)}
-.explore-search .ico{color:var(--muted)}
 button.kbd{cursor:pointer;transition:border-color .15s,color .15s}
 button.kbd:hover{border-color:var(--blue);color:var(--navy)}
-
-.x-kick{
-  font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
-  color:var(--gold-deep);border-bottom:1px solid var(--line);
-}
-.x-kick small{color:var(--muted)}
-.x-note{background:var(--gold-wash);border:1px solid #b9d6f2;border-radius:11px}
-.x-empty{border:1px dashed #c2c1bf;border-radius:14px;background:var(--paper-2)}
 
 /* ---- Explore: eight entity types in one merged list ----
    Three of the eight are not authored content, so their rows carry their own
    affordances (a crest instead of an avatar, a play button instead of a link).
    Everything else reuses the Q&A card wholesale. */
-.x-hit{cursor:pointer}
-.x-hit-sound{cursor:default}
-.x-hit-kind{display:inline-flex;align-items:center;gap:5px}
-.x-hit-note{display:inline-flex;align-items:center;gap:5px;margin-top:8px}
-.x-hit .hit-type-pill{margin-inline-start:auto;background:transparent;font-weight:700}
-.x-hit-crest{
-  width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;
-  background:linear-gradient(140deg,var(--navy),var(--navy-deep));color:#f2f0f0;
-}
-.x-hit-crest.is-sound{background:linear-gradient(140deg,#3e5570,#00172f)}
-.x-empty-ic{
-  display:grid;place-items:center;margin:0 auto 10px;width:48px;height:48px;
-  border-radius:50%;background:var(--card-2);color:var(--muted);
-}
 /* Nine tabs do not fit a phone: let the row scroll instead of wrapping into
    a second line that pushes results below the fold. */
-.x-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
-.x-tabs::-webkit-scrollbar{display:none}
-.x-tabs .tab{white-space:nowrap;flex:none}
-.x-tagrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.x-people-opt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
-.x-sound-card{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.x-skel{opacity:.55}
-.x-skel-av{background:var(--card-2)}
-.x-skel-bar{height:14px;background:var(--card-2);border-radius:4px}
 
 /* per-type group headers over the hit lists (serif navy + count chip) */
 .section-label{
@@ -199,51 +85,15 @@ button.kbd:hover{border-color:var(--blue);color:var(--navy)}
 
 /* featured research hero — warm card, gold accents, gold hover */
 .r-hero{
-  border:1px solid var(--line);background:var(--card);border-radius:15px;
+  border:1px solid var(--line);background:var(--card);border-radius:var(--r-card);
   padding:0;overflow:hidden;transition:border-color .15s;
 }
 .r-hero:hover{border-color:var(--gold)}
-.rh-ph{height:236px}
-.rh-panel{
-  left:18px;right:18px;bottom:18px;max-width:560px;
-  background:rgba(255,255,255,.96);border:1px solid var(--line);
-  border-inline-start:3px solid var(--gold);border-radius:11px;padding:14px 18px;
-}
-.rh-meta{
-  display:inline-block;background:var(--gold-wash);color:var(--gold-deep);
-  font-size:10.5px;font-weight:700;letter-spacing:1px;
-  padding:3px 9px;border-radius:999px;margin-bottom:6px;
-}
 .r-hero h3{color:var(--navy)}
 
 /* media tiles — hero reel + reel grid (gradient cover, mono label) */
-.hero-reel{
-  border:1px solid var(--line);background:var(--card);border-radius:15px;
-  padding:0;overflow:hidden;transition:border-color .15s;
-}
-.hero-reel:hover{border-color:var(--blue)}
-.hr-ph{border-radius:0}
-.hr-ov{left:0;right:0;bottom:0;padding:56px 18px 16px;background:linear-gradient(transparent,rgba(8,14,22,.84))}
-.hr-tx i{font-family:var(--mono);letter-spacing:1.2px;color:#b9d6f2}
-.explore-reels .plate-reel{
-  border:1px solid var(--line);background:var(--card);border-radius:14px;
-  padding:0;overflow:hidden;transition:border-color .15s;
-}
-.explore-reels .plate-reel:hover{border-color:var(--blue)}
-.explore-reels .pr-dur{
-  top:8px;right:auto;inset-inline-end:8px;
-  background:rgba(8,14,22,.66);border:0;border-radius:999px;
-  color:#b9d6f2;font-family:var(--mono);padding:3px 8px;
-}
-.explore-reels .pr-strip{
-  left:auto;inset-inline-start:11px;bottom:11px;
-  background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;
-}
-.explore-reels .pr-title{color:var(--ink)}
 
 /* trending-sounds rail — play chip goes navy on hover */
-.rail-row .icon-btn.tint{background:var(--blue-wash);color:var(--navy)}
-.rail-row .icon-btn.tint:hover{background:var(--navy);color:#f2f0f0}
 
 /* (no .tag-pill rules: the base .tag-pill/.tagcloud classes are dead —
    no JSX renders them; Explore's trending tags are .chip buttons,
@@ -252,21 +102,7 @@ button.kbd:hover{border-color:var(--blue);color:var(--navy)}
 /* =========================================================
    5 · ShareSheet — bottom sheet / modal card
    ========================================================= */
-.dlg.share-sheet{border-radius:18px}
-@media(max-width:600px){
-  /* re-assert the base responsive bottom-sheet shape our
-     higher-specificity radius above would otherwise beat */
-  .dlg.share-sheet{border-radius:20px 20px 0 0}
-}
-.share-sheet .dlg-ic{background:var(--blue-wash);color:var(--navy)}
-.share-title{font-family:var(--serif);font-size:15px;color:var(--ink-2)}
-.share-count{background:var(--blue-wash);border-color:transparent;color:var(--blue)}
-.share-act{
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  color:var(--ink-2);
-}
-.share-act:hover{background:var(--card-2);border-color:#c2c1bf}
-.share-url{background:#ffffff;border:1px solid #d9d8d6;border-radius:10px;color:var(--ink-soft)}
+/* (rules removed: the share sheet is Tailwind + shadcn now — components/ShareSheet.jsx, ShareSheetV2.jsx) */
 
 /* =========================================================
    6 · TagInput — chips are blue-wash tag pills
@@ -279,18 +115,18 @@ button.kbd:hover{border-color:var(--blue);color:var(--navy)}
   padding:4px 12px;
 }
 .tag-input .tag-chips .chip.on:hover{border-color:var(--blue);background:var(--blue-wash);color:var(--navy)}
-.tag-input .tag-suggest{border-color:var(--line);border-radius:12px;box-shadow:var(--shadow-lg);padding:5px}
+.tag-input .tag-suggest{border-color:var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-lg);padding:5px}
 .tag-input .tag-suggest-row{border-radius:9px;font-size:13.5px;text-align:start}
 .tag-input .tag-suggest-row:hover{background:var(--blue-wash)}
 
 /* =========================================================
    7 · MentionBox — popover card, active row blue-wash
    ========================================================= */
-.mention-pop{border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg)}
+.mention-pop{border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow-lg)}
 .mention-opt{border-radius:9px;text-align:start}
 .mention-opt.on,.mention-opt:hover{background:var(--blue-wash)}
 .mention-meta b{font-size:13.5px;color:var(--ink)}
-.mention-meta small{color:var(--muted)}
+.mention-meta small{color:var(--muted-ink)}
 
 /* =============================================================
    N · People You May Know
@@ -306,203 +142,30 @@ button.kbd:hover{border-color:var(--blue);color:var(--navy)}
    ============================================================= */
 
 /* ---------- shared: name, reason, buttons ---------- */
-.pymk-name{
-  display:flex;align-items:center;gap:5px;
-  background:none;border:0;padding:0;
-  font-size:13.5px;color:var(--ink);text-align:start;cursor:pointer;
-  max-width:100%;
-}
-.pymk-name b{
-  font-weight:600;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
-.pymk-name:hover b{color:var(--navy);text-decoration:underline;text-underline-offset:2px}
-
-.pymk-why{
-  display:block;margin-top:2px;
-  font-size:12px;line-height:1.35;color:var(--muted);
-  overflow:hidden;text-overflow:ellipsis;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-}
-
-.pymk-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  width:100%;padding:7px 10px;border-radius:8px;
-  border:1px solid var(--line);background:var(--card-2);
-  color:var(--ink-2);font-size:13px;font-weight:600;cursor:pointer;
-  transition:background-color .14s,color .14s,border-color .14s;
-}
-.pymk-btn:hover{background:var(--wash);color:var(--ink)}
-.pymk-btn:disabled{opacity:.6;cursor:default}
-.pymk-btn.is-primary{
-  background:var(--emerald);border-color:var(--emerald);color:#fff;
-}
-.pymk-btn.is-primary:hover{background:var(--emerald-deep);border-color:var(--emerald-deep);color:#fff}
-.pymk-btn.is-done{background:var(--card-2);border-color:var(--emerald);color:var(--navy)}
-.pymk-btn .ico{width:14px;height:14px}
 
 /* ---------- the card ---------- */
-.pymk-card{
-  position:relative;display:flex;flex-direction:column;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  overflow:hidden;box-shadow:var(--shadow-sm);
-  transition:box-shadow .18s,border-color .18s;
-}
-.pymk-card:hover{box-shadow:var(--shadow);border-color:#c2c1bf}
 
 /* Square photo plate — a suggestion is a person to look at, so the face gets
    the space and the chrome gets none. */
-.pymk-photo{
-  position:relative;display:block;width:100%;aspect-ratio:1/1;
-  padding:0;border:0;background:var(--card-2);cursor:pointer;overflow:hidden;
-}
-.pymk-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
-.pymk-card:hover .pymk-photo img{transform:scale(1.04)}
-.pymk-photo-fb{
-  position:absolute;inset:0;display:grid;place-items:center;
-  color:#fff;font-family:var(--serif);font-size:38px;font-weight:600;letter-spacing:1px;
-}
-
-.pymk-x{
-  position:absolute;top:8px;inset-inline-end:8px;z-index:2;
-  width:26px;height:26px;border-radius:50%;
-  display:grid;place-items:center;
-  background:rgba(6,12,20,.55);color:#fff;border:0;cursor:pointer;
-  backdrop-filter:blur(4px);opacity:0;transition:opacity .15s,background-color .15s;
-}
-.pymk-card:hover .pymk-x,.pymk-x:focus-visible{opacity:1}
-.pymk-x:hover{background:var(--danger)}
-
-.pymk-body{padding:10px 12px 0;min-height:54px}
-.pymk-acts{display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;margin-top:auto}
 
 /* ---------- feed carousel ---------- */
 .pymk{
-  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   box-shadow:var(--shadow-sm);padding:14px 14px 6px;
 }
-.pymk-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.pymk-head h3{
-  margin:0;font-family:var(--serif);font-size:16px;font-weight:600;color:var(--navy);
-}
-.pymk-all{
-  margin-inline-start:auto;background:none;border:0;padding:0;cursor:pointer;
-  font-size:13px;font-weight:600;color:var(--blue);
-}
-.pymk-all:hover{text-decoration:underline;text-underline-offset:2px}
 /* "Hide for now" — quiet by default, because dismissing the strip is a
    secondary action next to "See all", and it starts the same cooldown. */
-.pymk-hide{
-  flex:none;width:26px;height:26px;border-radius:50%;
-  display:grid;place-items:center;
-  background:none;border:0;color:var(--muted);cursor:pointer;
-  transition:background-color .14s,color .14s;
-}
-.pymk-hide:hover{background:var(--card-2);color:var(--ink)}
-
-.pymk-strip-wrap{position:relative}
-.pymk-strip{
-  display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;
-  scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-}
-.pymk-strip::-webkit-scrollbar{display:none}
-.pymk-strip .pymk-card{flex:none;width:160px;scroll-snap-align:start}
-
-.pymk-nav{
-  position:absolute;top:calc(50% - 8px);transform:translateY(-50%);z-index:2;
-  width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
-  background:var(--card);color:var(--ink-2);
-  border:1px solid var(--line);box-shadow:var(--shadow-sm);
-  cursor:pointer;opacity:0;transition:opacity .15s,background-color .15s;
-}
-.pymk-nav.prev{inset-inline-start:-8px}
-.pymk-nav.next{inset-inline-end:-8px}
-.pymk-strip-wrap:hover .pymk-nav{opacity:1}
-.pymk-nav:hover{background:var(--card-2)}
-@media(hover:none){ .pymk-nav{display:none} }
 
 /* ---------- right-rail list ---------- */
-.pymk-rail{display:flex;flex-direction:column}
-.pymk-row{
-  display:flex;gap:11px;align-items:flex-start;
-  padding:12px 0;border-top:1px solid var(--line-soft);
-}
-.pymk-row:first-child{border-top:none;padding-top:2px}
-.pymk-row-plate{background:none;border:0;padding:0;cursor:pointer;flex:none}
-.pymk-row-body{flex:1;min-width:0}
-.pymk-row-acts{display:flex;gap:6px;margin-top:8px}
-.pymk-row-acts .pymk-btn{width:auto;flex:1;padding:6px 8px;font-size:12.5px}
 
 /* ---------- /people page ---------- */
-.ppl-head{
-  display:flex;align-items:flex-start;gap:16px;
-  padding:4px 2px 16px;
-}
-.ppl-head h1{
-  margin:0 0 4px;font-family:var(--serif);font-size:26px;font-weight:600;
-  letter-spacing:-.3px;color:var(--navy);
-}
-.ppl-head p{margin:0;font-size:13.5px;max-width:62ch}
-.ppl-head .btn{flex:none;margin-inline-start:auto}
-
-.pymk-grid{
-  display:grid;gap:14px;
-  grid-template-columns:repeat(auto-fill,minmax(168px,1fr));
-}
-.pymk-card.is-skeleton{
-  aspect-ratio:3/4;border-style:dashed;box-shadow:none;
-  background:linear-gradient(100deg,var(--card-2),var(--card),var(--card-2));
-  background-size:200% 100%;animation:pymk-shimmer 1.4s linear infinite;
-}
-@keyframes pymk-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-
-.pymk-empty{
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  padding:44px 24px;text-align:center;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;
-}
-.pymk-empty .ico{color:var(--muted);opacity:.7}
-.pymk-empty b{font-family:var(--serif);font-size:17px;color:var(--navy)}
-.pymk-empty p{margin:0;max-width:46ch;font-size:13.5px}
 
 /* ---------- contact sync ---------- */
-.csync{padding:16px 18px;margin-bottom:18px}
-.csync-head{display:flex;align-items:flex-start;gap:13px}
-.csync-ic{
-  width:40px;height:40px;flex:none;border-radius:11px;display:grid;place-items:center;
-  background:var(--blue-wash);color:var(--navy);
-}
-.csync-hd{flex:1;min-width:0}
-.csync-hd h3{margin:0 0 3px;font-family:var(--serif);font-size:16px;font-weight:600;color:var(--navy)}
-.csync-hd p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);max-width:64ch}
-.csync-head .btn{flex:none}
-
-.csync-body{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-soft)}
-.csync-warn{
-  display:flex;align-items:center;gap:7px;margin:0 0 12px;
-  padding:9px 12px;border-radius:9px;
-  background:var(--warn-wash,#fdf6e7);color:var(--warn,#8a6a1f);
-  font-size:12.5px;font-weight:500;
-}
-.csync-drop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.csync-area{width:100%;min-height:110px;font-size:13.5px;line-height:1.6;resize:vertical}
-.csync-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
-.csync-btns{display:flex;gap:8px;margin-inline-start:auto}
-.csync-result{
-  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
-  margin:12px 0 0;padding:10px 12px;border-radius:9px;
-  background:var(--good-wash,#eaf5ef);color:var(--good,#2f6b4f);
-  font-size:13px;
-}
-.csync-result .ico{stroke:currentColor}
 
 @media(max-width:720px){
-  .ppl-head{flex-direction:column;gap:10px}
-  .ppl-head .btn{margin-inline-start:0}
-  .ppl-head h1{font-size:22px}
-  .pymk-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
-  .pymk-strip .pymk-card{width:148px}
-  .pymk{padding:12px 12px 4px;border-radius:12px}
-  .csync-btns{margin-inline-start:0;width:100%}
-  .csync-btns .btn{flex:1}
+  .pymk{padding:12px 12px 4px;border-radius:var(--r-card)}
 }
+
+/* Notifications — the follow-requests entry (private accounts). Blue family only. */
+
+/* Follow requests page */

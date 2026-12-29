@@ -8,21 +8,12 @@
 /* ===================== PROFILE — header card (2026-08 redesign) ===================== */
 
 /* Cover: taller, richer navy gradient, radius 18, avatar pulled up over it */
-.prof-cover{
-  height:196px;margin-bottom:-52px;
-  border-radius:var(--r-xl);
-  border:1px solid var(--line);
-  box-shadow:var(--shadow);
-}
 .prof-cover-grad{
   background:
     radial-gradient(700px 220px at 88% -20%,rgba(185,214,242,.16),transparent 60%),
     linear-gradient(120deg,#00172f,#002147 55%,#1f4e7e);
 }
-/* edit affordance fades in on hover/focus instead of sitting on the photo permanently */
-.prof-cover-edit{opacity:0;transform:translateY(2px);transition:opacity .16s ease,transform .16s ease,background .15s ease,border-color .15s ease}
-.prof-cover:hover .prof-cover-edit,.prof-cover:focus-within .prof-cover-edit{opacity:1;transform:none}
-@media(hover:none){.prof-cover-edit{opacity:1;transform:none}}   /* touch: always reachable */
+/* edit affordance fades in on hover/focus instead of sitting on the photo permanently */   /* touch: always reachable */
 /* With a photo the plate becomes FLEXIBLE: it takes the picture's own
    proportions (`--cover-ar`, measured from the decoded image — see
    lib/useImageRatio.js) and contains it, so an upload is shown whole instead of
@@ -30,59 +21,17 @@
    page and a panorama cannot collapse; whatever band a clamp leaves is filled
    by the navy gradient LAYERED BEHIND the photo — which is also what stands in
    if the image never loads. */
-.prof-cover.has-img{
-  /* width:100% — without it a bound max-height would shrink the box sideways to
-     keep the ratio, and the cover would pull away from the column's edge. */
-  width:100%;
-  height:auto;
-  aspect-ratio:var(--cover-ar,1000/148);
-  min-height:120px;
-  max-height:min(56vh,520px);
-}
-.prof-cover.has-img .prof-cover-grad{
-  background-image:var(--cover),linear-gradient(120deg,#00172f,#002147 55%,#1f4e7e);
-  background-size:contain,cover;
-  background-position:center;
-  background-repeat:no-repeat;
-}
 /* default (no photo): navy gradient + faint gold diagonal stripes */
-.prof-cover-pattern{
-  background:
-    repeating-linear-gradient(135deg,rgba(185,214,242,.08) 0 2px,transparent 2px 16px),
-    linear-gradient(120deg,#00172f,#002147 55%,#1f4e7e);
-}
-.prof-cover-edit{
-  right:auto;inset-inline-end:12px;                /* RTL-safe repositioning of base right:12px */
-  border-radius:999px;
-  background:rgba(0,23,47,.55);
-  border:1px solid rgba(255,255,255,.22);
-  transition:background .15s ease,border-color .15s ease;
-}
-.prof-cover-edit:hover{background:rgba(0,23,47,.75);border-color:rgba(185,214,242,.5)}
 
 /* avatar wrapper kept from markup; profile header gets a soft Oxford ring */
 .t-ring{position:relative;display:inline-flex;flex:none;border-radius:50%}
-.prof-head .t-ring{border-radius:50%;transition:transform .18s cubic-bezier(.22,1,.36,1)}
-.prof-head .t-ring::before{
-  content:"";position:absolute;inset:-4px;border-radius:50%;z-index:-1;
-  background:conic-gradient(from 220deg,var(--ox-sky),var(--ox-blue-link),var(--ox-sky));
-  opacity:.9;
-}
-.prof-head .t-ring:hover{transform:translateY(-2px)}
 /* !important needed: Avatar renders inline width/height (size prop = 132)
    and base/responsive .prof-avatar already use !important */
-.prof-avatar{
-  width:96px!important;height:96px!important;
-  border:4px solid var(--card)!important;
-  font-size:33px!important;
-  box-shadow:0 0 0 1px var(--line),0 14px 28px -12px rgba(23,31,45,.38);
-}
 
 /* action row: Edit profile / Follow is the one filled CTA; everything else is
    a quiet icon-only circle. Two things this buys over the old 4-equal-pill
    row: (1) it reads at a glance instead of four same-weight labels, and
    (2) it's ~160px narrower, which matters because of the hard rule below. */
-.prof-head{position:relative}
 /* NEVER let this row wrap. `.prof-head` bottom-aligns it against the avatar
    (align-items:flex-end), so a wrapped 2nd line grows UPWARD off the row's
    bottom edge — straight into the cover photo above. Capping it to one line
@@ -92,226 +41,40 @@
    to compute as 'auto' too (CSS overflow spec), and Chrome then reserves a
    horizontal-scrollbar gutter on the CROSS axis even with nothing to scroll —
    quietly growing this box ~10px taller than its own buttons. Pin it. */
-.prof-actions{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;height:37px}
-.prof-actions::-webkit-scrollbar{display:none}
-.prof-actions .btn{
-  flex:none;height:37px;padding:0 16px;border-radius:999px;
-  font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;
-  transition:background .15s ease,border-color .15s ease,color .15s ease,transform .12s ease;
-}
-.prof-actions .btn:active{transform:scale(.96)}
-.prof-actions .btn .ico{width:16px;height:16px}
-.prof-actions .btn.icon-only{width:37px;padding:0;justify-content:center}
-.prof-actions .btn-secondary{background:var(--card);border-color:var(--line);color:var(--ink-soft)}
-.prof-actions .btn-secondary:hover{background:var(--card-2);border-color:var(--blue);color:var(--ink)}
-.prof-actions .btn-primary{background:var(--navy);color:#f2f0f0;box-shadow:0 8px 18px -10px rgba(0,33,71,.5)}
-.prof-actions .btn-primary:hover{background:var(--navy-deep);transform:translateY(-1px)}
 
 /* Follow ↔ Following (profile header + follow-list modal rows) */
-.btn.is-following{background:var(--card);border-color:#b9c9dc;color:var(--navy)}
-.btn.is-following:hover{background:var(--blue-wash);border-color:var(--blue)}
-.btn.is-following .ico{color:var(--blue)}
 /* Restrict armed state — gold wash instead of old red-tinted brass */
-.btn.on-brass{background:var(--gold-wash);border-color:#b9d6f2;color:var(--gold-deep)}
 
 /* name block: serif 23, no rubric bar */
-.prof-meta h1{font-size:23px;letter-spacing:-.3px;color:var(--ink);padding-bottom:0;margin-bottom:8px}
-.prof-meta h1::after{content:none}
-.prof-handle{font-size:13px;color:var(--muted)}
-.prof-handle .pill.role{
-  padding:2px 10px;border-radius:999px;
-  background:var(--gold-wash);color:var(--gold);
-  font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:capitalize;
-}
-.prof-handle .pill.hire{
-  padding:2px 10px;border-radius:999px;
-  background:var(--good-wash);color:var(--good);
-  font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:none;
-}
-.prof-handle .pill.locked{
-  padding:2px 10px;border-radius:999px;
-  background:var(--card-2);color:var(--muted);
-  font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:none;
-}
-.prof-tagline{color:var(--ink-2)}
-.prof-bio{color:var(--ink-soft)}
 
 /* stats row → a single elevated card, six equal segments, icon-led.
    Replaces the old plain underlined text row with something that reads as
    one cohesive unit and gives every count a hover/pressed affordance. */
-.prof-counts{
-  display:flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
-  overflow-x:auto;margin-top:18px;scrollbar-width:none;box-shadow:var(--shadow-sm);
-}
-.prof-counts::-webkit-scrollbar{display:none}
-.prof-counts button{
-  flex:1 1 88px;min-width:88px;
-  padding:14px 10px;margin:0;
-  border-right:0;border-inline-end:1px solid var(--line-soft);
-  display:flex;flex-direction:column;align-items:flex-start;gap:5px;
-  text-align:start;border-radius:0;transition:background .14s ease;
-}
-.prof-counts button:first-child{border-start-start-radius:var(--r-lg);border-end-start-radius:var(--r-lg)}
-.prof-counts button:last-child{border-inline-end:0;border-start-end-radius:var(--r-lg);border-end-end-radius:var(--r-lg)}
-.prof-counts button:hover{background:var(--ox-wash)}
-.prof-counts button:active{background:var(--ox-sky-wash)}
-.prof-counts button.active{background:var(--ox-wash)}
-.prof-counts button.active b,.prof-counts button.active small{color:var(--navy)}
-.prof-counts .ico{width:15px;height:15px;color:var(--muted);transition:color .14s ease}
-.prof-counts button:hover .ico,.prof-counts button.active .ico{color:var(--blue)}
-.prof-counts b{color:var(--ink);display:block;font-size:19px}
-.prof-counts small{color:var(--muted);display:block;font-size:11px;font-weight:600;letter-spacing:.3px}
-@media(max-width:520px){.prof-counts button{min-width:76px;padding:12px 8px}}
 
 /* ---------- Highlights rail: 58px gold rings ---------- */
-.prof-meta .stories{gap:14px;padding:6px 2px 10px}
-.prof-meta .st{width:66px}
-.prof-meta .st b{font-size:11.5px;color:var(--ink-soft)}
-.prof-meta .st-ring{width:58px;height:58px;padding:2.5px;border-color:var(--line)}
-.prof-meta .st-ring.unseen{border:0;background:linear-gradient(135deg,#b9d6f2,#1f4e7e)}
-.prof-meta .st:hover .st-ring.unseen{border-color:transparent;filter:brightness(.96)}
-.prof-meta .st-ring.add{border:2px dashed #c2c1bf;background:var(--card-2);color:var(--muted)}
-.prof-meta .st-cover{
-  border:2px solid var(--card);
-  /* Load-time backdrop behind cover photos (inline style only sets
-     background-image). Cover-less highlights already carry a warm gold
-     gradient inline in ProfilePage.jsx — nothing to override here. */
-  background-color:var(--navy);
-}
 
 /* ---------- Profile tab row → filled pill chips ---------- */
-.prof-meta ~ .tabs{border-bottom:0;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.prof-meta ~ .tabs .tab{
-  flex:none;padding:7px 16px;margin-bottom:0;
-  border:1px solid var(--line);border-radius:999px;background:var(--card);
-  font-size:13.5px;font-weight:600;letter-spacing:0;text-transform:none;
-  color:var(--ink-soft);
-  transition:background .15s ease,color .15s ease,border-color .15s ease;
-}
-.prof-meta ~ .tabs .tab:hover{border-color:var(--blue);color:var(--navy)}
-.prof-meta ~ .tabs .tab.on{background:var(--navy);border-color:var(--navy);color:#f2f0f0}
 
 /* ---------- Own-profile tabs: same pill track, sliding navy indicator ----------
    `.has-indicator` opts a tab row into a JS-measured pill that glides between
    icon+label buttons (ProfilePage only — UserProfilePage keeps the plain
    filled-on-click pills above, no measurement available there). */
-.prof-meta ~ .tabs.has-indicator{position:relative;gap:6px;background:var(--card-2);padding:5px;border-radius:999px;border:1px solid var(--line-soft);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.prof-meta ~ .tabs.has-indicator::-webkit-scrollbar{display:none}
-.tabs.has-indicator .tab-indicator{
-  position:absolute;top:5px;bottom:5px;left:0;z-index:0;
-  border-radius:999px;background:var(--navy);
-  box-shadow:0 6px 14px -8px rgba(0,33,71,.5);
-  transition:transform .3s cubic-bezier(.22,1,.36,1),width .3s cubic-bezier(.22,1,.36,1);
-}
-.tabs.has-indicator .tab{
-  position:relative;z-index:1;flex:none;
-  display:inline-flex;align-items:center;gap:7px;
-  border:0;background:transparent;color:var(--ink-soft);
-}
-.tabs.has-indicator .tab .ico{width:15px;height:15px;opacity:.75;transition:opacity .2s ease}
-.tabs.has-indicator .tab:hover{color:var(--navy);border-color:transparent;background:transparent}
-.tabs.has-indicator .tab.on{background:transparent;border-color:transparent;color:#f2f0f0}
-.tabs.has-indicator .tab.on .ico{opacity:1}
-@media(max-width:520px){.tabs.has-indicator .tab span{display:none}.tabs.has-indicator .tab{padding:9px}.tabs.has-indicator .tab .ico{width:17px;height:17px}}
 
 /* ---------- ProfileDetails panel ---------- */
-.prof-about{margin-top:18px}
-a.pa-fact{color:var(--blue)}
-a.pa-fact:hover{color:var(--navy)}
-.pa-h{color:var(--gold-deep);letter-spacing:.14em}
-.pa-chip{
-  background:var(--blue-wash);border:1px solid #d7e2ee;color:var(--blue);
-  font-weight:500;font-size:12.5px;padding:4px 12px;border-radius:999px;
-}
-.pa-list li a,.pa-list li .pa-row{border-radius:10px;border-color:var(--line);background:var(--card)}
-.pa-list li a:hover{background:var(--card-2);border-color:var(--blue)}
-.pa-ic{background:var(--card-2);color:var(--muted);transition:background .15s ease,color .15s ease}
-.pa-list li a:hover .pa-ic{background:var(--blue-wash);color:var(--blue)}
 
 
 /* ===================== SETTINGS ===================== */
-.settings-shell .card{border-radius:var(--r-lg)}
-.settings-shell .card-pad{padding:22px 24px}
-.settings-shell .card h3.title{font-family:var(--serif);font-size:17px;color:var(--navy)}
-.settings-shell .card h3.title .ico{color:var(--gold)}
 
 /* side nav: navy filled pill when active (base handles shape/mobile strip) */
-.set-item{color:var(--ink-soft)}
-.set-item:hover{background:var(--card-2);color:var(--ink)}
-.set-item.on{background:var(--navy);color:#f2f0f0}
-.set-item.on .ico{color:#b9d6f2}
-
-.set-avatar-row{border:1px dashed #c2c1bf;border-radius:12px;background:var(--paper-2)}
-
-/* ---------- knowledge taxonomy pickers (Taxonomy.jsx) ----------
-   Chips carry the profile's ORDER, so the ordinal is part of the chip rather
-   than a tooltip: replace-all means what you see here is what the profile
-   becomes. Logical properties throughout — an Arabic or Kurdish vocabulary
-   renders right-to-left inside the same widget. */
-.tx-pick{position:relative}
-.tx-chips{
-  display:flex;flex-wrap:wrap;gap:8px;
-  list-style:none;margin:0 0 10px;padding:0;
-}
-.tx-chip{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:5px 6px 5px 10px;border-radius:999px;
-  background:var(--blue-wash);border:1px solid #d7e2ee;color:var(--blue);
-  font-size:12.5px;font-weight:500;cursor:grab;
-  transition:border-color .14s ease,background .14s ease;
-}
-[dir="rtl"] .tx-chip{padding:5px 10px 5px 6px}
-.tx-chip:hover{border-color:var(--blue)}
-.tx-chip:active{cursor:grabbing}
-.tx-ord{
-  min-width:17px;height:17px;border-radius:50%;
-  display:inline-grid;place-items:center;
-  background:var(--navy);color:#f2f0f0;
-  font:600 10px/1 var(--sans);font-variant-numeric:tabular-nums;
-}
-.tx-x{
-  display:inline-flex;padding:3px;border:0;border-radius:50%;
-  background:transparent;color:inherit;cursor:pointer;
-}
-.tx-x:hover{background:rgba(0,33,71,.12)}
-.tx-x:disabled{opacity:.45;cursor:default}
-
-.tx-field{
-  display:flex;align-items:center;gap:8px;
-  padding:0 12px;border:1px solid var(--line);border-radius:10px;
-  background:var(--card);color:var(--muted);
-}
-.tx-field:focus-within{border-color:var(--navy);box-shadow:0 0 0 3px rgba(31,78,126,.12)}
-.tx-input{
-  flex:1;min-width:0;height:40px;
-  border:0;background:transparent;color:var(--ink);font:400 13.5px var(--sans);
-}
-.tx-input:focus{outline:none}
-
-.tx-menu{
-  position:absolute;z-index:40;inset-inline:0;
-  margin-top:6px;max-height:264px;overflow:auto;
-  background:var(--card);border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 18px 40px -18px rgba(15,21,32,.4);
-}
-.tx-opt{
-  display:flex;align-items:baseline;gap:10px;width:100%;
-  padding:9px 12px;border:0;background:transparent;cursor:pointer;
-  text-align:start;font-size:13.5px;color:var(--ink);
-}
-.tx-opt:hover,.tx-opt:focus-visible{background:var(--blue-wash)}
-.tx-opt small{margin-inline-start:auto;font-size:11.5px;text-align:end}
-.tx-note{padding:12px;color:var(--muted);font-size:12.5px}
-.tx-hint{margin-top:7px}
 
 /* toggles → prototype .tgl: navy on-track, 42×24.
    The OFF track is stone (1.8:1 on a white card) which fails WCAG 1.4.11 for
-   a control boundary, so the track carries an inset slate hairline (--muted,
+   a control boundary, so the track carries an inset slate hairline (--muted-ink,
    5.2:1) and the knob a matching ring. Disabled is 50% opacity per theme §6
    — never a colour swap, or "off" and "locked" become indistinguishable. */
-.sw{width:42px;height:24px;background:var(--ox-stone-strong);box-shadow:inset 0 0 0 1px var(--muted);transition:background .16s ease,box-shadow .16s ease}
+.sw{width:42px;height:24px;background:var(--ox-stone-strong);box-shadow:inset 0 0 0 1px var(--muted-ink);transition:background .16s ease,box-shadow .16s ease}
 .sw::after{top:3px;left:3px;width:18px;height:18px;box-shadow:0 1px 3px rgba(0,0,0,.25),0 0 0 1px rgba(28,35,48,.22);transition:left .16s ease}
-.sw:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--muted),0 0 0 3px rgba(31,78,126,.12)}
+.sw:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--muted-ink),0 0 0 3px rgba(31,78,126,.12)}
 .sw:focus-visible{outline:2px solid var(--ox-blue-link);outline-offset:2px}
 .sw.on{background:var(--ox-blue);box-shadow:inset 0 0 0 1px var(--ox-blue)}
 .sw.on::after{left:21px}
@@ -319,171 +82,40 @@ a.pa-fact:hover{color:var(--navy)}
 .sw[aria-busy="true"]{opacity:.65}
 
 /* ===================== AUTH — split layout (enhanced) ===================== */
-@keyframes auth-drift{from{background-position:0 0}to{background-position:96px 192px}}
-@keyframes auth-shake{0%,100%{transform:none}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
-@keyframes auth-spin{to{transform:rotate(360deg)}}
-
-.auth-left{
-  background:linear-gradient(165deg,#00172f,#002147 55%,#163e66);
-  color:#dce9f6;
-}
 /* faint gold star lattice, drifting very slowly under the light scrims */
-.auth-left::before{
-  content:"";position:absolute;inset:-96px;pointer-events:none;opacity:.055;z-index:0;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23b9d6f2' stroke-width='1.2'%3E%3Crect x='31' y='31' width='34' height='34'/%3E%3Crect x='31' y='31' width='34' height='34' transform='rotate(45 48 48)'/%3E%3Crect x='-5' y='-5' width='10' height='10' transform='rotate(45 0 0)'/%3E%3C/g%3E%3C/svg%3E");
-  background-size:96px 96px;
-  animation:auth-drift 90s linear infinite;
-}
 /* replace the old red radial scrims with faint gold/blue light */
-.auth-left::after{
-  background:
-    radial-gradient(720px 420px at 85% 0%,rgba(185,214,242,.10),transparent 60%),
-    radial-gradient(640px 480px at 0% 100%,rgba(31,78,126,.22),transparent 60%);
-}
 /* staggered entrance: brand → hero → sub → bullets → footer */
-.auth-left>*{position:relative;z-index:2;animation:wc-rise .55s cubic-bezier(.22,1,.36,1) backwards}
-.auth-left>:nth-child(1){animation-delay:.04s}
-.auth-left>:nth-child(2){animation-delay:.14s}
-.auth-left>:nth-child(3){animation-delay:.24s}
-.auth-left>:nth-child(4){animation-delay:.34s}
-.auth-left>:nth-child(5){animation-delay:.44s}
-.auth-mark{background:rgba(185,214,242,.10);border:1px solid #3a557a}
-.auth-name{color:#dce9f6}
-.auth-name b{color:#b9d6f2}
-.auth-tag{color:rgba(242,240,240,.6)}
 /* gold flourish above the headline */
-.auth-hero::before{
-  content:"";display:block;width:64px;height:3px;border-radius:99px;margin-bottom:20px;
-  background:linear-gradient(90deg,#b9d6f2,rgba(185,214,242,0));
-}
-.auth-hero em{color:#b9d6f2}
-.auth-sub{color:rgba(242,240,240,.78)}
-.auth-bullets li{color:rgba(242,240,240,.88);transition:transform .18s ease}
-.auth-bullets li:hover{transform:translateX(4px)}
-[dir="rtl"] .auth-bullets li:hover{transform:translateX(-4px)}
-.auth-bullets li span{
-  background:rgba(185,214,242,.08);
-  border:1px solid #3a557a;color:#b9d6f2;border-radius:9px;
-  transition:background .18s ease,border-color .18s ease;
-}
-.auth-bullets li:hover span{background:rgba(185,214,242,.18);border-color:#b9d6f2}
-.auth-left .muted{color:rgba(242,240,240,.55)}
 
 /* right: soft card with a navy→gold top rule */
-.auth-card{
-  max-width:420px;position:relative;overflow:hidden;
-  background:var(--card);border:1px solid var(--line);
-  border-radius:var(--r-xl);
-  box-shadow:0 1px 2px rgba(23,31,45,.05),0 24px 70px -18px rgba(0,23,47,.28);
-  padding:26px 26px 24px;
-  animation:wc-rise .5s cubic-bezier(.22,1,.36,1) .12s backwards;
-}
-.auth-card::before{
-  content:"";position:absolute;top:0;left:0;right:0;height:3px;
-  background:linear-gradient(90deg,#002147,#b9d6f2 50%,#002147);
-}
 .auth-title{font-family:var(--serif);font-size:23px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
-.auth-lede{font-size:13.5px;color:var(--muted);margin-top:4px;line-height:1.5}
 
 /* segmented Sign in / Create tabs — sliding card thumb on a #edf3fa track */
-.auth-tabs{position:relative;background:#edf3fa;border-radius:12px;padding:4px;gap:4px;margin-bottom:20px}
-.auth-thumb{
-  position:absolute;top:4px;bottom:4px;inset-inline-start:4px;width:calc(50% - 6px);
-  background:var(--card);border-radius:9px;box-shadow:0 1px 3px rgba(23,31,45,.14);
-  transition:transform .28s cubic-bezier(.22,1,.36,1);
-}
-.auth-thumb.alt{transform:translateX(calc(100% + 4px))}
-[dir="rtl"] .auth-thumb.alt{transform:translateX(calc(-100% - 4px))}
-.auth-tab{
-  position:relative;z-index:1;border-radius:8px;font-size:14px;color:var(--ink-soft);
-  transition:color .2s ease;
-}
-.auth-tab:hover{color:var(--ink)}
-.auth-tab.on{background:transparent;box-shadow:none;color:var(--navy)}
 
 /* form pane — soft rise when the mode flips (keyed remount) */
-.af-pane{animation:wc-rise .35s cubic-bezier(.22,1,.36,1)}
 
 /* fields with a leading icon + optional trailing eye */
 .af{margin-top:14px}
-.af-wrap{position:relative}
-.af-wrap .field{padding-inline-start:40px}
-.af-ico{
-  position:absolute;inset-inline-start:13px;top:50%;transform:translateY(-50%);
-  color:#98a1b0;pointer-events:none;transition:color .15s ease;
-}
-.af-wrap:focus-within .af-ico{color:var(--blue)}
-.af-wrap:has(.af-eye) .field{padding-inline-end:44px}
-.af-eye{
-  position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);
-  width:32px;height:32px;border-radius:8px;display:grid;place-items:center;
-  color:#98a1b0;transition:color .15s ease,background .15s ease;
-}
-.af-eye:hover{color:var(--ink);background:var(--card-2)}
-.af-hint{display:block;margin-top:6px;font-size:12px;line-height:1.45;color:var(--muted)}
+.af-hint{display:block;margin-top:6px;font-size:12px;line-height:1.45;color:var(--muted-ink)}
 .af-err{
   display:block;margin-top:6px;font-size:12px;line-height:1.45;font-weight:600;color:#b0453a;
   animation:wc-rise .25s ease backwards;
 }
 .af.bad .field{border-color:#cf8177;background:#fdf6f4}
 .af.bad .field:focus{border-color:#c96f64;box-shadow:0 0 0 3px rgba(190,80,70,.12)}
-.af.bad .af-ico{color:#c96f64}
-.af-caps{display:block;margin-top:8px;font-size:12px;font-weight:600;color:#8a5a17}
 
 /* password strength — 4 segments, coloured by score */
-.pw-meter{display:flex;align-items:center;gap:10px;margin-top:9px}
-.pw-bars{display:flex;gap:4px;flex:1}
-.pw-bars i{height:4px;flex:1;border-radius:99px;background:#e9e8e6;transition:background .25s ease}
-.pw-meter small{font-size:11.5px;font-weight:700;min-width:58px;text-align:end;color:var(--muted)}
-.pw-meter.s1 .pw-bars i.on{background:#c96f64}   .pw-meter.s1 small{color:#b0453a}
-.pw-meter.s2 .pw-bars i.on{background:#8a5a17}   .pw-meter.s2 small{color:#8a5a17}
-.pw-meter.s3 .pw-bars i.on{background:var(--blue)}    .pw-meter.s3 small{color:var(--blue)}
-.pw-meter.s4 .pw-bars i.on{background:var(--emerald)} .pw-meter.s4 small{color:var(--emerald)}
 
 /* quiet session note (sign-in) + terms row (sign-up) */
-.auth-note{
-  display:flex;align-items:flex-start;gap:8px;margin-top:14px;
-  font-size:12.5px;line-height:1.5;color:var(--muted);
-}
-.auth-note .ico{flex:none;margin-top:1px;color:#98a1b0}
-.auth-agree{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:12.5px;line-height:1.5;color:var(--muted);cursor:pointer}
-.auth-agree input{margin-top:2px;accent-color:var(--navy)}
-.auth-agree a{color:var(--emerald);font-weight:600}
-.auth-agree.bad{color:#b0453a}
 
 /* server error banner */
-.auth-alert{
-  display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:11px 13px;
-  border-radius:10px;background:#f9e9e6;border:1px solid #ecc8c1;
-  color:#8c3a30;font-size:13.5px;font-weight:600;line-height:1.45;
-  animation:auth-shake .4s ease;
-}
-.auth-alert .ico{flex:none;margin-top:2px}
 
 /* submit spinner */
-.auth-spin{
-  display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-inline-end:9px;
-  border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;
-  animation:auth-spin .7s linear infinite;
-}
-
-.auth-card .btn-primary{border-radius:10px}
-.auth-switch a{color:var(--blue)}
-.auth-switch a:hover{color:var(--navy)}
 /* desktop-only headline size — mobile keeps the responsive clamps */
-@media(min-width:881px){
-  .auth-hero{font-size:40px}
-}
 
 /* ================= MOBILE RE-STATEMENTS ================= */
 /* This file imports after styles-responsive.css — restore the mobile
    values our full-width rules would otherwise stomp. */
-@media(max-width:720px){
-  .prof-cover{margin-inline:-14px;border-radius:0;height:150px}   /* full-bleed cover strip */
-  .prof-counts{border-radius:var(--r);margin-inline:0}
-  .prof-actions .btn{padding:0 14px}
-  .settings-shell .card-pad{padding:18px 16px}
-}
 
 /* ================= FOLLOWERS / FOLLOWING — PEOPLE MANAGER (.fp-*) =================
    FollowListModal.jsx. The shell is the shared .dlg (styles-richtext.css base,
@@ -491,118 +123,26 @@ a.pa-fact:hover{color:var(--navy)}
    piece inside it lives here. Tokens only — the palette is frozen. Logical
    properties throughout so an RTL shell mirrors it. */
 .dlg.follow-list{max-width:500px;width:min(500px,calc(100vw - 32px))}
-
-.fp-head{flex:none;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3);border-bottom:1px solid var(--line-soft)}
-.fp-head-row{display:flex;align-items:center;gap:var(--sp-3)}
-.fp-head-row h3{flex:1;margin:0;font-family:var(--serif);font-size:var(--fs-display);font-weight:var(--w-semibold);color:var(--navy);letter-spacing:-.2px;line-height:var(--lh-snug)}
 .dlg.follow-list .dlg-x{width:34px;height:34px}
 
 /* pill tabs with live counts */
-.fp-tabs{display:inline-flex;gap:var(--sp-1);padding:3px;background:var(--card-2);border-radius:999px;align-self:flex-start}
-.fp-tab{display:inline-flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink-soft);font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease)}
-.fp-tab:hover{color:var(--ink)}
-.fp-tab.on{background:var(--card);color:var(--navy);box-shadow:0 1px 2px rgba(0,33,71,.14)}
-.fp-tab:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
-.fp-n{font-size:var(--fs-micro);font-weight:var(--w-bold);font-variant-numeric:tabular-nums;line-height:1;padding:4px 7px;border-radius:999px;background:var(--blue-wash);color:var(--navy)}
-.fp-tab:not(.on) .fp-n{background:transparent;color:var(--muted);padding-inline:0}
 
 /* search — filters what is loaded */
-.fp-search{display:flex;align-items:center;gap:var(--sp-2);height:40px;padding:0 var(--sp-3);border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);transition:border-color var(--t-base) var(--ease),box-shadow var(--t-base) var(--ease),color var(--t-base) var(--ease)}
-.fp-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-wash);color:var(--navy)}
-.fp-search .ico{flex:none}
-.fp-search input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:var(--fs-body);color:var(--ink);outline:0;padding:0}
-.fp-search input::placeholder{color:var(--muted)}
-.fp-search input::-webkit-search-cancel-button,.fp-search input::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
-.fp-search-x{width:24px;height:24px;flex:none;border-radius:50%;border:0;background:var(--card-2);color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease)}
-.fp-search-x:hover{background:var(--line-soft);color:var(--ink)}
 
 /* the list */
-.fp-body{padding:var(--sp-2) var(--sp-2) var(--sp-3);max-height:min(66vh,600px);scroll-behavior:auto}
-.fp-list{display:flex;flex-direction:column;gap:2px}
-.fp-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2);border-radius:var(--r-sm);transition:background var(--t-base) var(--ease)}
-.fp-row:hover,.fp-row.is-open{background:var(--card-2)}
-.fp-who{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-3);padding:0;border:0;background:transparent;font:inherit;text-align:start;cursor:pointer;border-radius:var(--r-sm);color:inherit}
-.fp-who:focus-visible{outline:var(--focus-ring);outline-offset:3px}
-.fp-who .avatar{flex:none;box-shadow:0 0 0 1px var(--line-soft)}
-.fp-id{min-width:0;display:flex;flex-direction:column;gap:3px}
-.fp-name{display:flex;align-items:center;gap:6px;min-width:0}
-.fp-name b{min-width:0;font-size:var(--fs-base);font-weight:var(--w-demi);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
-.fp-who:hover .fp-name b{color:var(--navy);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-.fp-sub{font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:var(--lh-snug)}
-.fp-handle{color:var(--ink-soft)}
 
 /* actions: one pill + the "…" */
-.fp-act{flex:none;display:flex;align-items:center;gap:var(--sp-1)}
-.fp-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid transparent;font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;white-space:nowrap;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),border-color var(--t-base) var(--ease),transform var(--t-fast) var(--ease)}
-.fp-btn:active{transform:scale(.97)}
-.fp-btn.is-primary{background:var(--rubric);color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px rgba(0,33,71,.45)}
-.fp-btn.is-primary:hover{background:var(--emerald-deep)}
-.fp-btn.is-following{background:var(--card);color:var(--navy);border-color:var(--line)}
-.fp-btn.is-following:hover{background:var(--blue-wash);border-color:var(--blue)}
-.fp-btn.is-following .ico{color:var(--blue)}
-.fp-btn.is-pending{opacity:.55;box-shadow:none}
-.fp-btn:disabled{cursor:default}
-.fp-btn:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
-.fp-more{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--ink-soft);display:grid;place-items:center;cursor:pointer;transition:background var(--t-base) var(--ease),color var(--t-base) var(--ease),border-color var(--t-base) var(--ease)}
-.fp-more:hover,.fp-more[aria-expanded="true"]{background:var(--card);border-color:var(--line);color:var(--navy)}
-.fp-more:focus-visible{outline:var(--focus-ring);outline-offset:var(--focus-offset)}
-.fp-you{font-size:var(--fs-caps);font-weight:var(--w-bold);letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted);padding:7px 11px;border:1px dashed var(--line);border-radius:999px}
 
 /* the "…" menu — portalled to <body>, so it must clear the dialog (z 200) */
-.ch-pop.fp-menu{z-index:210;min-width:240px;max-width:300px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);animation:chPop var(--t-base) var(--ease)}
-.fp-menu-head{display:flex;align-items:center;gap:10px;padding:6px 8px 9px;margin-bottom:4px;border-bottom:1px solid var(--line-soft)}
-.fp-menu-head > span{display:flex;flex-direction:column;min-width:0}
-.fp-menu-head b{font-size:var(--fs-ui);font-weight:var(--w-demi);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fp-menu-head small{font-size:var(--fs-meta);color:var(--muted)}
-.fp-mi{padding:8px 10px}
-.fp-mi-t{display:flex;flex-direction:column;gap:1px;min-width:0}
-.fp-mi-t small{font-size:var(--fs-meta);font-weight:var(--w-regular);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* loading rows */
-.fp-skel{display:flex;flex-direction:column;gap:2px;padding:var(--sp-1) 0}
-.fp-skel-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2);opacity:0;animation:fpIn var(--t-enter) var(--ease) forwards;animation-delay:calc(var(--i) * 40ms)}
-.fp-skel-av,.fp-skel-l i,.fp-skel-b{background:linear-gradient(100deg,var(--card-2) 35%,var(--line-soft) 50%,var(--card-2) 65%);background-size:220% 100%;animation:wc-shimmer 1.5s ease-in-out infinite}
-.fp-skel-av{width:52px;height:52px;border-radius:50%;flex:none}
-.fp-skel-l{flex:1;display:flex;flex-direction:column;gap:8px}
-.fp-skel-l i{display:block;height:12px;border-radius:6px;width:46%}
-.fp-skel-l i + i{width:30%;height:10px}
-.fp-skel-b{width:92px;height:34px;border-radius:999px;flex:none}
-@keyframes fpIn{to{opacity:1}}
 
 /* foot: paging */
-.fp-foot{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-3) 0 var(--sp-1)}
-.fp-hint{margin:0;font-size:var(--fs-caption);color:var(--muted)}
-.fp-sentinel{display:block;width:1px;height:1px}
-.fp-load{height:36px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--navy);font:inherit;font-size:var(--fs-ui);font-weight:var(--w-semibold);cursor:pointer;transition:background var(--t-base) var(--ease),border-color var(--t-base) var(--ease)}
-.fp-load:hover{background:var(--blue-wash);border-color:var(--blue)}
-.fp-load:disabled{opacity:.6;cursor:default}
-.fp-body .t-empty{padding:36px 20px}
 
 /* dark: the primary pill follows theme.css's dark .btn-primary */
-:root[data-theme="dark"] .fp-btn.is-primary{background:var(--emerald);box-shadow:none}
-:root[data-theme="dark"] .fp-btn.is-primary:hover{background:var(--emerald-deep)}
-:root[data-theme="dark"] .fp-tab.on{box-shadow:none}
 
 @media(max-width:600px){
-  .dlg.follow-list{width:100%}
-  .fp-head{padding:var(--sp-3) var(--sp-4)}
-  .fp-body{max-height:none;padding-bottom:calc(var(--sp-3) + var(--safe-b))}   /* the sheet's own 92dvh cap rules */
-  .fp-row{padding:var(--sp-2) var(--sp-1)}
-  .fp-btn{padding:0 12px}
+  .dlg.follow-list{width:100%}   /* the sheet's own 92dvh cap rules */
 }
-@media(max-width:480px){
-  .fp-btn .ico{display:none}                               /* the word is the button; the name column keeps the room */
-  .fp-btn{padding:0 12px;height:34px}
-  .fp-act{gap:0}
-}
-@media(max-width:360px){
-  .fp-btn span{display:none}
-  .fp-btn .ico{display:block}
-  .fp-btn{width:36px;padding:0;justify-content:center}
-}
-@media(hover:none){
-  .fp-row:hover{background:transparent}                    /* no sticky hover wash on touch */
-}
-@media(prefers-reduced-motion:reduce){
-  .ch-pop.fp-menu,.fp-skel-row,.fp-skel-av,.fp-skel-l i,.fp-skel-b{animation:none;opacity:1}
-}
+
+/* Private account — the locked profile (docs/privacy/PRIVATE_ACCOUNTS.md). Blue family, never amber. */

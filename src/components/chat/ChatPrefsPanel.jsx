@@ -22,6 +22,7 @@ import React from 'react'
 import { Icon } from '../ui.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
 import { Switch } from './Switch.jsx'
+import { ChatMediaPrefs } from './ChatMediaPrefs.jsx'
 
 const ROWS = [
   {
@@ -97,6 +98,9 @@ export function ChatPrefsPanel({ onClose }) {
             </div>
           )
         })}
+
+        {/* Media, groups and live location (stored server-side with the account). */}
+        <ChatMediaPrefs/>
 
         <p className="ch-prefs-foot">
           These sit on top of the protections that always apply: someone whose

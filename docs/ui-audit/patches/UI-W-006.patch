@@ -1,0 +1,37 @@
+--- a/src/components/settings/shared.jsx
++++ b/src/components/settings/shared.jsx
+@@ -335,7 +335,8 @@
+   const units = ['B', 'KB', 'MB', 'GB', 'TB']
+   let v = +n, u = 0
+   while (v >= 1024 && u < units.length - 1) { v /= 1024; u++ }
+-  return `${v >= 100 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}`
++  // LRI … PDI: keep "277 KB" in order inside right-to-left text (UI-W-006, same as lib/fileMeta.js)
++  return `\u2066${v >= 100 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}\u2069`
+ }
+ 
+ /** Backend LocalDateTime has no zone suffix but IS UTC — append Z before
+--- a/src/lib/fileMeta.js
++++ b/src/lib/fileMeta.js
+@@ -9,12 +9,18 @@
+ 
+ import { getVideoMaxBytes, videoTooLargeText, currentVideoLang } from './videoLimit.js'
+ 
++/* U+2066 LEFT-TO-RIGHT ISOLATE … U+2069 POP DIRECTIONAL ISOLATE. A size is a number
++   followed by a Latin unit; inside Arabic or Sorani text the bidi algorithm would
++   otherwise show "277 KB" as "KB 277" (UI-W-006). The isolate keeps the run intact
++   wherever the string lands — JSX text, " · " joins, titles and aria-labels. */
++const ltr = (s) => `\u2066${s}\u2069`
++
+ export function fmtBytes(n) {
+   if (n == null || isNaN(n)) return ''
+-  if (n < 1024) return `${n} B`
+-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`
+-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`
+-  return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`
++  if (n < 1024) return ltr(`${n} B`)
++  if (n < 1024 * 1024) return ltr(`${(n / 1024).toFixed(0)} KB`)
++  if (n < 1024 * 1024 * 1024) return ltr(`${(n / 1024 / 1024).toFixed(1)} MB`)
++  return ltr(`${(n / 1024 / 1024 / 1024).toFixed(2)} GB`)
+ }
+ 
+ export function extOf(name) {

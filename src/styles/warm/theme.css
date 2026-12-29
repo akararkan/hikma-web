@@ -48,8 +48,8 @@
   --ox-stone-strong:#c2c1bf; /* pronounced borders                    */
   --ox-green:#426a5a;        /* Oxford Green — SUCCESS ONLY           */
   --ox-green-wash:#e4ede9;
-  --ox-amber:#8a5a17;        /* warnings — 5.6:1 on white             */
-  --ox-amber-wash:#f5ead7;
+  --ox-amber:#3d4f7a;        /* caution — slate-indigo, never amber/yellow (brand rule); 8.3:1 on white */
+  --ox-amber-wash:#e6e9f2;
   --ox-red:#9c3a33;          /* errors / destructive — 6.3:1 on white */
   --ox-red-wash:#f6e4e2;
 
@@ -71,7 +71,7 @@
   --ink:#1c2330;
   --ink-2:#232b3a;
   --ink-soft:#4d5768;
-  --muted:#616b7c;   /* 4.5:1 on off-white, 5.2:1 on white — AA on BOTH surfaces */
+  --muted-ink:#616b7c;   /* 4.5:1 on off-white, 5.2:1 on white — AA on BOTH surfaces */
   --paper:var(--ox-white);       /* body — Oxford White               */
   --paper-2:#f7f6f5;             /* rails — half-step to off-white    */
   --card:var(--ox-white);
@@ -125,10 +125,14 @@
   --r-xs:8px; --r-sm:10px; --r:14px; --r-lg:16px; --r-xl:18px;
 
   /* Type */
-  --sans:"IBM Plex Sans","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  /* Layering scale (UI audit §7.2). One source of truth for NEW and touched code; the
+     existing per-component values map onto it as they are touched (docs/ui-audit/REPORT.md). */
+  --z-base:0; --z-raised:10; --z-sticky:100; --z-header:200; --z-sidebar:300;
+  --z-dropdown:1000; --z-popover:1100; --z-backdrop:1200; --z-modal:1300; --z-toast:1400; --z-tooltip:1500;
+  --sans:"IBM Plex Sans","IBM Plex Sans Arabic","Helvetica Neue",system-ui,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic",Tahoma,Arial,sans-serif;
   --serif:"Lora","Amiri",Georgia,"Noto Naskh Arabic","Geeza Pro",serif;
   --arabic:"Amiri","Noto Naskh Arabic","Geeza Pro",serif;
-  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --mono:"IBM Plex Mono","IBM Plex Sans Arabic",ui-monospace,monospace;
 
   /* ---------- Non-color tokens (2026-09-07) ----------
      Colors above are FROZEN (OXFORD_THEME.md). These name the rest of the
@@ -194,12 +198,6 @@ a:hover{color:var(--rubric)}
   box-shadow:0 8px 18px -10px rgba(0,33,71,.55);
 }
 .btn-primary:hover{background:var(--emerald-deep)}
-.btn-lg{border-radius:12px}
-.cta-compose{
-  background:var(--rubric);
-  box-shadow:0 10px 22px -10px rgba(0,33,71,.45);
-}
-.cta-compose:hover{box-shadow:0 14px 28px -12px rgba(0,33,71,.55)}
 
 /* ---------- Primary action ON A DARK SURFACE ----------
    The ox.ac.uk pattern: inside a navy card the call to action is the BRIGHT
@@ -238,11 +236,6 @@ a:hover{color:var(--rubric)}
 
 /* ---------- Sidebar ---------- */
 .sidebar{background:var(--paper-2)}
-.nav-item{border-radius:10px}
-.nav-item.active{background:#e1ebf6;color:var(--rubric)}
-.nav-item.active .ico{color:var(--rubric)}
-.nav-item .badge{background:var(--brass)}
-.nav-item.active .badge{background:var(--brass)}
 
 /* ---------- Inputs — boxed, clean ---------- */
 .field{
@@ -273,37 +266,25 @@ textarea.field{padding:11px 13px;font-family:var(--sans);font-size:14.5px}
   padding:2px 10px;border-radius:999px;background:var(--brass-tint);
   letter-spacing:.4px;font-size:11px;
 }
-.pill.scholar,.pill.role{color:var(--brass)}
-/* Two ranks, two blues: the scholar seal is the DEEPER Oxford Blue —
-   darker = more senior. (--blue and --brass now resolve to the same
-   link blue, so distinct literals are required here.) */
+.pill.role{color:var(--brass)}
+/* One plain Verified seal (no scholar / researcher ranks any more). */
 .verify{background:var(--ox-blue-link)}
-.verify.scholar{background:var(--ox-blue)}
 .status{padding:3px 11px;border-radius:999px;letter-spacing:.5px}
 .status.published{color:#426a5a;background:#e4ede9}
 .status.answered{color:var(--blue);background:var(--wash)}
 .status.open{color:var(--ink-soft);background:var(--card-2)}
 
 /* ---------- Cards ---------- */
-.card{box-shadow:none;border-radius:var(--r)}
+.card{box-shadow:none;border-radius:var(--r-card)}
 .card h3.title{color:var(--rubric)}
 .card h3.title .ico{color:var(--brass)}
 
 /* ---------- Page headers ---------- */
-.phead h1{color:var(--rubric)}
-.phead h1 em{color:var(--brass)}
 
 /* ---------- Bottom nav ---------- */
-.botnav{background:rgba(255,255,255,.96)}
-.botnav a.active,.botnav a.active .ico{color:var(--rubric)}
-.botnav a.mid .plus{
-  background:var(--rubric);
-  box-shadow:0 7px 16px -7px rgba(0,33,71,.5);
-}
 
 /* ---------- Modal & toast ---------- */
 .overlay{background:rgba(15,21,32,.55)}
-.mhead h3{color:var(--rubric)}
 .toast{background:var(--ink);color:#f2f0f0;border-radius:999px}
 .toast .ico{color:var(--brass-soft)}
 
@@ -311,7 +292,7 @@ textarea.field{padding:11px 13px;font-family:var(--sans);font-size:14.5px}
 .ph-bg{
   background:repeating-linear-gradient(45deg,#e9e8e6 0 14px,#e6eaf1 14px 28px);
 }
-.ph-bg::after{color:var(--muted);background:rgba(255,255,255,.85)}
+.ph-bg::after{color:var(--muted-ink);background:rgba(255,255,255,.85)}
 
 /* ---------- Scrollbars ---------- */
 *{scrollbar-color:rgba(122,132,148,.45) transparent}
@@ -346,7 +327,7 @@ textarea.field{padding:11px 13px;font-family:var(--sans);font-size:14.5px}
   --ink:#e8edf3;
   --ink-2:#dce4ec;
   --ink-soft:#a9b8c8;
-  --muted:#7f92a6;
+  --muted-ink:#7f92a6;
   --paper:#0a121c;           /* the body — deep Oxford night      */
   --paper-2:#0e1826;         /* rails                             */
   --card:#101c2c;            /* surfaces                          */
@@ -367,8 +348,8 @@ textarea.field{padding:11px 13px;font-family:var(--sans);font-size:14.5px}
   --brass-tint:#152a42;
   --good:#7fbfa5;
   --good-wash:#12291f;
-  --warn:#d9a75a;
-  --warn-wash:#2c2210;
+  --warn:#aebbdf;            /* slate-indigo caution on dark — no amber */
+  --warn-wash:#1a2238;
   --danger:#d98078;
   --like:#d98078;
   --rose:#d98078;
@@ -387,15 +368,14 @@ textarea.field{padding:11px 13px;font-family:var(--sans);font-size:14.5px}
 :root[data-theme="dark"] ::selection{background:#1f4e7e;color:#fff}
 /* --rubric is Sky on dark (headings) but .btn-primary reads --rubric in the
    light theme — on dark it must not become a sky slab with white text. */
-:root[data-theme="dark"] .btn-primary,
-:root[data-theme="dark"] .cta-compose{background:var(--emerald)}
+:root[data-theme="dark"] .btn-primary{background:var(--emerald)}
 :root[data-theme="dark"] .btn-primary:hover{background:var(--emerald-deep)}
 
 /* ---------- Ayah / quote block ---------- */
-.ayah-block{
-  background:var(--card-2);
-  border-inline-start:3px solid var(--brass);
-  border-radius:10px;padding:16px 18px;text-align:center;
-}
-.ayah-block .ar{font-family:var(--arabic);font-size:24px;color:var(--rubric);line-height:1.8;direction:rtl}
-.ayah-block .tr{font-size:13px;color:var(--ink-soft);margin-top:8px;font-style:italic}
+
+/* ---- z-index policy (UI audit §7.2) -----------------------------------------------------------------------------------
+   Page-level layers use the --z-* scale above: sticky bars --z-sticky, the app header --z-header, drawers --z-sidebar,
+   anchored menus --z-dropdown, popovers --z-popover, scrims --z-backdrop, dialogs / sheets / viewers --z-modal, toasts
+   --z-toast. A menu that opens FROM a modal sits at --z-modal + 5 so it is never trapped under it. Values 0–30 are
+   LOCAL layers inside one component (a badge over a picture, a panel over its own scroller); they are allowed only in a
+   component that is its own stacking context (position + isolation, or transform) and must never compete with the scale. */

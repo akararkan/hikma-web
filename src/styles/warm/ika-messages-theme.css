@@ -17,33 +17,13 @@
   --mx-online:#3d9a5f;       /* presence green   */
 }
 
-/* =========================================================
-   1 · Messages — the inbox rail
-   The rail moves from card-white onto warm paper so the thread
-   pane (canvas) and the rail read as two sheets of the same
-   archive rather than one continuous slab.
-   ========================================================= */
-.ch-pane-list{ background:var(--paper-2); }
-.ch-list-head{ background:var(--paper-2); border-bottom:0; padding:15px 16px 8px; }
-.ch-list-title h1{ font-size:22px; }
-
-/* the search field becomes the handoff's full pill */
-.ch-list-search{
-  height:40px; border-radius:999px; padding:0 15px;
-  background:var(--card);
-}
-.ch-list-search:focus-within{
-  border-color:var(--blue);
-  box-shadow:0 0 0 3px rgba(31,78,126,.10);
-}
-
 .chat-list{ padding:4px 8px 20px; }
 
 /* conversation rows — warm hover, tan active with a gold spine */
 .cv-row{ padding:9px 11px; }
-.cv-row:hover{ background:var(--mx-hover); }
+@media (hover:hover) and (pointer:fine){.cv-row:hover{ background:var(--mx-hover); }}
 .cv-row.active{ background:var(--mx-active); }
-.cv-row.active:hover{ background:#dfe7f2; }
+@media (hover:hover) and (pointer:fine){.cv-row.active:hover{ background:#dfe7f2; }}
 /* the active row is bookmarked, like a ribbon in a ledger */
 .cv-row.active::before{
   content:""; position:absolute;
@@ -51,29 +31,8 @@
   width:3px; border-radius:999px;
   background:linear-gradient(180deg,var(--gold),var(--gold-deep));
 }
-/* presence: ring matches the rail paper; green freshened */
-.cv-dot{ border-color:var(--paper-2); }
-.cv-dot.on{ background:var(--mx-online); }
-.cv-row.active .cv-dot{ border-color:var(--mx-active); }
-/* the type seal's ring tracks the same surfaces as the presence dot */
-.cv-kind{ border-color:var(--paper-2); }
-.cv-row.active .cv-kind{ border-color:var(--mx-active); }
-.cv-row.active .cv-badge{ box-shadow:0 0 0 2px var(--mx-active),0 3px 8px -3px rgba(22,62,102,.55); }
-/* group medallions keep their gold wash but soften to the new radius */
-.cv-medallion{ border-radius:14px; }
-
-.cv-preview.typing{ color:var(--blue); font-style:normal; font-weight:600; }
-.ch-hd-sub.live{ color:var(--blue); font-style:normal; font-weight:600; }
 .ch-typing-label{ color:var(--blue); font-style:normal; font-weight:600; }
 .ch-typing-ico{ color:var(--blue); }
-
-/* skeleton ring + section labels sit on the new paper */
-.cv-skel-av{ border-radius:14px; }
-.chat-group-label{ color:var(--muted); }
-
-/* request rows share the rail's warm hover family — card-2 is
-   invisible against the new paper-2 rail */
-.rq-row:hover{ background:var(--mx-hover); }
 
 /* =========================================================
    2 · Messages — thread canvas, header, separators
@@ -97,37 +56,13 @@
 .ch-unread-rule span{
   background:var(--gold-wash); border-color:var(--brass-soft); color:var(--gold-deep);
 }
-/* NOTE: a sticky date pill was tried and removed on purpose — the
-   day rows are FLAT siblings in .ch-msgs, so every past day would
-   pile up at the stick line, and the full-width row would swallow
-   hover/clicks on bubbles passing beneath it. Don't re-add without
-   per-day wrappers + pointer-events handling. */
 
-/* the empty-thread mark gets the broadcast medallion's quiet pulse */
-/* [IKA-FIX] AA on tinted surfaces: empty-state hints sit on the canvas
-   and active-row meta on the sky tint — the muted slate dips under 4.5
-   there, so both step one shade darker. */
-.ch-blank-sub,.ch-start{ color:var(--ink-soft); }
-.cv-row.active .cv-time,
-.cv-row.active .cv-preview{ color:#57616f; }
-
-.ch-blank-mark{ position:relative; }
-.ch-blank-mark::before,
-.ch-blank-mark::after{
-  content:""; position:absolute; inset:-1px; border-radius:26px;
-  border:1.5px solid rgba(127,168,206,.45);
-  animation:mxRing 3.2s ease-out infinite;
-  pointer-events:none;
-}
-.ch-blank-mark::after{ animation-delay:1.6s; }
+.ch-start{ color:var(--ink-soft); }
 @keyframes mxRing{
   0%{ transform:scale(1); opacity:.55 }
   70%{ opacity:0 }
   100%{ transform:scale(1.5); opacity:0 }
 }
-
-/* presence dot in the thread header matches the rail */
-.ch-hd-dot.on{ background:var(--mx-online); }
 
 /* system notices switch to the handoff's sage voice — a third
    colour lane so chrome never reads as speech */
@@ -170,7 +105,7 @@
   background:rgba(255,255,255,.12);
   border-inline-start-color:rgba(255,255,255,.55);
 }
-.ch-row.mine .ch-quote:hover{ background:rgba(255,255,255,.18); }
+@media (hover:hover) and (pointer:fine){.ch-row.mine .ch-quote:hover{ background:rgba(255,255,255,.18); }}
 
 /* ---- hover tools become floating ghost icons (prototype spec) ----
    §21's grouped card pill is unwrapped: bare glyphs beside the
@@ -188,9 +123,9 @@
 .ch-tool{
   width:28px; height:28px; border:0; border-radius:50%;
   background:transparent; box-shadow:none;
-  color:var(--muted);
+  color:var(--muted-ink);
 }
-.ch-tool:hover{ background:#e1ebf6; color:var(--navy); border-color:transparent; }
+@media (hover:hover) and (pointer:fine){.ch-tool:hover{ background:#e1ebf6; color:var(--navy); border-color:transparent; }}
 
 /* ---- voice notes: the played wave + playhead go blue ----
    (prototype/doc spec — blue is the activity colour; the halo,
@@ -211,12 +146,13 @@
 .ch-cbtn .ico{ width:20px; height:20px; }
 /* scoped to :not(.on) — the open emoji/schedule toggle must keep
    its blue-wash pressed state under the cursor */
-.ch-cbtn:not(.on):hover{ background:var(--mx-soft); }
-.ch-cbtn.on, .ch-cbtn.on:hover{ background:var(--blue-wash); }
+@media (hover:hover) and (pointer:fine){.ch-cbtn:not(.on):hover{ background:var(--mx-soft); }}
+.ch-cbtn.on{ background:var(--blue-wash); }
+@media (hover:hover) and (pointer:fine){.ch-cbtn.on:hover{ background:var(--blue-wash); }}
 /* Send-later stays a bare glyph — no hover plate. The OPEN state keeps its
    wash (the popover must show what it is anchored to) and focus-visible
    keeps its ring, which is keyboard affordance, not hover. */
-.ch-sched-btn:not(.on):hover{ background:transparent; }
+@media (hover:hover) and (pointer:fine){.ch-sched-btn:not(.on):hover{ background:transparent; }}
 
 .ch-inputwrap{
   border-radius:999px;
@@ -257,23 +193,21 @@
 
 .ch-send{ width:46px; height:46px; }
 .ch-send .ico{ width:20px; height:20px; }
-.ch-send:not(:disabled):hover{ transform:translateY(-1px); }
+@media (hover:hover) and (pointer:fine){.ch-send:not(:disabled):hover{ transform:translateY(-1px); }}
 .ch-send:not(:disabled):active{ transform:scale(.92); }
-
-.ch-rec{ border-radius:999px; }
 
 /* the reply/edit strip slides in with a slightly softer card */
 .ch-ctx{ background:var(--mx-soft); }
 
 /* emoji picker buttons share the round-control language (skin
    only — placement belongs to the Popover portal) */
-.ch-emoji-b:hover{ background:var(--mx-soft); }
+@media (hover:hover) and (pointer:fine){.ch-emoji-b:hover{ background:var(--mx-soft); }}
 
 /* =========================================================
    4 · Messages — panels
    ========================================================= */
 /* slide-over panels keep their shell; hits pick up the warm hover */
-.ch-hitrow:hover{ background:var(--mx-soft); border-color:var(--brass-soft); }
+@media (hover:hover) and (pointer:fine){.ch-hitrow:hover{ background:var(--mx-soft); border-color:var(--brass-soft); }}
 /* info-panel hero medallion rounds to match the rail */
 .ci-medallion{ border-radius:26px; }
 
@@ -291,8 +225,6 @@
      bottom edge; without env() the send coin sits under the iPhone
      home indicator. */
   .ch-composer{ padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
-  .ch-list-head{ padding:12px 12px 9px; }
-  .ch-list-title h1{ font-size:21px; }
 }
 @media (max-width:460px){
   /* Sizing for the satellites/coin lives in ONE place — the later ≤460 block
@@ -305,9 +237,8 @@
    13 · Reduced motion — still every animation this layer added
    ========================================================= */
 @media (prefers-reduced-motion:reduce){
-  .ch-blank-mark::before,.ch-blank-mark::after{ animation:none; opacity:0; }
-  .ch-send:not(:disabled):hover,
   .ch-send:not(:disabled):active{ transform:none; }
+@media (hover:hover) and (pointer:fine){.ch-send:not(:disabled):hover{ transform:none; }}
 }
 
 /* -- Messages · the typing bubble reads as an incoming bubble -- */
@@ -333,19 +264,7 @@
 .ch-row.mine .ch-bubble.deleted{ border-radius:999px; }
 /* my tombstone is a LIGHT pill, so the navy-bubble cream meta is illegible
    on it — restate the quiet slate meta (0,4,0 beats the cream 0,3,0) */
-.ch-row.mine .ch-bubble.deleted .ch-meta{ color:var(--muted); }
-
-/* -- Pinned bar · a gold announcement card with a raised count pill -- */
-.ch-pinbar{
-  margin:8px 12px 0; border:1px solid var(--brass-soft);
-  border-bottom:1px solid var(--brass-soft);
-  border-radius:14px; box-shadow:var(--shadow-sm);
-}
-.ch-pinbar-count{
-  padding:2px 9px; border-radius:999px; background:var(--card);
-  border:1px solid var(--brass-soft); box-shadow:var(--shadow-sm);
-  font-size:10.5px; letter-spacing:.04em;
-}
+.ch-row.mine .ch-bubble.deleted .ch-meta{ color:var(--muted-ink); }
 
 /* -- Info panel · the hero crest wears the broadcast double ring -- */
 .ci-hero-av::before, .ci-hero-av::after{
@@ -354,13 +273,6 @@
   animation:mxRing 3.2s ease-out infinite; pointer-events:none;
 }
 .ci-hero-av::after{ animation-delay:1.6s; }
-
-/* -- File attachment · borderless sunken document tile -- */
-.ch-file{
-  border:0; border-radius:12px; padding:9px 11px;
-  box-shadow:inset 0 0 0 1px transparent; transition:box-shadow .14s ease;
-}
-.ch-file:hover{ box-shadow:inset 0 0 0 1px var(--blue); transform:none; }
 .ch-file-ico{ width:40px; height:48px; border-radius:8px; }      
 
 /* Phone restatements — chat.css §10 loads BEFORE this layer, so every
@@ -368,7 +280,6 @@
    ≤720 value (cascade rule; see the file header). */
 @media (prefers-reduced-motion:reduce){
   .ci-hero-av::before,.ci-hero-av::after{ animation:none; opacity:0; }
-  .ch-file{ transition:none; }
 }
 
 /* Small phones: six 36px satellites + the coin still starve the input
@@ -397,8 +308,6 @@
 .ch-composer .ch-ttlnote{
   width:100%; max-width:900px; margin-inline:auto;
 }
-/* the pinned card centers on the same column (supersedes §14's margin) */
-.ch-pinbar{ width:min(900px, calc(100% - 24px)); margin:8px auto 0; }
 
 /* vertical rhythm: calmer run separation, tighter day pills, and
    enough floor padding that the last bubble's reaction chips never
@@ -425,107 +334,8 @@
    line. Lift it by exactly that extension, calibrated to the pill metrics
    above. */
 .ch-row:has(.ch-reacts) .ch-row-av{ margin-bottom:15px; }
-
-/* ---- new followers — an invitation to talk, answered in place ---- */
-.cv-flw{
-  flex:0 0 auto;
-  margin:6px 10px 4px;
-  padding:9px 8px 6px;
-  border:1px solid var(--brass-soft);
-  border-radius:14px;
-  background:var(--card);
-  box-shadow:var(--shadow-sm);
-}
-.cv-flw-head{
-  display:flex; align-items:center; gap:7px;
-  padding:0 6px 6px; color:var(--gold-deep);
-}
-.cv-flw-eyebrow{
-  font-size:10.5px; font-weight:700;
-  letter-spacing:.09em; text-transform:uppercase;
-}
-.cv-flw-n{
-  min-width:17px; height:17px; padding:0 5px;
-  display:inline-flex; align-items:center; justify-content:center;
-  border-radius:999px; background:var(--gold-wash);
-  border:1px solid var(--brass-soft);
-  font-size:10px; font-weight:700; color:var(--gold-deep);
-}
-.cv-flw-x{
-  margin-inline-start:auto;
-  display:inline-flex; align-items:center; justify-content:center;
-  width:24px; height:24px; border:0; border-radius:8px;
-  background:transparent; color:var(--muted); cursor:pointer;
-}
-.cv-flw-x:hover{ background:var(--mx-soft); color:var(--ink); }
-.cv-flw-row{
-  display:flex; align-items:center; gap:10px;
-  width:100%; padding:7px 8px; border:0; border-radius:10px;
-  background:transparent; text-align:start; cursor:pointer;
-  transition:background .14s ease;
-}
-.cv-flw-row:hover{ background:var(--mx-hover); }
-.cv-flw-row:focus-visible{ outline:2px solid var(--blue); outline-offset:-2px; }
-.cv-flw-body{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
-.cv-flw-name{
-  font-size:13.5px; font-weight:650; color:var(--ink);
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.cv-flw-sub{
-  font-size:11.5px; color:var(--muted);
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.cv-flw-cta{
-  flex:0 0 auto;
-  display:inline-flex; align-items:center; gap:5px;
-  padding:5px 11px; border-radius:999px;
-  background:var(--navy); color:#f2f0f0;
-  font-size:11.5px; font-weight:650;
-}
-.cv-flw-row:hover .cv-flw-cta{ background:var(--navy-deep); }
-@media (prefers-reduced-motion:reduce){
-  .cv-flw-row{ transition:none; }
-}
-
-/* =========================================================
-   18 · Rail refinement (2026-09-07) — the token pass, screen 1.
-   Consumes the non-color tokens theme.css now declares (spacing
-   ladder, type roles, motion, focus). Colors untouched — every
-   value below reads an existing token; the section exists so the
-   rail's geometry stops being a 1px-granular continuum
-   (9/11/15px…) and snaps to the scale. Lives HERE, not in
-   chat.css, per the stacking contract: later import wins at
-   equal specificity, and this file owns the rail's look.
-   ========================================================= */
-
-/* ---- spacing snapped to the ladder (was 15/16/8 · 4/8/20 · 9/11) ---- */
-.ch-list-head{ padding:var(--sp-4) var(--sp-4) var(--sp-2); }
 .chat-list{ padding:var(--sp-1) var(--sp-2) var(--sp-5); }
 .cv-row{ padding:var(--sp-2) var(--sp-3); gap:var(--sp-3); }
-
-/* ---- type roles (same rendered sizes, now named) ---- */
-.cv-name{ font-size:var(--fs-body); font-weight:var(--w-medium); }
-/* Weight is the whole unread story: read rows RELAX to medium so bold can
-   mean something again. Before this, every name sat at 600 and unread's 700
-   was a whisper — emphasis spent everywhere is emphasis nowhere. 500/700 are
-   real weights, so the pair survives static fallback fonts (the 550/650
-   fractionals elsewhere do not). */
-.cv-row.unread .cv-name{ font-weight:var(--w-bold); }
-.cv-preview{ font-size:var(--fs-caption); }   /* was 12.8px — the one off-scale size in the file */
-.cv-time{ font-size:var(--fs-meta); }
-.cv-badge{ font-size:var(--fs-micro); line-height:var(--lh-tight); }
-.chat-group-label{
-  padding:var(--sp-3) var(--sp-3) var(--sp-1);
-  font-size:var(--fs-caps); font-weight:var(--w-bold);
-  letter-spacing:var(--track-caps); text-transform:uppercase;
-  /* Sticky: with a dozen pinned rows the section boundary used to scroll
-     away instantly. Solid rail paper masks the rows passing beneath; the
-     -4px top eats the scroller's own top padding so the label meets the
-     edge. The scroller stays overflow-y:auto — no clipping context added
-     (CHAT_FRONTEND.md §"rules that prevent clipping" untouched). */
-  position:sticky; top:-4px; z-index:2;
-  background:var(--paper-2);
-}
 
 /* ---- states the row was missing ---- */
 .cv-row{
@@ -542,37 +352,13 @@
   outline:var(--focus-ring); outline-offset:var(--focus-offset);
   border-radius:12px;
 }
-
-/* ---- the ⋯ action and the timestamp stop fighting over one corner ----
-   On pointer devices the revealed button trades places with the time
-   (opacity swap) instead of parking on top of it; `:has` keeps the swap
-   while the menu is open with the pointer elsewhere. Scoped to
-   hover-capable devices: on touch the row itself holds focus after a tap,
-   and a :focus-within swap would blank the active row's timestamp
-   permanently. */
-@media (hover:hover){
-  .cv-time{ transition:opacity var(--t-fast) var(--ease); }
-  .cv-menu-host:hover .cv-time,
-  .cv-menu-host:focus-within .cv-time,
-  .cv-menu-host:has(.cv-menu-btn[aria-expanded="true"]) .cv-time{ opacity:0; }
-}
 /* Touch: the reveal-on-hover contract can't work, and the base opacity:0
    was never overridden — the menu was UNREACHABLE by touch (chat.css's
    hover:none block restyled the button but forgot the opacity). Show it
    always and reserve its corner so it covers nothing. */
 @media (hover:none){
-  .cv-menu-btn{ opacity:1; }
-  .cv-line1{ padding-inline-end:var(--sp-5); } /* the 26px button + its 8px inset, minus the row's own 12px */
-}
-
-/* ---- presence reads as signal, not texture ----
-   The rail drew a grey dot on EVERY offline DM row — noise that made the
-   green mean less. The row now renders the dot only when online (matching
-   the thread header, which always worked this way) and pairs it with an
-   sr-only "Online" so the signal exists off-screen too. */
-
-/* ---- skeletons mirror the real mix of rooms ---- */
-.cv-skel:nth-child(odd) .cv-skel-av{ border-radius:50%; }   /* DMs are circles; groups keep the 14px medallion */
+  .cv-menu-btn{ opacity:1; } /* the 26px button + its 8px inset, minus the row's own 12px */
+}   /* DMs are circles; groups keep the 14px medallion */
 
 /* ---- one scrollbar identity for both panes ----
    The rail inherited the global slate scrollbar while the thread pane wears
@@ -582,7 +368,7 @@
   background:var(--line); border-radius:999px;
   border:3px solid transparent; background-clip:content-box;
 }
-.chat-list::-webkit-scrollbar-thumb:hover{ background:var(--brass-soft); background-clip:content-box; }
+@media (hover:hover) and (pointer:fine){.chat-list::-webkit-scrollbar-thumb:hover{ background:var(--brass-soft); background-clip:content-box; }}
 
 /* =========================================================
    19 · Thread refinement (2026-09-07) — the token pass, screen 2.
@@ -618,11 +404,6 @@
 .ch-bubble.mine.failed .ch-meta{ color:rgba(242,240,240,.9); }
 /* The inline style on the word itself becomes a class (house rule). */
 .ch-meta-failed{ font-weight:var(--w-semibold); }
-/* §10.5 listed .ch-pinbar (a DIV) — the ring never fired. The two real
-   buttons take an inset ring that stays inside the bar. */
-.ch-pinbar-main:focus-visible, .ch-pinbar-x:focus-visible{
-  outline:var(--focus-ring); outline-offset:-2px; border-radius:var(--r-xs);
-}
 /* The unread rule deserves a hair more air than a plain day pill — its
    chat.css 14px intent died to this file's uniform 13px. */
 .ch-day.ch-unread-rule{ margin-block:var(--sp-4) var(--sp-2); }
@@ -664,21 +445,13 @@
    none: the pane's own dragover keeps firing underneath. z 60: above the
    scroller, under every menu (the ladder starts menus at 100). */
 .ch-pane-thread{ position:relative; }
-.ch-dropveil{
-  position:absolute; inset:var(--sp-2); z-index:60;
-  display:flex; align-items:center; justify-content:center; gap:var(--sp-2);
-  border:2px dashed var(--blue); border-radius:var(--r-lg);
-  background:rgba(231,239,248,.92);
-  color:var(--gold-deep); font-weight:var(--w-semibold); font-size:var(--fs-base);
-  pointer-events:none;
-}
 
 /* ---- touch-target insurance (visuals unchanged) ----
    The chips/pills stay their size; their HIT AREA grows to ≥36px where a
    finger is the pointer. A pseudo-element inside a button is clickable. */
 @media (pointer:coarse){
-  .ch-react, .ch-retry, .ch-pinbar-x, .ch-voice-rate{ position:relative; }
-  .ch-react::after, .ch-retry::after, .ch-pinbar-x::after, .ch-voice-rate::after{
+  .ch-react, .ch-retry, .ch-voice-rate{ position:relative; }
+  .ch-react::after, .ch-retry::after, .ch-voice-rate::after{
     content:""; position:absolute; inset:-7px;
   }
 }
@@ -704,8 +477,7 @@
 }
 
 /* §19 continued — utilities the JSX pass introduced */
-.ch-menu-rove{ display:contents; }                 /* keyboard-roving wrapper — zero box */
-.ch-srmeta{ user-select:none; }                    /* sr-only provenance; drag-copies skip it like .ch-meta */
+.ch-menu-rove{ display:contents; }                    /* sr-only provenance; drag-copies skip it like .ch-meta */
 .ch-load-error{
   display:flex; flex-direction:column; align-items:center; gap:var(--sp-2);
   color:var(--danger);

@@ -1,0 +1,504 @@
+--- a/src/components/FeedCards.jsx
++++ b/src/components/FeedCards.jsx
+@@ -141,10 +141,10 @@
+   return (
+     <article ref={ref} className="qna-card rise feed-xcard" onClick={open}>
+       <header>
+-        <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
++        <span className="lk" aria-hidden="true" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
+         <div>
+-          <div className="qna-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
+-          <div className="qna-sub">@{u.handle} · {item.time}</div>
++          <div className="qna-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
++          <div className="qna-sub"><bdi dir="ltr">@{u.handle}</bdi> · {item.time}</div>
+         </div>
+         <span className="fx-badge question" style={{ marginInlineStart:'auto' }}><Icon name="qna" className="xs"/>Question</span>
+         <LightCardMenu kind="QUESTION" id={item.id} path={`/qna/${item.id}`} onHide={onHide} owner={owner}/>
+--- a/src/components/FollowListModal.jsx
++++ b/src/components/FollowListModal.jsx
+@@ -106,7 +106,7 @@
+             {u.badges?.length ? <Badges items={u.badges} max={1}/> : (u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>)}
+           </span>
+           <small className="fp-sub">
+-            <span className="fp-handle">@{u.handle}</span>
++            <span className="fp-handle"><bdi dir="ltr">@{u.handle}</bdi></span>
+             {u.field ? <span className="fp-field" dir="auto"> · {u.field}</span> : null}
+           </small>
+         </span>
+@@ -137,7 +137,7 @@
+         <div role="none" className="ch-menu-rove" onKeyDown={onMenuKeys}>
+           <div className="fp-menu-head" aria-hidden="true">
+             <Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/>
+-            <span><b dir="auto">{u.full}</b><small>@{u.handle}</small></span>
++            <span><b dir="auto">{u.full}</b><small><bdi dir="ltr">@{u.handle}</bdi></small></span>
+           </div>
+           {items.map((it, i) => (
+             <button key={it.key} type="button" role="menuitem"
+--- a/src/components/Layout.jsx
++++ b/src/components/Layout.jsx
+@@ -308,7 +308,7 @@
+               <Avatar initials={me.initials} color={me.avc} size={40} src={me.profileImage}/>
+               <div className="who">
+                 <div className="nm">{me.full}</div>
+-                <small>@{me.handle}</small>
++                <small><bdi dir="ltr">@{me.handle}</bdi></small>
+               </div>
+               <button className="icon-btn" title="Sign out" onClick={signOut}><Icon name="logout" className="sm"/></button>
+             </div>
+--- a/src/components/MentionBox.jsx
++++ b/src/components/MentionBox.jsx
+@@ -127,7 +127,7 @@
+               <Avatar initials={u.initials} color={u.avc} size={32} src={u.profileImage}/>
+               <span className="mention-meta">
+                 <b>{u.full}</b>
+-                <small>@{u.handle}{u.verified ? ' ·' : ''}</small>
++                <small><bdi dir="ltr">@{u.handle}</bdi>{u.verified ? ' ·' : ''}</small>
+               </span>
+             </button>
+           ))}
+--- a/src/components/PeopleYouMayKnow.jsx
++++ b/src/components/PeopleYouMayKnow.jsx
+@@ -139,7 +139,8 @@
+   const text = person.reason
+     || (person.mutual > 0 ? `${fmt(person.mutual)} mutual ${person.mutual === 1 ? 'connection' : 'connections'}` : '')
+     || (person._fallback ? 'Popular on Nibras' : `@${person.handle}`)
+-  return <span className={className} title={text}>{text}</span>
++  /* the handle fallback is a Latin run inside possibly RTL UI — isolate it (UI-W-005) */
++  return <span className={className} title={text} dir={text.startsWith('@') ? 'ltr' : undefined}>{text}</span>
+ }
+ 
+ /** One Facebook-style card: portrait photo plate, name, why, actions. */
+--- a/src/components/PostCard.jsx
++++ b/src/components/PostCard.jsx
+@@ -155,7 +150,7 @@
+             {friendActor && <button style={item} onClick={() => { close(); feedCtx.muteFriend?.(friendActor) }}><Icon name="mute" className="sm"/>Mute {friendActor.name.split(' ')[0]}’s activity</button>}
+             <button style={item} onClick={copyLink}><Icon name="link" className="sm"/>Copy link</button>
+             <button style={item} onClick={() => { close(); doRepost(post) }}><Icon name="repost" className="sm"/>Repost</button>
+-            {canMute && <button style={item} title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onClick={() => { close(); mute() }}><Icon name="mute" className="sm"/>Mute @{author.handle}</button>}
++            {canMute && <button style={item} title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onClick={() => { close(); mute() }}><Icon name="mute" className="sm"/>Mute <bdi dir="ltr">@{author.handle}</bdi></button>}
+             {!owner && <button style={item} onClick={() => { close(); openReport({ targetType:'POST', targetId:post.id, targetLabel:'this post' }) }}><Icon name="flag" className="sm"/>Report post</button>}
+             {owner && onEdit && <button style={item} onClick={() => { close(); onEdit(post.id) }}><Icon name="compose" className="sm"/>Edit post</button>}
+             {owner && onDelete && <button style={{ ...item, color:'var(--rose, #b3453e)' }} onClick={() => { close(); onDelete(post.id) }}><Icon name="close" className="sm"/>Delete post</button>}
+@@ -310,7 +305,7 @@
+         <Avatar initials={u.initials} color={u.avc} size={20} src={u.profileImage}/>
+         <span className="rp-name">{u.full}</span>
+         {u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
+-        <span className="rp-handle">@{u.handle}</span>
++        <span className="rp-handle"><bdi dir="ltr">@{u.handle}</bdi></span>
+         <span className="rp-time">· {orig.time}</span>
+         {/* names the box: this is the ORIGINAL a repost is carrying */}
+         <Icon name="repost" className="rp-mark xs"/>
+@@ -677,18 +672,18 @@
+         <SocialContextBar social={post._story.social} onPress={() => openReactors({ postId: post.id })}/>
+       )}
+       <header className="pc-head">
+-        <span role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>
++        <span aria-hidden="true" onClick={goAuthor} style={{ cursor:'pointer' }}>
+           <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+         </span>
+         <div className="pc-who">
+-          <div className="pc-line" role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>
++          <div className="pc-line" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor} style={{ cursor:'pointer' }}>
+             <b>{u.full}</b>
+             {u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
+           </div>
+           <div className="pc-meta">
+             <span>{u.role === 'SCHOLAR' ? 'Scholar' : u.role === 'RESEARCHER' ? 'Researcher' : 'Member'}</span>
+             <span className="pc-dot"/>
+-            <span className="pc-handle" role="button" onClick={goAuthor} style={{ cursor:'pointer' }}>@{u.handle}</span>
++            <span className="pc-handle" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor} style={{ cursor:'pointer' }}><bdi dir="ltr">@{u.handle}</bdi></span>
+             {/* On the meta line rather than in .pc-side: that row wraps and this
+                 one does not, so a chip up there would squeeze the time and the
+                 ⋯ menu on a narrow card. Only the author ever sees it. */}
+--- a/src/components/Reels.jsx
++++ b/src/components/Reels.jsx
+@@ -2091,7 +2091,7 @@
+                 reply keeps whatever was typed — the words are the user's. */}
+             {replyTo && (
+               <div className="rvc-replying">
+-                <Icon name="reply" className="xs"/>Replying to @{replyTo.handle}
++                <Icon name="reply" className="xs"/>Replying to <bdi dir="ltr">@{replyTo.handle}</bdi>
+                 <button onClick={() => setReplyTo(null)} aria-label="Cancel reply"><Icon name="close" className="xs"/></button>
+               </div>
+             )}
+--- a/src/components/ResearchComposeModal.jsx
++++ b/src/components/ResearchComposeModal.jsx
+@@ -178,7 +178,7 @@
+             <Avatar initials={c.initials} color={c.avc} size={42} src={c.profileImage}/>
+           </div>
+           <div className="rm-contrib-main">
+-            <div className="rm-contrib-name"><b>{c.full}</b> {c.verified && <Verify scholar/>}<span className="rm-contrib-handle">@{c.handle}</span></div>
++            <div className="rm-contrib-name"><b>{c.full}</b> {c.verified && <Verify scholar/>}<span className="rm-contrib-handle"><bdi dir="ltr">@{c.handle}</bdi></span></div>
+             <input className="inp rm-contrib-note" placeholder="Contribution note (e.g. Wrote the methodology section)"
+               value={c.note} onChange={e => patch(i, 'note', e.target.value)}/>
+           </div>
+@@ -210,7 +210,7 @@
+               <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
+               <div className="rm-cand-tx">
+                 <div className="rm-cand-name"><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
+-                <div className="rm-cand-sub font-mono">@{u.handle} · {(u.role || 'member').toLowerCase()}</div>
++                <div className="rm-cand-sub font-mono"><bdi dir="ltr">@{u.handle}</bdi> · {(u.role || 'member').toLowerCase()}</div>
+               </div>
+               <span className="rm-cand-add"><Icon name="follow" className="sm"/>Add</span>
+             </button>
+--- a/src/components/StoryViewer.jsx
++++ b/src/components/StoryViewer.jsx
+@@ -55,7 +55,7 @@
+         : list.map(v => (
+           <div key={v.id || v.handle} className="rail-row" style={{ padding:'6px 0' }}>
+             <Avatar initials={v.initials} color={v.avc} size={28} src={v.profileImage}/>
+-            <div className="rail-info" style={{ minWidth:0 }}><div className="rail-sub" style={{ whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>@{v.handle}</div></div>
++            <div className="rail-info" style={{ minWidth:0 }}><div className="rail-sub" style={{ whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}><bdi dir="ltr">@{v.handle}</bdi></div></div>
+           </div>
+         ))}
+     </div>
+@@ -100,7 +100,7 @@
+             : list.map(v => (
+               <div key={v.id} className="rail-row">
+                 <Avatar initials={v.initials} color={v.avc} size={38} src={v.profileImage}/>
+-                <div className="rail-info"><div className="rail-name"><b>{v.full}</b></div><div className="rail-sub">@{v.handle}</div></div>
++                <div className="rail-info"><div className="rail-name"><b>{v.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{v.handle}</bdi></div></div>
+               </div>
+             ))}
+         </div>
+--- a/src/components/chat/ConversationInfo.jsx
++++ b/src/components/chat/ConversationInfo.jsx
+@@ -278,7 +278,7 @@
+           {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+           {isMe && <span className="ci-member-sub">(you)</span>}
+         </div>
+-        <div className="ci-member-sub">@{member.username}</div>
++        <div className="ci-member-sub"><bdi dir="ltr">@{member.username}</bdi></div>
+       </div>
+ 
+       {member.role === 'OWNER' && <span className="ci-tag owner">Owner</span>}
+@@ -604,7 +604,7 @@
+           <div className="ci-hero-sub">
+             {isGroup
+               ? `${convo.memberCount || members.length} member${(convo.memberCount || members.length) === 1 ? '' : 's'}`
+-              : (peer?.handle ? `@${peer.handle}` : '')}
++              : (peer?.handle ? <bdi dir="ltr">@{peer.handle}</bdi> : '')}
+           </div>
+ 
+           {isGroup && !!convo.description && !editingField && (
+--- a/src/components/chat/GroupAdmin.jsx
++++ b/src/components/chat/GroupAdmin.jsx
+@@ -174,7 +174,7 @@
+           <Icon name="user"/>
+           <div className="ci-row-body">
+             <div className="ci-row-title" dir="auto"><bdi>{r.fullName || r.username}</bdi></div>
+-            {r.username && <div className="ci-row-sub" dir="ltr">@{r.username}</div>}
++            {r.username && <div className="ci-row-sub" dir="ltr"><bdi dir="ltr">@{r.username}</bdi></div>}
+           </div>
+           <button type="button" className="rq-btn primary" disabled={busy === r.userId} onClick={() => decide(r, true)}>Approve</button>
+           <button type="button" className="rq-btn" disabled={busy === r.userId} onClick={() => decide(r, false)}>Decline</button>
+--- a/src/components/chat/NewChatModal.jsx
++++ b/src/components/chat/NewChatModal.jsx
+@@ -43,7 +43,7 @@
+         <span className="ch-urow-nm" dir="auto">
+           {u.full}{u.verified && <Verify scholar={u.role === 'SCHOLAR'}/>}
+         </span>
+-        <small dir="auto">@{u.handle}</small>
++        <small dir="auto"><bdi dir="ltr">@{u.handle}</bdi></small>
+       </span>
+       {selected && <Icon name="check" className="sm"/>}
+     </button>
+--- a/src/components/chat/NewFollowers.jsx
++++ b/src/components/chat/NewFollowers.jsx
+@@ -132,7 +132,7 @@
+           <Avatar size={38} initials={n._actor.initials} color={n._actor.avc} src={n._actor.profileImage}/>
+           <span className="cv-flw-body">
+             <b className="cv-flw-name" dir="auto">{n._actor.full}</b>
+-            <span className="cv-flw-sub" dir="auto">@{n._actor.handle} · followed you {n.time}</span>
++            <span className="cv-flw-sub" dir="auto"><bdi dir="ltr">@{n._actor.handle}</bdi> · followed you {n.time}</span>
+           </span>
+           <span className="cv-flw-cta"><Icon name="chat" className="xs" aria-hidden="true"/>Message</span>
+         </button>
+--- a/src/components/chat/RequestsPanel.jsx
++++ b/src/components/chat/RequestsPanel.jsx
+@@ -74,7 +74,7 @@
+           <span dir="auto">{who?.full || 'Someone'}</span>
+           {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+         </div>
+-        {who?.handle && <div className="rq-handle">@{who.handle}</div>}
++        {who?.handle && <div className="rq-handle"><bdi dir="ltr">@{who.handle}</bdi></div>}
+         <div className="rq-meta">
+           {req.messageCount || 1} message{(req.messageCount || 1) === 1 ? '' : 's'} · {req.time}
+           {/* A stranger gets STRANGER_MESSAGE_CAP messages before you answer,
+--- a/src/components/chat/SeenBySheet.jsx
++++ b/src/components/chat/SeenBySheet.jsx
+@@ -102,7 +102,7 @@
+                     {who?.full || p.fullName || p.username}
+                     {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+                   </span>
+-                  <span className="ch-seen-at">@{p.handle || p.username}</span>
++                  <span className="ch-seen-at"><bdi dir="ltr">@{p.handle || p.username}</bdi></span>
+                 </span>
+               </button>
+             )
+--- a/src/components/search/SearchBits.jsx
++++ b/src/components/search/SearchBits.jsx
+@@ -90,7 +90,7 @@
+         <header className="sr-head">
+           <Avatar size={26} src={author.avatarUrl ? assetUrl(author.avatarUrl) : undefined} initials={(author.displayName || author.handle || '?').slice(0, 1).toUpperCase()}/>
+           <span className="sr-author" dir="auto">{author.displayName || author.handle}</span>
+-          {author.handle && <span className="sr-handle" dir="ltr">@{author.handle}</span>}
++          {author.handle && <span className="sr-handle" dir="ltr"><bdi dir="ltr">@{author.handle}</bdi></span>}
+         </header>
+         {item.caption
+           ? (
+@@ -129,7 +129,7 @@
+         <span className="sr-person-tx">
+           <b dir="auto">{person.displayName || person.handle}{person.verified && <Icon name="check" className="xs sr-verified" aria-label="Verified"/>}
+             {isPrivate && <Icon name="lock" className="xs sr-private" aria-label={pt('privateLock')}/>}</b>
+-          <small dir="ltr">@{person.handle}</small>
++          <small dir="ltr"><bdi dir="ltr">@{person.handle}</bdi></small>
+         </span>
+         {person.matchedOn === 'handle' && <span className="sr-why">{t('search.people_match.handle')}</span>}
+       </button>
+--- a/src/components/settings/AudiencePanel.jsx
++++ b/src/components/settings/AudiencePanel.jsx
+@@ -257,7 +257,7 @@
+                             {addable.map(u => (
+                               <div key={u.id} className="rail-row">
+                                 <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
+-                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+                                 <button className="btn btn-primary btn-sm" onClick={() => addMember(l.id, u)}><Icon name="follow" className="xs"/>Add</button>
+                               </div>
+                             ))}
+@@ -268,7 +268,7 @@
+                             {members.map(u => (
+                               <div key={u.id} className="rail-row">
+                                 <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+-                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+                                 <button className="btn btn-secondary btn-sm" onClick={() => removeMember(l.id, u)}>Remove</button>
+                               </div>
+                             ))}
+--- a/src/components/settings/MutedPanel.jsx
++++ b/src/components/settings/MutedPanel.jsx
+@@ -117,7 +117,7 @@
+               <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
+               <div className="rail-info">
+                 <div className="rail-name"><b>{u.full}</b></div>
+-                <div className="rail-sub">@{u.handle}</div>
++                <div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div>
+               </div>
+               <button className="btn btn-primary btn-sm" onClick={() => mute(u)}><Icon name="mute" className="xs"/>Mute</button>
+             </div>
+@@ -131,7 +131,7 @@
+               <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+               <div className="rail-info">
+                 <div className="rail-name"><b>{u.full}</b></div>
+-                <div className="rail-sub">@{u.handle}</div>
++                <div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div>
+               </div>
+               <button className="btn btn-secondary btn-sm" onClick={() => unmute(u)}>Unmute</button>
+             </div>
+--- a/src/pages/ExplorePage.jsx
++++ b/src/pages/ExplorePage.jsx
+@@ -173,7 +176,7 @@
+         <div>
+           <div className="qna-name">
+             <b>{display}</b>
+-            {handle && <span className="muted text-xs" style={{ marginLeft:6 }}>@{handle}</span>}
++            {handle && <span className="muted text-xs" style={{ marginLeft:6 }}><bdi dir="ltr">@{handle}</bdi></span>}
+           </div>
+           <div className="qna-sub">
+             <span className="x-hit-kind">
+@@ -203,7 +206,7 @@
+         <Avatar initials={initialsOf(display)} color={gradientFor(hit.authorUsername || hit.contentId)} size={44}/>
+         <div>
+           <div className="qna-name"><b>{display}</b></div>
+-          <div className="qna-sub">{handle ? `@${handle}` : 'Member'}</div>
++          <div className="qna-sub">{handle ? <bdi dir="ltr">@{handle}</bdi> : 'Member'}</div>
+         </div>
+         <span className="status hit-type-pill" style={{ color:TYPE_META.USER.color }}>Person</span>
+       </header>
+--- a/src/pages/PostPage.jsx
++++ b/src/pages/PostPage.jsx
+@@ -607,14 +607,14 @@
+                                       <input className="field" value={editValue} autoFocus
+                                         onChange={e => { setEditErr(null); setEditValue(e.target.value) }}
+                                         onKeyDown={e => { if (e.key==='Enter') saveEdit(r.id, c.id); if (e.key==='Escape') cancelEdit() }}/>
+-                                      <button className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(r.id, c.id)}><Icon name="check" className="sm"/></button>
+-                                      <button className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
++                                      <button aria-label="Save" className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(r.id, c.id)}><Icon name="check" className="sm"/></button>
++                                      <button aria-label="Close" className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
+                                     </div>
+                                     <ModerationAlert error={editErr} onRetry={() => saveEdit(r.id, c.id)} onDismiss={() => setEditErr(null)}/>
+                                   </>
+                                 ) : (
+                                   <div className="cmt-bubble">
+-                                    <div className="cmt-name" role="button" style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}{replyHandle && <span className="muted text-xs"> · <Icon name="reply" className="xs"/>@{replyHandle}</span>}</div>
++                                    <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}{replyHandle && <span className="muted text-xs"> · <Icon name="reply" className="xs"/><bdi dir="ltr">@{replyHandle}</bdi></span>}</div>
+                                     <p>{linkify(r.body)}</p>
+                                   </div>
+                                 )}
+--- a/src/pages/ProfilePage.jsx
++++ b/src/pages/ProfilePage.jsx
+@@ -212,7 +212,7 @@
+         </div>
+         <div className="prof-meta">
+           <h1>{me.full} {me.badges?.length ? <Badges items={me.badges}/> : null}</h1>
+-          <div className="prof-handle">@{me.handle} · <span className="pill role">{(me.role||'member').toLowerCase()}</span>{me.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{me.profileLocked && <span className="pill locked"><Icon name="lock" className="xs"/>Private</span>}</div>
++          <div className="prof-handle"><bdi dir="ltr">@{me.handle}</bdi> · <span className="pill role">{(me.role||'member').toLowerCase()}</span>{me.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{me.profileLocked && <span className="pill locked"><Icon name="lock" className="xs"/>Private</span>}</div>
+           {me.selfDescriber && <p className="prof-tagline">{me.selfDescriber}</p>}
+           {me.bio && <p className="prof-bio" dir="auto">{linkify(me.bio)}</p>}
+           <div className="prof-counts">
+--- a/src/pages/QnaPage.jsx
++++ b/src/pages/QnaPage.jsx
+@@ -108,10 +108,10 @@
+     return (
+       <article key={q.id} className="qna-card rise" style={{ animationDelay:`${i*55}ms` }} onClick={() => navigate(`/qna/${q.id}`)}>
+         <header>
+-          <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
++          <span className="lk" aria-hidden="true" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
+           <div>
+-            <div className="qna-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
+-            <div className="qna-sub">{u.role === 'SCHOLAR' ? 'Scholar' : u.role === 'RESEARCHER' ? 'Researcher' : 'Member'} · @{u.handle}</div>
++            <div className="qna-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
++            <div className="qna-sub">{u.role === 'SCHOLAR' ? 'Scholar' : u.role === 'RESEARCHER' ? 'Researcher' : 'Member'} · <bdi dir="ltr">@{u.handle}</bdi></div>
+           </div>
+         </header>
+         {q.status && <div className={'status ' + String(q.status).toLowerCase()} style={{ margin:'2px 0 7px' }}>{q.status === 'OPEN' ? 'Open · awaiting scholars' : q.status === 'ANSWERED' ? 'Answered · verified' : String(q.status).toLowerCase()}</div>}
+@@ -134,9 +134,9 @@
+     const goAuthor = e => { e.stopPropagation(); if (q.author) navigate(`/u/${q.author}`) }
+     return (
+       <article key={q.id} className="qrow rise" style={{ animationDelay:`${i*35}ms` }} onClick={() => navigate(`/qna/${q.id}`)}>
+-        <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
++        <span className="lk" aria-hidden="true" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={38} src={u.profileImage}/></span>
+         <div className="qrow-mid">
+-          <div className="qrow-head"><b className="qrow-name lk" role="button" onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}<span className="qrow-meta">@{u.handle} · {q.time}</span></div>
++          <div className="qrow-head"><b className="qrow-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}<span className="qrow-meta"><bdi dir="ltr">@{u.handle}</bdi> · {q.time}</span></div>
+           <h3 className="qrow-title">{q.title}</h3>
+           <p className="qrow-body">{q.body}</p>
+           {tagPills(q.tags)}
+--- a/src/pages/QrResolvePage.jsx
++++ b/src/pages/QrResolvePage.jsx
+@@ -113,7 +113,7 @@
+                 <Avatar size={72} initials={user.initials} color={user.avc} src={user.profileImage}/>
+                 <div style={{ minWidth: 0 }}>
+                   <h3 className="title" style={{ margin: 0 }} dir="auto">{user.full}</h3>
+-                  <div className="muted text-sm">@{user.handle}</div>
++                  <div className="muted text-sm"><bdi dir="ltr">@{user.handle}</bdi></div>
+                 </div>
+               </div>
+               <div className="set-actions" style={{ marginTop: 16 }}>
+--- a/src/pages/QuestionPage.jsx
++++ b/src/pages/QuestionPage.jsx
+@@ -595,10 +595,10 @@
+ 
+         <div className="card card-pad qd-head">
+           <header>
+-            <span role="button" style={{ cursor:'pointer' }} onClick={() => navigate(`/u/${q.author}`)}><Avatar initials={u.initials} color={u.avc} size={44} src={u.profileImage}/></span>
++            <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => navigate(`/u/${q.author}`)}><Avatar initials={u.initials} color={u.avc} size={44} src={u.profileImage}/></span>
+             <div style={{flex:1}}>
+-              <div className="qna-name lk" role="button" onClick={() => q.author && navigate(`/u/${q.author}`)}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
+-              <div className="qna-sub">@{u.handle} · {q.time}{q.answersLocked && <> · <Icon name="lock" className="xs"/>answers locked</>}{q.maxAnswers ? <> · max {q.maxAnswers}</> : null}</div>
++              <div className="qna-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => q.author && navigate(`/u/${q.author}`)}><b>{u.full}</b> {u.verified && <Verify scholar={u.role==='SCHOLAR'}/>}</div>
++              <div className="qna-sub"><bdi dir="ltr">@{u.handle}</bdi> · {q.time}{q.answersLocked && <> · <Icon name="lock" className="xs"/>answers locked</>}{q.maxAnswers ? <> · max {q.maxAnswers}</> : null}</div>
+             </div>
+             <div style={{ display:'flex', gap:6, alignItems:'center' }}>
+               {q.hasAcceptedAnswer && <span className="pill scholar" title={`${q.acceptedAnswerCount} accepted answer${q.acceptedAnswerCount===1?'':'s'}`}><Icon name="check" className="xs"/>Resolved</span>}
+@@ -661,10 +661,10 @@
+             <div key={a.id} id={`answer-${a.id}`} className={'card card-pad answer ' + (a.accepted ? 'accepted' : '')}>
+               {a.accepted && <div className="ans-banner accepted"><Icon name="check" className="xs"/>Accepted by the author</div>}
+               <header>
+-                <span role="button" style={{ cursor:'pointer' }} onClick={() => navigate(`/u/${a.author}`)}><Avatar initials={au.initials} color={au.avc} size={40} src={au.profileImage}/></span>
++                <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => navigate(`/u/${a.author}`)}><Avatar initials={au.initials} color={au.avc} size={40} src={au.profileImage}/></span>
+                 <div style={{flex:1}}>
+-                  <div className="qna-name lk" role="button" onClick={() => a.author && navigate(`/u/${a.author}`)}><b>{au.full}</b> {au.verified && <Verify scholar={au.role==='SCHOLAR'}/>} {au.role==='SCHOLAR' && <span className="pill scholar">Scholar</span>}</div>
+-                  <div className="qna-sub">@{au.handle} · {a.time}{a.edited && <> · edited</>}</div>
++                  <div className="qna-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => a.author && navigate(`/u/${a.author}`)}><b>{au.full}</b> {au.verified && <Verify scholar={au.role==='SCHOLAR'}/>} {au.role==='SCHOLAR' && <span className="pill scholar">Scholar</span>}</div>
++                  <div className="qna-sub"><bdi dir="ltr">@{au.handle}</bdi> · {a.time}{a.edited && <> · edited</>}</div>
+                 </div>
+               </header>
+ 
+@@ -813,12 +813,12 @@
+                     <Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/>
+                     <div className="cmt-col">
+                       <div className="cmt-bubble">
+-                        <div className="cmt-name"><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}{replyingTo && <span className="muted text-xs"> · <Icon name="reply" className="xs"/>@{replyingTo}</span>}{r.edited && <span className="muted text-xs"> · edited</span>}</div>
++                        <div className="cmt-name"><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}{replyingTo && <span className="muted text-xs"> · <Icon name="reply" className="xs"/><bdi dir="ltr">@{replyingTo}</bdi></span>}{r.edited && <span className="muted text-xs"> · edited</span>}</div>
+                         {rEditing ? (
+                           <>
+                             <div className="flex gap-8" style={{ marginTop:6 }}>
+                               <input className="field" autoFocus value={editRText} onChange={e => setEditRText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') saveEditReply(a.id, r); if (e.key==='Escape') { setEditRid(null); setEditRErr(null) } }}/>
+-                              <button className="icon-btn" onClick={() => saveEditReply(a.id, r)}><Icon name="check" className="sm"/></button>
++                              <button aria-label="Save" className="icon-btn" onClick={() => saveEditReply(a.id, r)}><Icon name="check" className="sm"/></button>
+                             </div>
+                             {editRErr && <ModerationAlert error={editRErr} onDismiss={() => setEditRErr(null)}/>}
+                           </>
+--- a/src/pages/ResearchDetailPage.jsx
++++ b/src/pages/ResearchDetailPage.jsx
+@@ -706,7 +706,7 @@
+               <div className="rd-hero-who" role="button" tabIndex={0} title={`View @${u.handle}`}
+                 onClick={goAuthor} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goAuthor() } }}>
+                 <div className="nm">{u.full}{u.verified && <Verify scholar/>}</div>
+-                <div className="tm">@{u.handle} · {r.time}</div>
++                <div className="tm"><bdi dir="ltr">@{u.handle}</bdi> · {r.time}</div>
+               </div>
+               {!isAuthor && followed !== null && (
+                 <button className={'rd-hero-follow' + (followed ? ' on' : '')} onClick={toggleFollow}>
+--- a/src/pages/SettingsPage.jsx
++++ b/src/pages/SettingsPage.jsx
+@@ -291,7 +291,7 @@
+           {results.filter(u => !ids.has(u.id)).map(u => (
+             <div key={u.id} className="rail-row">
+               <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
+-              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+               <button className="btn btn-primary btn-sm" onClick={() => add(u)}><Icon name="follow" className="xs"/>Add</button>
+             </div>
+           ))}
+@@ -302,7 +302,7 @@
+           {list.map(u => (
+             <div key={u.id} className="rail-row">
+               <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+-              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+               <button className="btn btn-secondary btn-sm" onClick={() => remove(u)}>Remove</button>
+             </div>
+           ))}
+@@ -325,7 +325,7 @@
+           {list.map(u => (
+             <div key={u.id} className="rail-row">
+               <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+-              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+               <button className="btn btn-secondary btn-sm" onClick={() => unblock(u)}>Unblock</button>
+             </div>
+           ))}
+@@ -382,7 +382,7 @@
+           {list.map(u => (
+             <div key={u.id} className="rail-row">
+               <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
+-              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
++              <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+               <button className="btn btn-secondary btn-sm" onClick={() => unrestrict(u)}>Unrestrict</button>
+             </div>
+           ))}
+--- a/src/pages/UserProfilePage.jsx
++++ b/src/pages/UserProfilePage.jsx
+@@ -172,7 +172,7 @@
+         </div>
+         <div className="prof-meta">
+           <h1>{u.full} {u.badges?.length ? <Badges items={u.badges}/> : (u.verified && <Verify scholar={u.role==='SCHOLAR'}/>)}</h1>
+-          <div className="prof-handle">@{u.handle} · <span className="pill role">{(u.role||'member').toLowerCase()}</span>{u.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{(u.profileLocked || isPrivate) && <span className="pill locked"><Icon name="lock" className="xs"/>{pt('privatePill')}</span>}</div>
++          <div className="prof-handle"><bdi dir="ltr">@{u.handle}</bdi> · <span className="pill role">{(u.role||'member').toLowerCase()}</span>{u.isForHire && <span className="pill hire"><Icon name="award" className="xs"/>Available for hire</span>}{(u.profileLocked || isPrivate) && <span className="pill locked"><Icon name="lock" className="xs"/>{pt('privatePill')}</span>}</div>
+           {u.selfDescriber && <p className="prof-tagline">{u.selfDescriber}</p>}
+           {u.bio && <p className="prof-bio" dir="auto">{linkify(u.bio)}</p>}
+           <div className="prof-counts">
+--- a/src/pages/WatchedReelsPage.jsx
++++ b/src/pages/WatchedReelsPage.jsx
+@@ -72,7 +72,7 @@
+                     </div>
+                     <div className="pr-strip">
+                       <b className="pr-title">{w.title || 'Reel'}</b>
+-                      <span className="pr-sub">@{w._author.handle} · {w.time}</span>
++                      <span className="pr-sub"><bdi dir="ltr">@{w._author.handle}</bdi> · {w.time}</span>
+                     </div>
+                   </div>
+                 ))}

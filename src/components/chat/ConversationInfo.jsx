@@ -25,12 +25,18 @@ import { uiConfirm } from '../Dialog.jsx'
 import { ModerationAlert } from '../Moderation.jsx'
 import { isModerationError } from '../../lib/moderation.js'
 import { openReport } from '../ReportDialog.jsx'
-import { useImageViewer } from '../ImageLightbox.jsx'
+import { useImageViewer } from '../useImageViewer.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
 import { Popover } from './Popover.jsx'
 import { Switch } from './Switch.jsx'
 import { chatError } from './chatErrors.js'
 import { clearIntentOf, deleteIntentOf, leaveIntentOf } from './conversationActions.js'
+import { useGroupSettings } from './useGroupSettings.js'
+import {
+  GroupPermissionsSection, GroupInviteSection, JoinRequestsSection, GroupPeopleSection, GroupAuditSection,
+  GroupNotifSection, GroupSafetySection, GallerySection,
+} from './GroupAdmin.jsx'
+import { DISAPPEARING_PRESETS } from '../../lib/chatGroups.js'
 
 /* ---------- the permission matrix, client side ---------- */
 
@@ -269,10 +275,10 @@ function MemberRow({ member, convo, myId, onChanged }) {
       <div className="ci-member-body">
         <div className="ci-member-name">
           <span dir="auto">{member.fullName || member.username}</span>
-          {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+          {who?.verified && <Verify/>}
           {isMe && <span className="ci-member-sub">(you)</span>}
         </div>
-        <div className="ci-member-sub">@{member.username}</div>
+        <div className="ci-member-sub"><bdi dir="ltr">@{member.username}</bdi></div>
       </div>
 
       {member.role === 'OWNER' && <span className="ci-tag owner">Owner</span>}
@@ -332,6 +338,7 @@ export function ConversationInfo({
   onAddMembers,
   onOpenMedia,
   onLeave,
+  onOpenEvents,
 }) {
   const navigate = useNavigate()
   const {
@@ -365,6 +372,9 @@ export function ConversationInfo({
   const isGroup = !!convo?.isGroup
   const settings = convo?.settings || {}
   const myRole = convo?.myRole || 'MEMBER'
+  /* Group v2: the server's settings document + what I may do (docs/chat/CHAT_GROUPS.md). Null settings = the v2 layer is
+     off or not loaded, and the legacy controls below stay in charge. */
+  const group = useGroupSettings(convo?.id, isGroup)
   /* Either party may set the timer in a DM; a group needs CHANGE_SETTINGS,
      which is admins-only by default. Same rule the server enforces. */
   const canSetTimer = !!convo && (!isGroup || can('CHANGE_SETTINGS', myRole, settings))
@@ -589,12 +599,12 @@ export function ConversationInfo({
           </div>
           <div className="ci-hero-name">
             <span dir="auto">{convo.displayTitle}</span>
-            {!isGroup && peer?.verified && <Verify scholar={peer.role === 'SCHOLAR'}/>}
+            {!isGroup && peer?.verified && <Verify/>}
           </div>
           <div className="ci-hero-sub">
             {isGroup
               ? `${convo.memberCount || members.length} member${(convo.memberCount || members.length) === 1 ? '' : 's'}`
-              : (peer?.handle ? `@${peer.handle}` : '')}
+              : (peer?.handle ? <bdi dir="ltr">@{peer.handle}</bdi> : '')}
           </div>
 
           {isGroup && !!convo.description && !editingField && (
@@ -705,7 +715,9 @@ export function ConversationInfo({
                   finally { setSavingTtl(false) }
                 }}
               >
-                {TTL_OPTIONS.map(o => (
+                {(isGroup && group.settings
+                  ? TTL_OPTIONS.filter(o => DISAPPEARING_PRESETS.some(p => p.seconds === o.value))
+                  : TTL_OPTIONS).map(o => (
                   <option key={o.value} value={String(o.value)}>{o.label}</option>
                 ))}
               </select>
@@ -739,7 +751,7 @@ export function ConversationInfo({
         )}
 
         {/* ----- shared media ----- */}
-        {!!media.length && (
+        {!isGroup && !!media.length && (
           <div className="ci-section">
             <div className="ci-label">Shared media</div>
             <div className="ci-grid">
@@ -832,7 +844,7 @@ export function ConversationInfo({
               </div>
             )}
 
-            <div className="ci-row">
+            {!group.settings && (<div className="ci-row">
               <Icon name="clock"/>
               <div className="ci-row-body">
                 <div className="ci-row-title">New members see history</div>
@@ -843,12 +855,16 @@ export function ConversationInfo({
                 label="New members see history"
                 onChange={(v) => saveSettings({ historyVisibleToNewMembers: v })}
               />
-            </div>
+            </div>)}
           </div>
         )}
 
+        {/* ----- group v2: the extra permissions, modes and limits ----- */}
+        {isGroup && <GroupPermissionsSection group={group}/>}
+
         {/* ----- invite link ----- */}
-        {isGroup && can('CREATE_INVITE', myRole, settings) && (
+        {isGroup && group.settings && <GroupInviteSection convoId={convo.id} group={group}/>}
+        {isGroup && !group.settings && can('CREATE_INVITE', myRole, settings) && (
           <div className="ci-section">
             <div className="ci-label">Invite link</div>
             <div className="ci-invite">
@@ -912,6 +928,29 @@ export function ConversationInfo({
             )}
           </div>
         )}
+
+        {isGroup && group.settings && (
+          <>
+            <JoinRequestsSection convoId={convo.id} group={group}/>
+            <GroupPeopleSection convo={convo} group={group} myId={myId} onChanged={loadMembers}/>
+            {onOpenEvents && (
+              <div className="ci-section">
+                <button type="button" className="ci-row ci-row-btn" onClick={onOpenEvents}>
+                  <Icon name="calendar"/>
+                  <div className="ci-row-body">
+                    <div className="ci-row-title">Events and meeting points</div>
+                    <div className="ci-row-sub">Plan a time and place, and see who's coming.</div>
+                  </div>
+                </button>
+              </div>
+            )}
+            <GroupNotifSection convoId={convo.id} convo={convo}/>
+            <GroupAuditSection convoId={convo.id} group={group}/>
+          </>
+        )}
+
+        {isGroup && <GallerySection convoId={convo.id} onOpenMedia={onOpenMedia} onJumpTo={onJumpTo}/>}
+        {isGroup && group.settings && <GroupSafetySection convo={convo} group={group} onLeft={onClose}/>}
 
         {/* ----- danger zone ----- */}
         <div className="ci-section">

@@ -1,0 +1,10 @@
+{
+  "unit": "gzip bytes",
+  "note": "Regenerate with: node scripts/perf/bundle-budget.mjs --update (only when a size increase is intended and reviewed).",
+  "budget": {
+    "entryJs": 225900,
+    "entryCss": 120090,
+    "totalJs": 889581,
+    "maxChunk": 78381
+  }
+}

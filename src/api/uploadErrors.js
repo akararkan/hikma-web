@@ -44,6 +44,8 @@
    placeholders on every <img>, not by anything here.
    ========================================================= */
 import { codeOf } from './errors.js'
+import { isVideoUploadError, videoErrorText, currentVideoLang } from '../lib/videoLimit.js'
+import { HEIC_UNSUPPORTED_MESSAGE } from '../lib/heic.js'
 
 export const MEDIA_NSFW_BLOCKED = 'MEDIA_NSFW_BLOCKED'
 export const MEDIA_MODERATION_UNAVAILABLE = 'MEDIA_MODERATION_UNAVAILABLE'
@@ -77,6 +79,15 @@ export function isScreeningDown(err) {
  * working oracle for probing the classifier).
  */
 export function describeUploadError(err) {
+  /* Video contract (413 VIDEO_TOO_LARGE, SIZE_MISMATCH, UNSUPPORTED_FORMAT, INVALID_VIDEO, DURATION_TOO_LONG): localized
+     sentence, never retryable as-is (the same bytes fail the same way) except a size mismatch caused by a flaky connection. */
+  if (isVideoUploadError(err)) {
+    return { code: codeOf(err), retryable: codeOf(err) === 'SIZE_MISMATCH', message: videoErrorText(err, currentVideoLang()) }
+  }
+  /* HEIC/HEIF: the server refuses it; the browser could not convert it (lib/heic.js). Terminal for THIS file. */
+  if (codeOf(err) === 'IMAGE_HEIC_UNSUPPORTED') {
+    return { code: 'IMAGE_HEIC_UNSUPPORTED', retryable: false, message: err?.message || HEIC_UNSUPPORTED_MESSAGE }
+  }
   if (isNsfwBlocked(err)) {
     return { code: MEDIA_NSFW_BLOCKED, retryable: false, message: err?.message || NSFW_BLOCKED_FALLBACK }
   }

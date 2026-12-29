@@ -18,9 +18,10 @@
    still exists — a request that came back DELETION_PENDING.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm, uiPrompt } from '../Dialog.jsx'
-import { Loader } from '../states.jsx'
+import { uiConfirm, uiPrompt } from './dialogs.jsx'
+import { Loader } from './shared.jsx'
 import { api, session } from '../../api/index.js'
 import { saveBlob } from '../../api/http.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -148,26 +149,26 @@ export function DataExportPanel() {
 
   const sub = 'A ZIP of your profile and account data. One export per 30 days; the download stays available for 48 hours after it is ready.'
   const requestBtn = (
-    <button type="button" className="btn btn-primary" disabled={busy} onClick={request}>
+    <Button type="button" disabled={busy} onClick={request}>
       <Icon name="download" className="xs"/>{busy ? 'Requesting…' : 'Request export'}
-    </button>
+    </Button>
   )
   /* The 30-day limiter counts requests, not successes, so the button in a
      finished/failed state may still answer 429 — say so rather than let it look broken. */
-  const limitNote = <small className="muted">Exports are limited to one every 30 days, so a new request may not be available yet.</small>
+  const limitNote = <small className="text-muted-foreground">Exports are limited to one every 30 days, so a new request may not be available yet.</small>
 
   /* One return, so the history rows below do not disappear and re-appear while
      the last export is being looked up. */
   return (
     <SetCard id="export" icon="download" title="Export your data" sub={sub}>
       {job === undefined && <Loader label="Checking your last export…"/>}
-      {job === null && <div className="set-actions">{requestBtn}</div>}
+      {job === null && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0">{requestBtn}</div>}
 
       {(view === 'PENDING' || view === 'RUNNING') && (
         <>
-          <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="stx-chip info"><Icon name="hourglass"/>{view === 'PENDING' ? 'Queued' : 'Preparing'}</span>
-            {job.createdAt && <span className="muted text-xs">requested {fmtWhen(job.createdAt)}</span>}
+            {job.createdAt && <span className="text-muted-foreground text-xs">requested {fmtWhen(job.createdAt)}</span>}
           </div>
           <Loader label="Preparing your archive…"/>
         </>
@@ -175,35 +176,35 @@ export function DataExportPanel() {
 
       {view === 'READY' && (
         <>
-          <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="stx-chip ok"><Icon name="check"/>Ready</span>
-            <span className="muted text-sm">{fmtBytes(job.sizeBytes)} · expires {fmtWhen(job.expiresAt)}</span>
+            <span className="text-muted-foreground text-sm">{fmtBytes(job.sizeBytes)} · expires {fmtWhen(job.expiresAt)}</span>
           </div>
-          <div className="set-actions" style={{ marginTop: 10 }}>
-            <button type="button" className="btn btn-primary" disabled={downloading} onClick={download}>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10 }}>
+            <Button type="button" disabled={downloading} onClick={download}>
               <Icon name="download" className="xs"/>{downloading ? 'Downloading…' : 'Download ZIP'}
-            </button>
+            </Button>
           </div>
         </>
       )}
 
       {view === 'FAILED' && (
         <>
-          <div className="flex gap-8" style={{ alignItems: 'center' }}>
+          <div className="flex gap-2" style={{ alignItems: 'center' }}>
             <span className="stx-chip err"><Icon name="alert"/>Export failed</span>
           </div>
-          <div className="set-actions" style={{ marginTop: 10 }}>{requestBtn}</div>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10 }}>{requestBtn}</div>
           {limitNote}
         </>
       )}
 
       {view === 'EXPIRED' && (
         <>
-          <div className="flex gap-8" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="flex gap-2" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span className="stx-chip plain"><Icon name="clock"/>Expired</span>
-            <span className="muted text-sm">The 48-hour download window closed{job.expiresAt ? ` ${fmtWhen(job.expiresAt)}` : ''}.</span>
+            <span className="text-muted-foreground text-sm">The 48-hour download window closed{job.expiresAt ? ` ${fmtWhen(job.expiresAt)}` : ''}.</span>
           </div>
-          <div className="set-actions" style={{ marginTop: 10 }}>{requestBtn}</div>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 10 }}>{requestBtn}</div>
           {limitNote}
         </>
       )}
@@ -212,18 +213,18 @@ export function DataExportPanel() {
       <ControlRow
         title="Clear search history"
         desc="Your searches are not kept in a history you can be shown yet, so there is nothing here to remove today.">
-        <button type="button" className="btn btn-secondary btn-sm" disabled={clearing === 'search'}
+        <Button type="button" variant="outline" size="sm" disabled={clearing === 'search'}
           onClick={() => clear('search', 'search history')}>
           {clearing === 'search' ? 'Clearing…' : 'Clear'}
-        </button>
+        </Button>
       </ControlRow>
       <ControlRow
         title="Clear watch history"
         desc="Reel and video watches are not kept in a history you can be shown yet, so there is nothing here to remove today.">
-        <button type="button" className="btn btn-secondary btn-sm" disabled={clearing === 'watch'}
+        <Button type="button" variant="outline" size="sm" disabled={clearing === 'watch'}
           onClick={() => clear('watch', 'watch history')}>
           {clearing === 'watch' ? 'Clearing…' : 'Clear'}
-        </button>
+        </Button>
       </ControlRow>
     </SetCard>
   )
@@ -325,10 +326,10 @@ export function DangerZonePanel() {
             {' '}Until then the account can only be restored by contacting support.
           </span>
         </div>
-        <div className="set-actions" style={{ marginTop: 12 }}>
-          <button type="button" className="btn btn-secondary" onClick={() => window.location.assign('/login')}>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+          <Button type="button" variant="outline" onClick={() => window.location.assign('/login')}>
             Go to sign-in
-          </button>
+          </Button>
         </div>
       </SetCard>
     )
@@ -345,10 +346,10 @@ export function DangerZonePanel() {
           anonymised. You will be asked for your password before the request goes through.
         </span>
       </div>
-      <div className="set-actions" style={{ marginTop: 12 }}>
-        <button type="button" className="btn btn-danger" disabled={busy} onClick={requestDelete}>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginTop: 12 }}>
+        <Button type="button" variant="destructive" disabled={busy} onClick={requestDelete}>
           <Icon name="trash" className="xs"/>{busy ? 'Deleting…' : 'Delete my account'}
-        </button>
+        </Button>
       </div>
     </SetCard>
   )

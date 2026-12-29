@@ -3,6 +3,17 @@
    ========================================================= */
 import { http } from './http.js'
 import { questionFrom, answerFrom, sourceFrom, attachmentFrom } from './adapters.js'
+import { media as mediaApi } from './media.js'
+import { coverPayload } from '../lib/qnaView.js'
+
+/** Uploads a (cropped) cover File through the shared media pipeline and returns the `{ coverMediaId }` to send with a
+ *  create/edit. A refused upload throws the usual moderation error — the caller shows it with <ModerationAlert>. */
+export async function uploadCoverPayload(file, opts = {}) {
+  const up = await mediaApi.upload(file, { type: 'IMAGE', ...opts })
+  const mediaId = up?.mediaId || up?.id || up?.imageId
+  if (!mediaId) throw new Error('Cover upload returned no media id')
+  return coverPayload({ mediaId })
+}
 
 export const qna = {
   /* ---- feeds / lifecycle ---- */
@@ -33,8 +44,8 @@ export const qna = {
   answerLimit(id, maxAnswers) { return http.patch(`/api/v1/questions/${id}/answer-limit`, {}, { query: { maxAnswers } }) },
 
   /* ---- answers & reanswers ---- */
-  async answers(questionId, { page = 0, size = 20 } = {}) {
-    const res = await http.get(`/api/v1/questions/${questionId}/answers`, { page, size })
+  async answers(questionId, { page = 0, size = 20, sort } = {}) {          // sort: 'top' (default) | 'newest' | 'oldest' — QNA_V2 §2
+    const res = await http.get(`/api/v1/questions/${questionId}/answers`, { page, size, ...(sort ? { sort } : {}) })
     return (res?.content || res || []).map(answerFrom)
   },
   async postAnswer(questionId, req) { return answerFrom(await http.post(`/api/v1/questions/${questionId}/answers`, req)) },
@@ -52,9 +63,6 @@ export const qna = {
   react(questionId, answerId)   { return http.post(`/api/v1/questions/${questionId}/answers/${answerId}/react`, { reactionType: 'LIKE' }) },
   unreact(questionId, answerId) { return http.del(`/api/v1/questions/${questionId}/answers/${answerId}/react`) },
 
-  /* ---- accept (author-only — the sole quality signal; best-answer voting was removed) ---- */
-  accept(questionId, answerId)  { return http.post(`/api/v1/questions/${questionId}/answers/${answerId}/accept`, {}) },
-  unaccept(questionId, answerId){ return http.del(`/api/v1/questions/${questionId}/answers/${answerId}/accept`) },
 
   /* ---- answer attachments (§15) & sources (§16) ---- */
   async listAttachments(questionId, answerId) { return (await http.get(`/api/v1/questions/${questionId}/answers/${answerId}/attachments`) || []).map(attachmentFrom) },

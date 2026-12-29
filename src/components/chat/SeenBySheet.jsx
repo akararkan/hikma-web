@@ -20,6 +20,7 @@ export function SeenBySheet({ msg, onClose, onOpenProfile }) {
   const { enrichAuthor, watchUsers, chatSettings } = useChat()
   const [rows, setRows] = React.useState(null)         // null = still loading
   const [error, setError] = React.useState(false)
+  const [counts, setCounts] = React.useState(null)    // { seen, delivered, audience, listAvailable } from message info
   const boxRef = React.useRef(null)
 
   const receiptsOff = chatSettings?.readReceiptsEnabled === false
@@ -27,9 +28,18 @@ export function SeenBySheet({ msg, onClose, onOpenProfile }) {
   React.useEffect(() => {
     if (!msg?.id) return undefined
     let alive = true
-    api.chat.messages.seenBy(msg.id)
-      .then(r => { if (alive) setRows(r) })
-      .catch(() => { if (alive) { setRows([]); setError(true) } })
+    /* Message info (groups v2): up to 50 members the list is shown, above that only COUNTS — `listAvailable` says which.
+       Anything but a clean answer falls back to the original "seen by" list. */
+    api.chatGroups.messageInfo(msg.id)
+      .then(info => {
+        if (!alive) return
+        setCounts({ seen: info.seenCount, delivered: info.deliveredCount, audience: info.audience, listAvailable: info.listAvailable })
+        if (info.listAvailable) setRows(info.seenBy)
+        else setRows([])
+      })
+      .catch(() => api.chat.messages.seenBy(msg.id)
+        .then(r => { if (alive) setRows(r) })
+        .catch(() => { if (alive) { setRows([]); setError(true) } }))
     return () => { alive = false }
   }, [msg?.id])
 
@@ -65,7 +75,13 @@ export function SeenBySheet({ msg, onClose, onOpenProfile }) {
         <div className="ch-fwd-list">
           {rows === null && <Loader label="Checking…"/>}
 
-          {rows !== null && rows.length === 0 && (
+          {counts && (
+            <p className="ch-seen-counts" role="status">
+              Seen by <b>{counts.seen}</b> of {counts.audience}{counts.delivered != null ? ` · delivered to ${counts.delivered}` : ''}
+              {!counts.listAvailable && ' — names are shown only in groups of up to 50 people.'}
+            </p>
+          )}
+          {rows !== null && rows.length === 0 && !(counts && !counts.listAvailable) && (
             <p className="ch-fwd-empty">
               {receiptsOff
                 ? 'Your read receipts are off, so nobody’s “seen” status is shared with you. Turn them back on in chat privacy to see this list.'
@@ -84,9 +100,9 @@ export function SeenBySheet({ msg, onClose, onOpenProfile }) {
                 <span className="ch-seen-body">
                   <span className="ch-seen-nm" dir="auto">
                     {who?.full || p.fullName || p.username}
-                    {who?.verified && <Verify scholar={who.role === 'SCHOLAR'}/>}
+                    {who?.verified && <Verify/>}
                   </span>
-                  <span className="ch-seen-at">@{p.handle || p.username}</span>
+                  <span className="ch-seen-at"><bdi dir="ltr">@{p.handle || p.username}</bdi></span>
                 </span>
               </button>
             )

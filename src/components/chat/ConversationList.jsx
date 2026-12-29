@@ -18,13 +18,22 @@
      button cannot legally contain the row's own menu button.
    ========================================================= */
 import React from 'react'
-import { Icon, Avatar, Verify } from '../ui.jsx'
-import { EmptyState } from '../states.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { EmptyState } from '../nibras/kit.jsx'
+import { Icon, Verify } from '../ui.jsx'
 import { uiConfirm } from '../Dialog.jsx'
 import { useChat } from '../../context/ChatContext.jsx'
-import { Popover, useMenuRoving } from './Popover.jsx'
+import { ChatAvatar, CountPill } from './chatUi.jsx'
 import { clearIntentOf, deleteIntentOf } from './conversationActions.js'
 import { typingSentence, dominantActivity, activityIcon } from './activity.js'
+import { mentionBadge, withSavedFirst } from '../../lib/chatExtras.js'
+
+/* The text ChatContext writes on the row when the newest message is deleted: the latest message is ALWAYS shown,
+   so a deleted one keeps its line, drawn as a quiet italic note. */
+const DELETED_PREVIEW = 'Message deleted'
 
 /** ISO → "14:07" today, "Yesterday", "Mon", or "12 Mar". */
 function stampOf(iso) {
@@ -43,6 +52,10 @@ function stampOf(iso) {
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: '2-digit' }) })
 }
 
+const LIST_CLS = 'chat-list nb-chat-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3'
+const GROUP_LABEL_CLS = 'px-3 pb-1 pt-3 text-xs font-semibold text-muted-foreground'
+const ROW_CLS = 'cv-row flex min-h-[4.5rem] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+
 function SkeletonRows() {
   return (
     /* role=status + the sr-only line: without them the loading rail was a
@@ -50,11 +63,11 @@ function SkeletonRows() {
     <div role="status" aria-live="polite">
       <span className="sr-only">Loading conversations…</span>
       {[0, 1, 2, 3, 4, 5].map(i => (
-        <div className="cv-skel" key={i}>
-          <div className="cv-skel-av"/>
-          <div className="cv-skel-l">
-            <div className="cv-skel-b w1"/>
-            <div className="cv-skel-b w2"/>
+        <div className="flex h-[4.5rem] items-center gap-3 px-3" key={i}>
+          <Skeleton className="size-12 flex-none rounded-full"/>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5 w-2/5"/>
+            <Skeleton className="h-3 w-4/5"/>
           </div>
         </div>
       ))}
@@ -62,25 +75,16 @@ function SkeletonRows() {
   )
 }
 
-function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
+function ConversationRow({ convo, active, typers, onOpen, onDeleted, draft = null }) {
   const {
     presenceOf, setPinned, setMuted, setArchived, deleteConvo, clearConvo, markUnread,
     enrichAuthor, userOf, watchUsers,
   } = useChat()
-  const [menuOpen, setMenuOpen] = React.useState(false)
-  const wrapRef = React.useRef(null)
-  const menuBtnRef = React.useRef(null)
-  // Dismissal lives in <Popover>: the menu is portalled out of `.chat-list`
-  // (overflow-y:auto), so a contains() test against this row would misread
-  // every in-menu click as an outside click.
-
-  /* Roving focus for the row menu — the shared half of the ARIA menu pattern
-     (this hook now also drives both bubble menus; one mechanism everywhere). */
-  const { idx: menuIdx, setIdx: setMenuIdx, refs: itemRefs, onKeyDown: onMenuKeys } = useMenuRoving(menuOpen)
-
   // `peer` from the wire has no avatar — merge the directory card over it.
-  const peer = convo.isGroup ? null : enrichAuthor(convo.peer, convo.peer?.id)
-  const online = !convo.isGroup && peer?.id && presenceOf(peer.id)?.status === 'online'
+  const peer = (convo.isGroup || convo.isSaved) ? null : enrichAuthor(convo.peer, convo.peer?.id)
+  const online = !convo.isGroup && !convo.isSaved && peer?.id && presenceOf(peer.id)?.status === 'online'
+  // Server-backed unread mention count (survives reloads; a "mentions only" mute still shows it).
+  const mentions = convo.unreadMentionCount || 0
   const unread = convo.unreadCount || 0
   const showBadge = unread > 0
   const showDot = !showBadge && convo.hasUnread
@@ -100,7 +104,10 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
     : null
   const typingIcon = isTyping ? activityIcon(dominantActivity(typers)) : null
 
+  /* A draft (this device's or another's — GET /chat/drafts) beats the last message on rows you are NOT reading. */
+  const draftText = !active && !typingLabel && draft?.body?.trim() ? draft.body.trim() : null
   const preview = typingLabel
+    || (draftText ? `Draft: ${draftText}` : null)
     || convo.lastMessagePreview
     || (convo.lastMessageId ? 'Message' : 'No messages yet')
 
@@ -173,25 +180,22 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
     },
   ]
 
+  const deleted = !typingLabel && !draftText && convo.lastMessagePreview === DELETED_PREVIEW
+  const isUnread = showBadge || showDot
+
   return (
-    <div className="cv-menu-host" ref={wrapRef}>
+    <div className="group/row relative">
       <div
         role="button"
         tabIndex={0}
-        className={
-          'cv-row' +
-          (active ? ' active' : '') +
-          (showBadge || showDot ? ' unread' : '') +
-          (convo.muted ? ' muted-row' : '')
-        }
+        data-nb-row=""
+        className={cn(ROW_CLS, 'pe-12', active && 'bg-accent hover:bg-accent')}
         onClick={() => onOpen(convo.id)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(convo.id) }
           /* Arrow roving between rows. Every row AND its ⋯ button are tab
-             stops (the button stays tabbable on purpose — chat.css keeps it
-             opacity-hidden, not display:none), so a 50-conversation rail was
-             ~100 Tab presses end to end. Arrows walk rows directly; Tab
-             still reaches the per-row menu. */
+             stops, so a 50-conversation rail was ~100 Tab presses end to end.
+             Arrows walk rows directly; Tab still reaches the per-row menu. */
           else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
             const list = e.currentTarget.closest('.chat-list')
             if (!list) return
@@ -206,123 +210,65 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
         }}
         aria-current={active ? 'true' : undefined}
       >
-        <div className="cv-av">
-          {convo.isGroup ? (
-            <span className="cv-medallion" aria-hidden="true">
-              {convo.avatarUrl
-                ? <img className="cv-medallion-img" src={convo.avatarUrl} alt=""/>
-                : <Icon name="users"/>}
-            </span>
-          ) : (
-            <Avatar
-              size={44}
-              src={peer?.profileImage || null}
-              initials={peer?.initials || '·'}
-              color={peer?.avc}
-            />
-          )}
-          {/* Presence renders only WHEN online — the thread header always
-              worked this way, but the rail drew a grey dot on every offline
-              DM too: a mark that meant nothing and diluted the green. The
-              sr-only twin gives the signal to screen readers, which the
-              aria-hidden dot never did. */}
-          {!convo.isGroup && online && (
-            <>
-              <span className="cv-dot on" aria-hidden="true"/>
-              <span className="sr-only">Online</span>
-            </>
-          )}
-          {/* Type seal: rides the corner the presence dot uses on a DM row —
-              a slot that is always free here, since groups have no presence. */}
-          {convo.isGroup && (
-            <span className="cv-kind" title="Group" aria-hidden="true">
-              <Icon name="users"/>
-            </span>
-          )}
-        </div>
+        {/* Presence renders only WHEN online; the sr-only twin inside ChatAvatar gives the signal to screen readers. */}
+        <ChatAvatar convo={convo} peer={peer} size={48} online={!convo.isGroup && !!online}/>
 
-        <div className="cv-body">
-          <div className="cv-line1">
-            <span className="cv-name" dir="auto">{convo.displayTitle}</span>
-            {/* The seal is decorative; this is where assistive tech learns
-                what kind of room the row opens. */}
-            {convo.isGroup && (
-              <span className="sr-only">(group)</span>
-            )}
-            {!convo.isGroup && peer?.verified && <Verify scholar={peer.role === 'SCHOLAR'}/>}
-            <span className="cv-time">{stampOf(convo.lastMessageAt)}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <span className={cn('min-w-0 truncate text-base text-foreground', isUnread ? 'font-bold' : 'font-semibold')} dir="auto">{convo.displayTitle}</span>
+            {/* This is where assistive tech learns what kind of room the row opens. */}
+            {convo.isGroup && <span className="sr-only">(group)</span>}
+            {!convo.isGroup && peer?.verified && <Verify/>}
+            {/* <Icon> takes only {name,className,style} — the sr-only text is the accessible name of these flags. */}
+            {convo.muted && <><span className="flex-none text-muted-foreground [&_.ico]:size-3.5"><Icon name="bell_off"/></span><span className="sr-only">Muted</span></>}
+            {convo.pinned && <><span className="flex-none text-muted-foreground [&_.ico]:size-3.5"><Icon name="pin"/></span><span className="sr-only">Pinned</span></>}
+            <span className={cn('ms-auto flex-none ps-2 text-xs tabular-nums', isUnread && !convo.muted ? 'font-semibold text-primary dark:text-accent-foreground' : 'text-muted-foreground')}>{stampOf(convo.lastMessageAt)}</span>
           </div>
-          <div className="cv-line2">
-            <span className={'cv-preview' + (isTyping ? ' typing' : '')} dir="auto">
-              {typingIcon && <Icon name={typingIcon} className="cv-typing-ico" aria-hidden="true"/>}
-              {preview}
+          <div className="mt-0.5 flex items-center gap-2">
+            <span dir="auto"
+              className={cn('flex min-w-0 flex-1 items-center gap-1 text-sm',
+                isTyping || draftText ? 'text-primary dark:text-accent-foreground' : isUnread ? 'font-medium text-foreground' : 'text-muted-foreground',
+                (isTyping || deleted) && 'italic')}>
+              {typingIcon && <span className="flex-none [&_.ico]:size-3.5"><Icon name={typingIcon}/></span>}
+              {deleted && <span className="flex-none [&_.ico]:size-3.5"><Icon name="block"/></span>}
+              <span className="min-w-0 truncate">{preview}</span>
               {isTyping && <span className="ch-ell" aria-hidden="true"/>}
             </span>
-            {/* <Icon> takes only {name,className,style} — a `title` prop was
-                silently dropped, so these state flags had no accessible name. */}
-            <span className="cv-flags">
-              {convo.pinned && <><Icon name="pin" aria-hidden="true"/><span className="sr-only">Pinned</span></>}
-              {convo.muted && <><Icon name="bell_off" aria-hidden="true"/><span className="sr-only">Muted</span></>}
-            </span>
-            {showBadge && (
-              /* keyed on the count: a changed number REMOUNTS the pill, which
-                 restarts the pop animation — the badge visibly "beats" as new
-                 messages land, with no JS animation code at all */
-              <span className="cv-badge" key={unread}>
-                <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>
-                <span className="sr-only">{unread} unread message{unread === 1 ? '' : 's'}</span>
+            {mentions > 0 && (
+              <span className="grid h-5 min-w-5 flex-none place-items-center rounded-full bg-primary px-1 text-micro font-bold leading-none text-primary-foreground">
+                <span aria-hidden="true">{mentionBadge(mentions)}</span>
+                <span className="sr-only">{mentions} unread mention{mentions === 1 ? '' : 's'}</span>
               </span>
             )}
-            {/* Large groups skip the exact counter server-side and send only
-                `hasUnread`, so this case gets a plain dot — not a middot glyph
-                stuffed into a count pill. */}
-            {showDot && <span className="cv-unread-dot" aria-hidden="true"/>}
+            {showBadge && (
+              /* keyed on the count: a changed number REMOUNTS the pill, so it visibly "beats" as new messages land */
+              <CountPill key={unread} muted={!!convo.muted} className="animate-in zoom-in-75 duration-200"
+                n={<><span aria-hidden="true">{unread > 99 ? '99+' : unread}</span><span className="sr-only">{unread} unread message{unread === 1 ? '' : 's'}</span></>}/>
+            )}
+            {/* Large groups skip the exact counter server-side and send only `hasUnread`, so this case gets a plain dot. */}
+            {showDot && <span className={cn('size-2.5 flex-none rounded-full', convo.muted ? 'bg-muted-foreground' : 'bg-primary')} aria-hidden="true"/>}
             {showDot && <span className="sr-only">Unread messages</span>}
           </div>
         </div>
       </div>
 
-      <button
-        type="button"
-        className="cv-menu-btn"
-        ref={menuBtnRef}
-        onClick={(e) => { e.stopPropagation(); setMenuOpen(v => !v) }}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        aria-label={`Actions for ${convo.displayTitle}`}
-      >
-        <Icon name="more"/>
-      </button>
-
-      <Popover
-        anchorRef={menuBtnRef}
-        open={menuOpen}
-        /* Focus returns to the trigger on ANY close (Escape, outside click,
-           item run) — the portalled menu's items unmount, and without this
-           the keyboard position simply evaporated. */
-        onClose={() => { setMenuOpen(false); menuBtnRef.current?.focus() }}
-        className="ch-hd-menu cv-menu"
-        ariaLabel="Conversation actions"
-        align="end"
-      >
-        <div role="none" className="ch-menu-rove" onKeyDown={onMenuKeys}>
-        {items.map((it, i) => (
-          <button
-            key={it.key}
-            type="button"
-            role="menuitem"
-            tabIndex={i === menuIdx ? 0 : -1}
-            ref={(el) => { itemRefs.current[i] = el }}
-            className={'ch-menu-item' + (it.danger ? ' danger' : '')}
-            onClick={(e) => { e.stopPropagation(); setMenuOpen(false); menuBtnRef.current?.focus(); it.run() }}
-            onMouseEnter={() => setMenuIdx(i)}
-          >
-            <Icon name={it.icon} className="sm"/>
-            <span>{it.label}</span>
+      {/* The row menu: every action the old popover had, as a shadcn menu (focus returns to the trigger on close). */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`Actions for ${convo.displayTitle}`}
+            className="absolute end-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-background text-foreground opacity-0 shadow-sm outline-none transition-opacity hover:bg-accent focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100 aria-expanded:opacity-100 pointer-coarse:bg-transparent pointer-coarse:opacity-100 pointer-coarse:shadow-none [&_.ico]:size-5">
+            <Icon name="more"/>
           </button>
-        ))}
-        </div>
-      </Popover>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56" aria-label="Conversation actions">
+          {items.map(it => (
+            <DropdownMenuItem key={it.key} variant={it.danger ? 'destructive' : 'default'} onSelect={() => it.run()}>
+              <Icon name={it.icon} className="size-4"/>
+              <span>{it.label}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }
@@ -330,6 +276,11 @@ function ConversationRow({ convo, active, typers, onOpen, onDeleted }) {
 export function ConversationList({
   conversations, loading, activeId, query, onOpen, onDeleted, emptyHint, emptyAction,
   hasMore, loadingMore, onLoadMore,
+  /* "Saved messages" (backend §15.4): pinned first when it exists; until it does, a static entry whose `onOpen`
+     creates it (GET /chat/saved creates on first call — so nothing is created just by visiting the inbox). */
+  savedEntry = null,
+  /* Map convId → { body } from lib/chatExtras.mergeDrafts. */
+  drafts = null,
 }) {
   const { typingIn, watchPresence, watchUsers } = useChat()
   const sentinelRef = React.useRef(null)
@@ -378,19 +329,24 @@ export function ConversationList({
       || (c.lastMessagePreview || '').toLowerCase().includes(q))
   }, [conversations, query])
 
-  const pinned = filtered.filter(c => c.pinned)
-  const rest = filtered.filter(c => !c.pinned)
+  const savedConvo = filtered.find(c => c.isSaved) || null
+  const pinned = withSavedFirst(filtered.filter(c => c.pinned && !c.isSaved), savedConvo)
+  const rest = filtered.filter(c => !c.pinned && !c.isSaved)
+  const showSavedEntry = !!savedEntry && !savedConvo && !conversations.some(c => c.isSaved)
+    && (!query || 'saved messages'.includes(query.trim().toLowerCase()))
 
-  if (loading && !conversations.length) return <div className="chat-list"><SkeletonRows/></div>
+  if (loading && !conversations.length) return <div className={LIST_CLS}><SkeletonRows/></div>
 
   if (!filtered.length) {
     return (
-      <div className="chat-list">
+      <div className={LIST_CLS}>
         <EmptyState
-          action={query ? null : emptyAction}
           icon="chat"
           title={query ? 'No matches' : 'No conversations yet'}
-          sub={query ? 'Try a different name or word.' : (emptyHint || 'Start a chat to see it here.')}
+          text={query ? 'Try a different name or word.' : (emptyHint || 'Start a chat to see it here.')}
+          action={!query && emptyAction ? (
+            <Button onClick={emptyAction.onClick}><Icon name={emptyAction.icon} className="size-4"/>{emptyAction.label}</Button>
+          ) : null}
         />
       </div>
     )
@@ -404,29 +360,37 @@ export function ConversationList({
       typers={typingIn(c.id)}
       onOpen={onOpen}
       onDeleted={onDeleted}
+      draft={drafts?.get(String(c.id)) || null}
     />
   )
 
+  const savedRow = showSavedEntry && (
+    <button type="button" className={ROW_CLS} onClick={savedEntry.onOpen}>
+      <ChatAvatar convo={{ isSaved: true }} size={48}/>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold text-foreground">Saved messages</span>
+        <span className="mt-0.5 block truncate text-sm text-muted-foreground">Notes and files only you can see</span>
+      </span>
+    </button>
+  )
+
   return (
-    <div className="chat-list" ref={scrollRef}>
+    <div className={LIST_CLS} ref={scrollRef}>
+      {savedRow}
       {!!pinned.length && (
         <>
-          <div className="chat-group-label">Pinned</div>
+          <div className={GROUP_LABEL_CLS}>Pinned</div>
           {pinned.map(renderRow)}
-          {!!rest.length && <div className="chat-group-label">All conversations</div>}
+          {!!rest.length && <div className={GROUP_LABEL_CLS}>All conversations</div>}
         </>
       )}
       {rest.map(renderRow)}
 
       {hasMore && !query && (
-        <div ref={sentinelRef} className="cv-more">
+        <div ref={sentinelRef} className="flex justify-center py-3">
           {loadingMore
-            ? <span className="cv-more-txt">Loading more…</span>
-            : (
-              <button type="button" className="ch-older-btn" onClick={() => onLoadMore?.()}>
-                Load more conversations
-              </button>
-            )}
+            ? <span className="text-sm text-muted-foreground">Loading more…</span>
+            : <Button variant="secondary" size="sm" onClick={() => onLoadMore?.()}>Load more conversations</Button>}
         </div>
       )}
     </div>

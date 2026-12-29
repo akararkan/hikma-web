@@ -1,0 +1,52 @@
+/* =========================================================
+   Search highlight tokens and the composer's tag help.  (docs/search/TAG_SEARCH.md, spec §9)
+
+   The search page, tag page, people rows and the search box are Tailwind now (docs/web/PORT_GUIDE.md): their old
+   .sr-* / .tg-* / .sk rules were removed with the markup. What stays here is what other code still uses: the match
+   highlight (.sr-hl, pinned by tests/search.test.js) and the composer's hashtag assist (.tc-*, not ported yet).
+
+   BRAND RULE — no yellow anywhere, including the match highlight. --search-highlight is a soft tint of the Oxford
+   Blue family (light: rgba(0,33,71,.14); dark: rgba(120,170,230,.28)). The global `<mark>` default is overridden for
+   .sr-hl so a browser's yellow marker can never appear here. A test (tests/search.test.js) fails if either token has
+   a yellow/amber hue.
+   ========================================================= */
+:root {
+  --search-highlight: rgba(0, 33, 71, 0.14);
+  --search-highlight-ink: var(--ink, #1c2330);
+  --sr-focus: var(--ox-blue-link, #1f5fa8);
+}
+:root[data-theme="dark"] {
+  --search-highlight: rgba(120, 170, 230, 0.28);
+  --search-highlight-ink: #f2f6fb;
+}
+
+.sr-hl,
+mark.sr-hl {
+  background: var(--search-highlight);
+  color: var(--search-highlight-ink);
+  border-radius: 3px;
+  padding: 0 .12em;
+  /* a highlight is not the only cue: a faint underline carries it for forced-colors / low-contrast screens */
+  text-decoration: underline;
+  text-decoration-color: var(--search-highlight);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .sr-hl, mark.sr-hl { background: Highlight; color: HighlightText; text-decoration: none; }
+}
+
+/* ---------- composer ---------- */
+.tc-wrap { position: relative; }
+.tc-pop { position: absolute; z-index: var(--z-dropdown, 1000); inset-inline-start: 0; top: calc(100% + 4px); min-width: 240px; max-width: 360px; list-style: none; margin: 0; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-lg); }
+.tc-opt { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+.tc-opt.on { background: var(--blue-wash); }
+.tc-opt small { margin-inline-start: auto; color: var(--muted-ink); }
+.tc-auto { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.tc-auto-label { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.tc-auto-chip { display: inline-flex; gap: 4px; align-items: center; border: 1px dashed var(--blue); background: transparent; color: var(--blue); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tc-auto-chip:hover { background: var(--blue-wash); }
+.tc-hint { font-size: 12px; color: var(--muted-ink); margin: 6px 0 0; }
+.tc-warn { font-size: 12.5px; margin: 6px 0 0; display: flex; gap: 6px; align-items: flex-start; color: var(--ink-soft); }
+.tc-warn.is-danger { color: var(--danger); }
+.tc-count { font-size: 12px; color: var(--muted-ink); margin-inline-start: auto; }

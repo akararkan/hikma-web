@@ -14,9 +14,11 @@
    the deduplicated union is shown above the stack.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Icon, Avatar, showToast } from '../ui.jsx'
-import { uiConfirm, uiPrompt } from '../Dialog.jsx'
-import { EmptyState, Loader, ErrorState } from '../states.jsx'
+import { uiConfirm, uiPrompt } from './dialogs.jsx'
+import { EmptyState, Loader, ErrorState } from './shared.jsx'
 import { api } from '../../api/index.js'
 import { SetCard, fmtDate } from './shared.jsx'
 
@@ -191,8 +193,8 @@ export function AudiencePanel() {
     <SetCard id="lists" icon="users" title="Custom audiences" sub={LISTS_SUB}>
       {error ? <ErrorState message="Could not load your audiences" onRetry={retry}/> : (
         <>
-          <div className="set-actions" style={{ marginBottom: 12 }}>
-            <button className="btn btn-primary btn-sm" onClick={createList}><Icon name="users" className="xs"/>New list</button>
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator py-3 first:border-t-0" style={{ marginBottom: 12 }}>
+            <Button size="sm" onClick={createList}><Icon name="users" className="xs"/>New list</Button>
           </div>
           {lists.length > 0 && (
             <p className={'stx-note ' + (unionSize === 0 ? 'warn' : 'info')} style={{ margin: '0 0 12px' }}>
@@ -209,7 +211,7 @@ export function AudiencePanel() {
             </p>
           )}
           {lists.length ? (
-            <div className="rail-list">
+            <div className="flex flex-col">
               {lists.map(l => {
                 const ids = Array.isArray(idsMap[l.id]) ? idsMap[l.id] : null
                 const rosterFailed = idsMap[l.id] === false
@@ -219,22 +221,22 @@ export function AudiencePanel() {
                 const addable = results.filter(u => !memberIds.has(u.id))
                 return (
                   <React.Fragment key={l.id}>
-                    <div className="rail-row">
-                      <div className="rail-info">
-                        <div className="rail-name"><b>{l.name}</b></div>
-                        <div className="rail-sub">
+                    <div className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-callout font-medium text-foreground"><b>{l.name}</b></div>
+                        <div className="truncate text-footnote text-muted-foreground">
                           {ids ? `${ids.length} ${ids.length === 1 ? 'person' : 'people'}`
                             : rosterFailed ? 'Members unavailable' : 'Loading…'}
                           {l.createdAt ? ` · created ${fmtDate(l.createdAt)}` : ''}
                         </div>
                       </div>
-                      <button className="btn btn-ghost btn-sm" aria-label={open ? `Collapse ${l.name}` : `Expand ${l.name}`}
+                      <Button variant="ghost" size="sm" aria-label={open ? `Collapse ${l.name}` : `Expand ${l.name}`}
                         onClick={() => toggleOpen(l.id)}>
                         <Icon name={open ? 'chevup' : 'chevdown'} className="xs"/>
-                      </button>
-                      <button className="btn btn-ghost btn-sm" aria-label={`Delete ${l.name}`} onClick={() => deleteList(l)}>
+                      </Button>
+                      <Button variant="ghost" size="sm" aria-label={`Delete ${l.name}`} onClick={() => deleteList(l)}>
                         <Icon name="trash" className="xs"/>
-                      </button>
+                      </Button>
                     </div>
                     {open && (
                       <div style={{ padding: '4px 0 12px' }}>
@@ -249,31 +251,31 @@ export function AudiencePanel() {
                             sheet pins a `.card-pad > .cmt-box` to the bottom of the viewport
                             as a composer bar, which detached this field from its list. */}
                         <div className="stx-search">
-                          <input className="field" type="search" aria-label={`Search people to add to ${l.name}`}
+                          <Input type="search" aria-label={`Search people to add to ${l.name}`}
                             placeholder="Search people to add…" value={q} onChange={e => searchUsers(e.target.value)}/>
                         </div>
                         {q && addable.length > 0 && (
-                          <div className="rail-list" style={{ marginBottom: 10 }}>
+                          <div className="flex flex-col" style={{ marginBottom: 10 }}>
                             {addable.map(u => (
-                              <div key={u.id} className="rail-row">
+                              <div key={u.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
                                 <Avatar initials={u.initials} color={u.avc} size={36} src={u.profileImage}/>
-                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
-                                <button className="btn btn-primary btn-sm" onClick={() => addMember(l.id, u)}><Icon name="follow" className="xs"/>Add</button>
+                                <div className="min-w-0 flex-1"><div className="truncate text-callout font-medium text-foreground"><b>{u.full}</b></div><div className="truncate text-footnote text-muted-foreground"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+                                <Button size="sm" onClick={() => addMember(l.id, u)}><Icon name="follow" className="xs"/>Add</Button>
                               </div>
                             ))}
                           </div>
                         )}
                         {!members ? <Loader label="Loading members…"/> : members.length ? (
-                          <div className="rail-list">
+                          <div className="flex flex-col">
                             {members.map(u => (
-                              <div key={u.id} className="rail-row">
+                              <div key={u.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
                                 <Avatar initials={u.initials} color={u.avc} size={40} src={u.profileImage}/>
-                                <div className="rail-info"><div className="rail-name"><b>{u.full}</b></div><div className="rail-sub">@{u.handle}</div></div>
-                                <button className="btn btn-secondary btn-sm" onClick={() => removeMember(l.id, u)}>Remove</button>
+                                <div className="min-w-0 flex-1"><div className="truncate text-callout font-medium text-foreground"><b>{u.full}</b></div><div className="truncate text-footnote text-muted-foreground"><bdi dir="ltr">@{u.handle}</bdi></div></div>
+                                <Button variant="outline" size="sm" onClick={() => removeMember(l.id, u)}>Remove</Button>
                               </div>
                             ))}
                           </div>
-                        ) : <p className="muted text-sm">No one here yet. Search above to add people.</p>}
+                        ) : <p className="text-muted-foreground text-sm">No one here yet. Search above to add people.</p>}
                         </>)}
                       </div>
                     )}

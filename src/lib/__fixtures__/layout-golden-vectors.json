@@ -1,0 +1,2992 @@
+{
+ "version": 1,
+ "note": "Golden vectors for resolveMediaLayout (docs/create/CREATE_FLOW.md section 7.4). Authored by an independent Python port; the Java MediaLayout and the web/mobile ports must all agree. Ratios are rounded to 4 decimals, heights to 1 decimal.",
+ "constants": {
+  "minRatio": 0.75,
+  "maxRatio": 1.91,
+  "panThreshold": 2.5,
+  "maxFrameHeightShare": 0.8,
+  "sameShapeEps": 0.01,
+  "referenceWidth": 390,
+  "referenceViewportHeight": 844,
+  "reelMaxSeconds": 90
+ },
+ "cases": [
+  {
+   "name": "single 1:1 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 4:5 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 487.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 3:4 photo (the tallest allowed)",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 3000,
+      "height": 4000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 4:3 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 4000,
+      "height": 3000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.3333,
+    "frameHeight": 292.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 3:2 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 3000,
+      "height": 2000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.5,
+    "frameHeight": 260.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 16:9 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1920,
+      "height": 1080
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.7778,
+    "frameHeight": 219.4,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 1.91:1 photo (the widest allowed)",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1910,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "single 16:9 video autoplays",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 1920,
+      "height": 1080,
+      "durationMs": 12000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.7778,
+    "frameHeight": 219.4,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 0,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "inside-range item ignores a FILL choice (stays original)",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "FILL"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "9:16 photo defaults to FIT with a blurred backdrop",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "9:16 photo FILL",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920
+     }
+    ],
+    "options": {
+     "option": "FILL"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FILL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "9:16 photo EXPAND (clamped to 80% of the viewport)",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "EXPAND",
+    "frameRatio": 0.5776,
+    "frameHeight": 675.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": true,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "long screenshot 1:6 EXPAND",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 500,
+      "height": 3000
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "EXPAND",
+    "frameRatio": 0.5776,
+    "frameHeight": 675.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": true,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "tall photo EXPAND on a short viewport",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 500
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "EXPAND",
+    "frameRatio": 0.975,
+    "frameHeight": 400.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": true,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "long screenshot 1:6 SPLIT into slides",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 500,
+      "height": 3000
+     }
+    ],
+    "options": {
+     "option": "SPLIT"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "SPLIT",
+    "frameRatio": 0.8333,
+    "frameHeight": 468.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.0,
+       1,
+       0.2
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.2,
+       1,
+       0.2
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.4,
+       1,
+       0.2
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.6,
+       1,
+       0.2
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 4,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.8,
+       1,
+       0.2
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "tall 0.7 photo SPLIT into two slides",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 700,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "SPLIT"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "SPLIT",
+    "frameRatio": 1.4,
+    "frameHeight": 278.6,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.0,
+       1,
+       0.5
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0,
+       0.5,
+       1,
+       0.5
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "per-item fitMode FILL picks the FILL option",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920,
+      "fitMode": "FILL"
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FILL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "21:9 photo defaults to FIT",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 2100,
+      "height": 900
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "21:9 photo FILL",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 2100,
+      "height": 900
+     }
+    ],
+    "options": {
+     "option": "FILL"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FILL",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "2:1 photo (wide, not very wide) FIT",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 2000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "panorama 4:1 PAN",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 4000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "PAN"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "PAN",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": 426.8
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "panorama 4:1 SPLIT into slides",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 4000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "SPLIT"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "SPLIT",
+    "frameRatio": 1.3333,
+    "frameHeight": 292.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0.0,
+       0,
+       0.3333,
+       1
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0.3333,
+       0,
+       0.3333,
+       1
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": [
+       0.6667,
+       0,
+       0.3333,
+       1
+      ],
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "panorama 4:1 defaults to FIT",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 4000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "9:16 video FIT, tap to expand, Reel suggested",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 1080,
+      "height": 1920,
+      "durationMs": 14200
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": true,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 0,
+    "suggestReel": true
+   }
+  },
+  {
+   "name": "9:16 video longer than 90 s is not suggested as a Reel",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 1080,
+      "height": 1920,
+      "durationMs": 120000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": true,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 0,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "9:16 video FILL",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 1080,
+      "height": 1920,
+      "durationMs": 14200
+     }
+    ],
+    "options": {
+     "option": "FILL"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FILL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": true,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 0,
+    "suggestReel": true
+   }
+  },
+  {
+   "name": "21:9 video FIT",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 2100,
+      "height": 900,
+      "durationMs": 8000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "FIT",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 0,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "EXPAND is not offered for video",
+   "input": {
+    "items": [
+     {
+      "kind": "VIDEO",
+      "width": 1080,
+      "height": 1920,
+      "durationMs": 5000
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "PAN is not offered below 2.5:1",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 2000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "PAN"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "EXPAND is not offered for a wide photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 2100,
+      "height": 900
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "SPLIT is not offered for an in-range photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "SPLIT"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "EXPAND is not offered inside the range",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "option": "EXPAND"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "carousel FIRST: 4:5 first, a 9:16 video fitted, a 1:1 fitted",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1080,
+      "height": 1920,
+      "durationMs": 9000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 487.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 1,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel FIRST: first item outside the range is clamped",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1080,
+      "height": 1920
+     },
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel FIRST: matching items need no backdrop",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1600,
+      "height": 2000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 487.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel TALLEST",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1920,
+      "height": 1080
+     }
+    ],
+    "options": {
+     "frameMode": "TALLEST"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 487.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel TALLEST clamps a very tall item",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 500,
+      "height": 3000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "frameMode": "TALLEST"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.75,
+    "frameHeight": 520.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel SQUARE",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1920,
+      "height": 1080
+     }
+    ],
+    "options": {
+     "frameMode": "SQUARE"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel LANDSCAPE",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1910,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "frameMode": "LANDSCAPE"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 1.91,
+    "frameHeight": 204.2,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "BLUR",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel with a per-item FILL",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000,
+      "fitMode": "FILL"
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 487.5,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel of ten photos",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 4,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 5,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 6,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 7,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 8,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 9,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "carousel: only the first video autoplays",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1000,
+      "height": 1000,
+      "durationMs": 3000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1000,
+      "height": 1000,
+      "durationMs": 3000
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "CAROUSEL",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 1,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid of 2 portrait photos goes side by side",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       1
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       1
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid of 2 landscape photos is stacked",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1920,
+      "height": 1080
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1600,
+      "height": 900
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       1,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       1,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid of 2 mixed photos goes side by side",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1920,
+      "height": 1080
+     },
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       1
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       1
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid of 3: one large, two small",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       1
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid of 4: two by two",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid never autoplays more than one video",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1000,
+      "height": 1000,
+      "durationMs": 2000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1000,
+      "height": 1000,
+      "durationMs": 2000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "GRID",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": 1,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "grid needs at most 4 items",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "grid needs at least 2 items",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "GRID"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "mosaic of 5 shows +1",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "MOSAIC"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "MOSAIC",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": 1,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "mosaic of 10 shows +6",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "MOSAIC"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "MOSAIC",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": 6,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "mosaic autoplay looks only at the visible cells",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "VIDEO",
+      "width": 1000,
+      "height": 1000,
+      "durationMs": 2000
+     }
+    ],
+    "options": {
+     "mode": "MOSAIC"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expected": {
+    "mode": "MOSAIC",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 1,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 2,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     },
+     {
+      "index": 3,
+      "fit": "FILL",
+      "backdrop": "NONE",
+      "rect": [
+       0.5,
+       0.5,
+       0.5,
+       0.5
+      ],
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": 1,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "mosaic needs at least 5 items",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "MOSAIC"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "SINGLE needs exactly one item",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     },
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {
+     "mode": "SINGLE"
+    },
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  },
+  {
+   "name": "container width 600 on a 4:5 photo",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 800,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 600,
+    "viewportHeight": 1000
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 0.8,
+    "frameHeight": 750.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "container width 0 falls back to the reference width",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 1000,
+      "height": 1000
+     }
+    ],
+    "options": {},
+    "containerWidth": 0,
+    "viewportHeight": 0
+   },
+   "expected": {
+    "mode": "SINGLE",
+    "option": "ORIGINAL",
+    "frameRatio": 1.0,
+    "frameHeight": 390.0,
+    "cells": [
+     {
+      "index": 0,
+      "fit": "FIT",
+      "backdrop": "NONE",
+      "rect": null,
+      "part": null,
+      "fade": false,
+      "tapToExpand": false,
+      "moreCount": null,
+      "panDistance": null
+     }
+    ],
+    "autoplayIndex": null,
+    "suggestReel": false
+   }
+  },
+  {
+   "name": "zero-sized item",
+   "input": {
+    "items": [
+     {
+      "kind": "IMAGE",
+      "width": 0,
+      "height": 100
+     }
+    ],
+    "options": {},
+    "containerWidth": 390,
+    "viewportHeight": 844
+   },
+   "expectedError": "LAYOUT_INVALID"
+  }
+ ]
+}

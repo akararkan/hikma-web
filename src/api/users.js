@@ -1,12 +1,11 @@
 /* =========================================================
    Users service — /api/v1/users  (full USER_API.md coverage)
    Identity, public profiles + stats, social graph, suggestions,
-   close friends, links / contacts / specializations, avatar /
+   close friends, links / contacts, avatar /
    cover, email preferences.
    ========================================================= */
 import { http } from './http.js'
 import { userFrom, followSuggestionFrom, userStatsFrom } from './adapters.js'
-import { specializationsTo } from './taxonomy.js'
 
 const page = (res, map) => ({
   items: (res?.content || res || []).map(map),
@@ -26,10 +25,9 @@ export const users = {
      hydrates a full Page<UserResponse>. Blank `q` lists all active users.
      Returns the PAGE envelope — a picker that throws away `total`/`hasMore`
      can't page, and this endpoint is the only people surface that can. */
-  async search(q, { page: p = 0, size = 20, eligibleContributor, signal } = {}) {
+  async search(q, { page: p = 0, size = 20, signal } = {}) {
     const res = await http.get('/api/v1/users/search', {
       q: q || undefined, page: p, size,
-      eligibleContributor: eligibleContributor || undefined,   // → RESEARCHER | SCHOLAR only
     }, { signal })                                             // live-typing pickers must cancel
     return page(res, userFrom)
   },
@@ -87,17 +85,6 @@ export const users = {
   removeAvatar()     { return http.del('/api/v1/users/me/profile/avatar') },                                            // §10.5
   uploadCover(file)  { const fd = new FormData(); fd.append('image', file); return http.upload('/api/v1/users/me/profile/cover', fd) },   // §10.6
   removeCover()      { return http.del('/api/v1/users/me/profile/cover') },                                             // §10.7
-  /* §10.8 / TAXONOMY §3.1 — REPLACE-ALL: the body is the complete new list and
-     anything missing from it is removed; `[]` clears. Position is the
-     displayOrder, so callers hand over an ordered list of topic ids (or topic
-     rows) and never hand-number anything. Transactional server-side: one
-     unknown topicId 404s the whole request and nothing is applied. */
-  async updateSpecializations(specializations) {
-    const body = { specializations: specializationsTo(specializations) }
-    return userFrom(await http.patch('/api/v1/users/me/profile/specializations', body))
-  },
-  /** Clear every specialization (the documented `[]` case), spelled out. */
-  async clearSpecializations() { return this.updateSpecializations([]) },
 
   /* ---- profile links (§9.7-9.9) ---- */
   addLink(body)            { return http.post('/api/v1/users/me/links', body) },               // { platform, description, url, isPublic, displayOrder }
@@ -122,6 +109,19 @@ export const users = {
   async blocked(opts)       { const r = await http.get('/api/v1/users/me/blocked', opts); return (r?.content || r || []).map(userFrom) },     // §11.7
   async restricted(opts)    { const r = await http.get('/api/v1/users/me/restricted', opts); return (r?.content || r || []).map(userFrom) },  // §11.10
 
+  /* ---- private accounts & follow requests (backend docs/privacy/PRIVATE_ACCOUNTS.md) ---- */
+  accountPrivacy()             { return http.get('/api/v1/settings/privacy/account') },                  // { accountPrivacy, autoApproveOnPublic, pendingRequests }
+  setAccountPrivacy(body)      { return http.put('/api/v1/settings/privacy/account', body) },            // + approvedOnSwitch
+  cancelFollowRequest(id)      { return http.del(`/api/v1/users/${id}/follow-request`) },                // 204, idempotent
+  followStates(ids)            { return http.get('/api/v1/users/follow-states', { ids: (ids || []).join(',') }) }, // { states, private }
+  followRequests(opts)         { return http.get('/api/v1/users/me/follow-requests', opts) },            // Page<{requesterId, username, displayName, avatarUrl, verified, requestedAt, followState}>
+  followRequestsCount()        { return http.get('/api/v1/users/me/follow-requests/count') },            // { count }
+  sentFollowRequests(opts)     { return http.get('/api/v1/users/me/follow-requests/sent', opts) },
+  approveFollowRequest(id)     { return http.post(`/api/v1/users/me/follow-requests/${id}/approve`, {}) },
+  declineFollowRequest(id)     { return http.post(`/api/v1/users/me/follow-requests/${id}/decline`, {}) },
+  approveAllFollowRequests()   { return http.post('/api/v1/users/me/follow-requests/approve-all', {}) }, // { approved }
+  removeFollower(id)           { return http.del(`/api/v1/users/me/followers/${id}`) },                  // 204, silent
+
   /* ---- people suggestions (§11.12-11.14) — hydrated, self-excluded, carry isFollowing ---- */
   async suggestions({ limit = 20 } = {}) {                                                      // §11.12 (auto-falls back to who-to-follow)
     const rows = await http.get('/api/v1/users/me/suggestions', { limit })
@@ -140,8 +140,8 @@ export const users = {
   /* ---- contact matching (friend-suggestion CONTACTS signal) --------------
      The strongest cold-start signal there is, and the most sensitive: the
      server must never receive an address book, so it receives only SHA-256
-     hashes (see lib/contactHash.js for the normalisation contract — get it
-     wrong and every hash silently matches nothing).
+     hashes. (The web no longer uploads an address book at all — see api/onboarding.js:
+     one number at a time through /me/contacts/lookup. These routes stay for old callers.)
 
      Three properties worth knowing at the call site:
        · each sync REPLACES the previous upload — it is a snapshot, not a
@@ -156,7 +156,7 @@ export const users = {
      into an unmetered membership oracle. Kept only so an old caller does not
      break; do not wire anything new to them. */
   contacts: {
-    /** @param hashes hex SHA-256 strings from lib/contactHash → { stored, matched } */
+    /** @param hashes hex SHA-256 strings → { stored, matched } */
     async sync(hashes) {
       const res = await http.post('/api/v1/users/contacts/sync', { hashes: hashes || [] })
       return { stored: res?.stored ?? 0, matched: res?.matched ?? 0 }

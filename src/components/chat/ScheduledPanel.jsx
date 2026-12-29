@@ -18,6 +18,7 @@ import React from 'react'
 import { Icon } from '../ui.jsx'
 import { EmptyState } from '../states.jsx'
 import { uiConfirm } from '../Dialog.jsx'
+import { validateScheduleTime, toLocalInputValue, fromLocalInputValue } from '../../lib/chatExtras.js'
 
 /** ISO → "Tomorrow 09:00" / "Thu 14:30" / "3 Sep 14:30". */
 function whenLabel(iso) {
@@ -41,7 +42,39 @@ const STATUS_COPY = {
   FAILED:    { label: 'Failed',   tone: 'bad' },
 }
 
-export function ScheduledPanel({ rows = [], onClose, onCancel }) {
+/** Inline edit (time + text). There is no edit endpoint: the page cancels and re-schedules (api.chat.scheduled.reschedule). */
+function EditRow({ row, onSave, onDone }) {
+  const [when, setWhen] = React.useState(() => toLocalInputValue(row.scheduledAt))
+  const [body, setBody] = React.useState(row.body || '')
+  const [err, setErr] = React.useState(null)
+  const [busy, setBusy] = React.useState(false)
+  const save = async () => {
+    const iso = fromLocalInputValue(when)
+    const problem = validateScheduleTime(iso)
+    if (problem) { setErr(problem); return }
+    if (row.type === 'TEXT' && !body.trim()) { setErr('Write something to send.'); return }
+    setBusy(true)
+    const ok = await onSave(row, { scheduledAt: iso, body: row.type === 'TEXT' ? body.trim() : undefined })
+    setBusy(false)
+    if (ok) onDone()
+  }
+  return (
+    <div className="ch-schededit">
+      <input type="datetime-local" className="field" aria-label="New time" value={when} onChange={(e) => setWhen(e.target.value)}/>
+      {row.type === 'TEXT' && (
+        <textarea className="field" aria-label="Message" rows={2} value={body} onChange={(e) => setBody(e.target.value)} dir="auto"/>
+      )}
+      {err && <p className="ev-err" role="alert">{err}</p>}
+      <div className="ev-actions">
+        <button type="button" className="btn btn-ghost" onClick={onDone} disabled={busy}>Cancel</button>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+      </div>
+    </div>
+  )
+}
+
+export function ScheduledPanel({ rows = [], onClose, onCancel, onEdit, title = 'Scheduled', convoTitle, onOpenConversation }) {
+  const [editingId, setEditingId] = React.useState(null)
   React.useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
     window.addEventListener('keydown', onKey)
@@ -61,7 +94,7 @@ export function ScheduledPanel({ rows = [], onClose, onCancel }) {
   return (
     <div className="ch-search ch-sched" role="region" aria-label="Scheduled messages">
       <div className="ch-search-head">
-        <h3><Icon name="calendar" className="sm"/>Scheduled</h3>
+        <h3><Icon name="calendar" className="sm"/>{title}</h3>
         <button className="icon-btn" onClick={onClose} aria-label="Close scheduled messages" title="Close">
           <Icon name="close" className="sm"/>
         </button>
@@ -94,10 +127,24 @@ export function ScheduledPanel({ rows = [], onClose, onCancel }) {
                         <span className={'ch-schedrow-tag ' + st.tone}>{st.label}</span>
                       )}
                     </div>
+                    {convoTitle && row.conversationId && (
+                      <button type="button" className="ch-schedrow-convo" onClick={() => onOpenConversation?.(row.conversationId)}>
+                        {convoTitle(row) || 'Open conversation'}
+                      </button>
+                    )}
                     <div className="ch-schedrow-body" dir="auto">
                       {row.body || { IMAGE: 'Photo', VIDEO: 'Video', VOICE: 'Voice message', FILE: 'File' }[row.type] || 'Message'}
                     </div>
+                    {editingId === row.id && (
+                      <EditRow row={row} onSave={onEdit} onDone={() => setEditingId(null)}/>
+                    )}
                   </div>
+                  {row.pending && onEdit && editingId !== row.id && (
+                    <button type="button" className="ch-schedrow-x" onClick={() => setEditingId(row.id)}
+                      aria-label="Edit this scheduled message" title="Edit">
+                      <Icon name="edit" className="sm"/>
+                    </button>
+                  )}
                   {row.pending && (
                     <button type="button" className="ch-schedrow-x" onClick={() => drop(row)}
                       aria-label="Cancel this scheduled message" title="Cancel">

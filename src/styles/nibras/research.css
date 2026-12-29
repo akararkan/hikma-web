@@ -1,0 +1,102 @@
+/* research — styles for parts of this area that are restyled rather than rewritten. Theme variables and logical properties only.
+
+   The research list and the paper page are plain Tailwind and need nothing here. This sheet dresses the one part
+   that keeps its old markup: the research composer (components/ResearchComposeModal.jsx, `.rm-*`).
+
+   How: the composer's old rules (styles-user.css, warm/research.css) and the editors inside it (rich text, tags,
+   sources) read the old palette names. Inside the composer those names are pointed at the theme, so the whole
+   subtree follows light and dark without touching the old sheets. The few places where an old rule wrote a literal
+   colour are then set explicitly. Nothing outside `.rm-overlay` is affected. */
+
+.rm-overlay,
+.rm-overlay .rm-app {
+  --studio: var(--sunken);
+  --paper: var(--background);
+  --paper-2: var(--muted);
+  --card-2: var(--muted);
+  --line: var(--border);
+  --line-soft: var(--separator);
+  --ink: var(--foreground);
+  --ink-2: var(--foreground);
+  --ink-soft: var(--text-secondary);
+  --muted-ink: var(--muted-foreground);
+  --rubric: var(--link);
+  --navy: var(--primary);
+  --navy-deep: var(--primary);
+  --emerald: var(--primary);
+  --emerald-deep: var(--primary);
+  --emerald-bright: var(--link);
+  --blue: var(--ring);
+  --blue-wash: var(--accent);
+  --wash: var(--accent);
+  --brass: var(--link);
+  --gold: var(--link);
+  --gold-deep: var(--accent-foreground);
+  --gold-wash: var(--accent);
+  --rose: var(--danger);
+  --good: var(--success);
+  --good-wash: var(--success-soft);
+}
+
+.rm-overlay .rm-app { background: var(--sunken); color: var(--foreground); }
+
+/* top bar: page colour, see-through; its buttons are pills like every other button */
+.rm-overlay .rm-top { background: color-mix(in oklab, var(--background) 90%, transparent); border-block-end-color: var(--border); }
+.rm-overlay .rm-back,
+.rm-overlay .rm-cancel,
+.rm-overlay .rm-cta,
+.rm-overlay .rm-promo-btn,
+.rm-overlay .rm-cv-btn { border-radius: var(--r-pill); }
+.rm-overlay .rm-back:hover:not(:disabled),
+.rm-overlay .rm-cancel:hover:not(:disabled),
+.rm-overlay .rm-promo-btn:hover { border-color: var(--input); background: var(--accent); color: var(--accent-foreground); }
+.rm-overlay .rm-cta { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+.rm-overlay .rm-cta:hover:not(:disabled) { background: color-mix(in oklab, var(--primary) 90%, var(--background)); }
+.rm-overlay .rm-top-badge { border-radius: var(--r-pill); }
+
+/* form controls */
+.rm-overlay .rm-app .inp,
+.rm-overlay .rm-search { border-color: var(--input); border-radius: var(--r-md); background: var(--background); color: var(--foreground); }
+.rm-overlay .rm-app .inp:focus,
+.rm-overlay .rm-search:focus-within { border-color: var(--ring); box-shadow: 0 0 0 0.1875rem color-mix(in oklab, var(--ring) 25%, transparent); }
+.rm-overlay .rm-app .inp::placeholder,
+.rm-overlay .rm-mast-title::placeholder { color: var(--placeholder); }
+.rm-overlay .rm-mast-title { caret-color: var(--primary); color: var(--foreground); }
+
+/* cover + promo + files */
+.rm-overlay .rm-cover-empty { background: var(--muted); border-color: var(--input); }
+.rm-overlay .rm-cover-empty:hover { border-color: var(--ring); }
+.rm-overlay .rm-cover-scrim { background: var(--scrim); }
+.rm-overlay .rm-cv-btn { background: var(--background); color: var(--foreground); }
+.rm-overlay .rm-promo-vid { background: var(--muted); }
+.rm-overlay .rm-promo-thumb { color: var(--primary-foreground); }
+.rm-overlay .rm-file-add { border-color: var(--input); }
+.rm-overlay .rm-file-add:hover { border-color: var(--ring); background: var(--accent); }
+.rm-overlay .rm-file-ic,
+.rm-overlay .rm-src-badge { background: var(--accent); color: var(--accent-foreground); }
+.rm-overlay .rm-src-item:hover,
+.rm-overlay .rm-cand:hover { background: var(--muted); }
+
+/* publication rail */
+.rm-overlay .rm-seg { background: var(--muted); }
+.rm-overlay .rm-sched-ring { border-color: var(--input); }
+.rm-overlay .rm-switch { background: var(--input); }
+.rm-overlay .rm-switch.on { background: var(--primary); }
+.rm-overlay .rm-switch-knob { background: var(--background); box-shadow: var(--shadow-sm); }
+.rm-overlay .rm-rail-ck,
+.rm-overlay .rm-step.done .rm-step-ic { background: var(--primary); color: var(--primary-foreground); }
+.rm-overlay .rm-step.failed .rm-step-ic { background: var(--danger); color: var(--background); }
+.rm-overlay .rm-scrim { background: var(--scrim); }
+.rm-overlay .rm-secrule { background: var(--border); }
+.rm-overlay .rm-abstract { border-inline-start-color: var(--primary); }
+.rm-overlay .rm-empty-hint { background: var(--accent); color: var(--accent-foreground); border-radius: var(--r-card); }
+
+/* the rich-text toolbar inside the composer */
+.rm-overlay .rm-app .rte-tools { background: var(--muted); border-block-end-color: var(--separator); }
+.rm-overlay .rm-app .rte-tool.on,
+.rm-overlay .rm-app .rte-tool.on:hover { background: var(--accent); color: var(--accent-foreground); box-shadow: none; }
+
+/* The paper page has no rules and no outlined boxes in its reading column (owner, 2026-12-29): the headings inside the
+   abstract and description lose their underline, and a source is a soft filled row, not a bordered one. */
+#rd-abstract .prose h2, #rd-description .prose h2 { border-block-end: 0; padding-block-end: 0; }
+#rd-sources .src-row { border-color: transparent; }

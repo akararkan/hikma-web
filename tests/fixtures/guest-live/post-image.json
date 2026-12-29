@@ -1,0 +1,44 @@
+{
+ "id": "4a651609-843a-41a3-a7ce-32595e87a448",
+ "kind": "post",
+ "caption": "Faisal Mosque in Islamabad was designed by the Turkish architect Vedat Dalokay, financed by Saudi Arabia's King Faisal and completed in 1986. One building, three countries: its tent-shaped hall and four pencil minarets sit against the Margalla Hills.\n\n#FaisalMosque #Islamabad #Pakistan #Türkiye\n\nPhoto: Ali Mujtaba · CC BY-SA 4.0 · Wikimedia Commons",
+ "language": "en",
+ "likeCount": 18,
+ "commentCount": 4,
+ "publishedAt": "2026-12-17T11:42:24.859Z",
+ "indexable": true,
+ "media": [
+  {
+   "position": 0,
+   "kind": "image",
+   "url": "/api/v1/media/media/af5dcdd9-c79e-4ad4-822d-4460d400bcea/jpeg_1080.jpg",
+   "width": 1280,
+   "height": 853
+  }
+ ],
+ "tags": [
+  {
+   "tag": "faisalmosque",
+   "displayName": "FaisalMosque"
+  },
+  {
+   "tag": "islamabad",
+   "displayName": "Islamabad"
+  },
+  {
+   "tag": "pakistan",
+   "displayName": "Pakistan"
+  },
+  {
+   "tag": "türkiye",
+   "displayName": "Türkiye"
+  }
+ ],
+ "author": {
+  "id": "34cf8739-bad1-4514-92cc-390317b154c6",
+  "username": "indus_report",
+  "displayName": "Indus Report",
+  "avatarUrl": "/api/v1/media/media/5b9bfde1-744a-4c3a-aabc-62bba8efb1b5/avatar_512.jpg",
+  "verified": false
+ }
+}

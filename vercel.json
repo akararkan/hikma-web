@@ -3,7 +3,6 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
-
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -14,17 +13,139 @@
       "destination": "https://irc-bakend-production.up.railway.app/uploads/:path*"
     },
     {
+      "source": "/robots.txt",
+      "destination": "https://irc-bakend-production.up.railway.app/robots.txt"
+    },
+    {
+      "source": "/sitemap-index.xml",
+      "destination": "https://irc-bakend-production.up.railway.app/sitemap-index.xml"
+    },
+    {
+      "source": "/sitemap-:kind(posts|profiles)-:n(\\d+).xml",
+      "destination": "https://irc-bakend-production.up.railway.app/sitemap-:kind-:n.xml"
+    },
+    {
+      "source": "/.well-known/:path*",
+      "destination": "https://irc-bakend-production.up.railway.app/.well-known/:path*"
+    },
+    {
+      "source": "/reels",
+      "destination": "/api/ssr?path=/reels"
+    },
+    {
+      "source": "/reels/:id",
+      "destination": "/api/ssr?path=/reels/:id"
+    },
+    {
+      "source": "/p/:id",
+      "destination": "/api/ssr?path=/p/:id"
+    },
+    {
+      "source": "/posts/:id",
+      "destination": "/api/ssr?path=/posts/:id"
+    },
+    {
+      "source": "/u/:username",
+      "destination": "/api/ssr?path=/u/:username"
+    },
+    {
+      "source": "/tags/:tag",
+      "destination": "/api/ssr?path=/tags/:tag"
+    },
+    {
+      "source": "/tag/:tag",
+      "destination": "/api/ssr?path=/tag/:tag"
+    },
+    {
+      "source": "/:page(about|terms|privacy|help)",
+      "destination": "/api/ssr?path=/:page"
+    },
+    {
+      "source": "/help/report",
+      "destination": "/api/ssr?path=/help/report"
+    },
+    {
+      "source": "/:section(shop|store)/:rest*",
+      "destination": "/api/ssr?path=/:section/:rest*"
+    },
+    {
+      "source": "/:section(chat|chats|me|profile|activity|notifications|create|settings|saved|cart|qna|research|follow-requests|people|stories|join|qr|admin)/:rest*",
+      "destination": "/api/ssr?path=/:section/:rest*"
+    },
+    {
       "source": "/((?!api|uploads|assets|_next|favicon|.*\\.).*)",
       "destination": "/index.html"
     }
   ],
-
   "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=3600"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-index.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=3600"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap-:kind(posts|profiles)-:n(\\d+).xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=3600"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(ika-logo.png|favicon.svg|icons.svg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(brand|sounds)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/ssr.js": {
+      "includeFiles": "dist/index.html",
+      "maxDuration": 10
+    }
+  }
 }

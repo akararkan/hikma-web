@@ -16,7 +16,9 @@ import { useNavigate } from 'react-router-dom'
 import { Icon } from '../ui.jsx'
 import { api } from '../../api/index.js'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { SetCard, fmtBytes, fmtWhen, Skeleton } from './shared.jsx'
+import { fmtBytes, fmtWhen, Skeleton, Chip } from './shared.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
 
 const JOB_KEY_PREFIX = 'ika_export_job_'
 const LEVEL_LABELS = { LOW: 'At risk', MEDIUM: 'Fair', HIGH: 'Strong', EXCELLENT: 'Excellent' }
@@ -24,18 +26,22 @@ const LEVEL_LABELS = { LOW: 'At risk', MEDIUM: 'Fair', HIGH: 'Strong', EXCELLENT
 /** One status tile. `state` is 'loading' | 'ok' | 'unavailable'. */
 function Tile({ state, icon, label, value, sub, chip, attn, onClick, actionLabel }) {
   return (
-    <button type="button" className={'stx-tile' + (attn ? ' attn' : '')} onClick={onClick}
-      aria-label={`${label}: ${state === 'ok' ? (typeof value === 'string' ? value : '') : 'unavailable'}. ${actionLabel || 'Open'}`}>
-      <span className="stx-tile-top"><Icon name={attn ? 'alert' : icon}/>{label}</span>
+    <button type="button" onClick={onClick}
+      aria-label={`${label}: ${state === 'ok' ? (typeof value === 'string' ? value : '') : 'unavailable'}. ${actionLabel || 'Open'}`}
+      className={cn('flex min-h-28 flex-col items-start gap-1.5 rounded-card border bg-card p-4 text-start outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring',
+        attn ? 'border-destructive/50' : 'border-border')}>
+      <span className={cn('flex w-full items-center gap-2 text-footnote font-semibold text-muted-foreground [&_.ico]:size-4', attn && '[&_.ico]:text-danger')}>
+        <Icon name={attn ? 'alert' : icon}/>{label}
+      </span>
       {state === 'loading' ? (
-        <Skeleton rows={2}/>
+        <Skeleton rows={2} className="w-full py-1"/>
       ) : state === 'unavailable' ? (
-        <span className="stx-chip plain"><Icon name="info"/>Unavailable</span>
+        <Chip icon="info">Unavailable</Chip>
       ) : (
         <>
-          {value != null && <span className="stx-tile-val">{value}</span>}
+          {value != null && <span className="text-2xl font-bold leading-tight text-foreground tabular-nums">{value}</span>}
           {chip}
-          {sub && <span className="stx-tile-sub">{sub}</span>}
+          {sub && <span className="text-footnote leading-snug text-muted-foreground">{sub}</span>}
         </>
       )}
     </button>
@@ -87,12 +93,9 @@ export function OverviewPanel() {
   const snoozed = dnd && dnd !== true && dnd.muteUntil
 
   return (
-    <div className="set-stack">
-      {/* The tab heading above already says "Overview" — this card names what
-          it actually shows, so the two headings do not read as a stutter. */}
-      <SetCard id="overview" icon="grid" title="At a glance"
-        sub="How your account stands right now. Each card opens the setting behind it.">
-        <div className="stx-overview">
+    <section id="overview" tabIndex={-1} aria-label="At a glance" className="nbs-card flex min-w-0 scroll-mt-24 flex-col gap-4 outline-none">
+      <p className="px-1 text-footnote text-muted-foreground">How your account stands right now. Each card opens the setting behind it.</p>
+      <div className="nbs-group grid grid-cols-1 gap-3 rounded-card min-[26rem]:grid-cols-2 lg:grid-cols-3">
           <Tile
             state={st(score)} icon="shield" label="Security"
             attn={!!score && score !== true && (score.level === 'LOW' || score.level === 'MEDIUM')}
@@ -141,15 +144,13 @@ export function OverviewPanel() {
               onClick={() => go('data', 'export')}
             />
           )}
-        </div>
-
-        <div className="stx-jump">
-          <button type="button" onClick={() => go('privacy', 'privacy')}><Icon name="lock"/>Who can see what</button>
-          <button type="button" onClick={() => go('sessions', 'sessions')}><Icon name="clock"/>Where you’re signed in</button>
-          <button type="button" onClick={() => go('muted', 'keywords')}><Icon name="mute"/>Hidden words</button>
-          <button type="button" onClick={() => go('data', 'export')}><Icon name="download"/>Download your data</button>
-        </div>
-      </SetCard>
-    </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => go('privacy', 'privacy')}><Icon name="lock"/>Who can see what</Button>
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => go('sessions', 'sessions')}><Icon name="clock"/>Where you’re signed in</Button>
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => go('muted', 'keywords')}><Icon name="mute"/>Hidden words</Button>
+        <Button type="button" variant="outline" size="sm" className="max-sm:min-h-11" onClick={() => go('data', 'export')}><Icon name="download"/>Download your data</Button>
+      </div>
+    </section>
   )
 }

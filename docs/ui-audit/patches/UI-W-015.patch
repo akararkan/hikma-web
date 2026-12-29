@@ -1,0 +1,15 @@
+--- a/src/styles/warm/user.css
++++ b/src/styles/warm/user.css
+@@ -479,7 +479,11 @@
+ /* This file imports after styles-responsive.css — restore the mobile
+    values our full-width rules would otherwise stomp. */
+ @media(max-width:720px){
+-  .prof-cover{margin-inline:-14px;border-radius:0;height:150px}   /* full-bleed cover strip */
++  .prof-cover{margin-inline:calc(-1 * var(--main-px, 14px));border-radius:0;height:150px}   /* full-bleed cover strip */
++  /* UI-W-015: `.has-img` forces width:100% (it needs a definite width for its max-height clamp),
++     which cancelled the 14px bleed on one side — the strip sat 2px off-axis and overhung the
++     viewport. Restate the bleed width explicitly so the photo cover is full-bleed too. */
++  .prof-cover.has-img{width:calc(100% + 2 * var(--main-px, 14px))}
+   .prof-counts{border-radius:var(--r);margin-inline:0}
+   .prof-actions .btn{padding:0 14px}
+   .settings-shell .card-pad{padding:18px 16px}

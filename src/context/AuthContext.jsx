@@ -5,15 +5,25 @@
    ========================================================= */
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react'
+import { holdsRole } from '../lib/roles.js'
+import { setProfileLanguage } from '../lib/uiLang.js'
 import { Navigate, useLocation } from 'react-router-dom'
 import { api, session, adapters } from '../api/index.js'
 import { BootScreen } from '../components/states.jsx'
+import { useOnboardingResume } from '../components/nibras/onboarding/useOnboardingResume.js'
 
 const AuthCtx = React.createContext(null)
 export const useAuth = () => React.useContext(AuthCtx)
 
 export function AuthProvider({ children }) {
   const [user, setUser] = React.useState(() => adapters.meFrom(session.getUser()))
+  /* PERF: with a cached user the app can render at once — GET /me refreshes it in the background, and a dead session
+     still ends the same way it always did (the first 401 triggers the refresh path → ika:auth-expired → /login).
+     Waiting for /me before the first screen put a whole network round trip on the critical path of every reload. */
+  /* PERF note (measured, reverted): rendering at once with the cached user — `useState(!isAuthed() || !!getUser())` —
+     removes one round trip from first paint, but GET /me then changes the user after the first layout and the profile
+     and chat screens shift by 0.12–0.23 CLS (UI-audit gate ≤ 0.1). Keep waiting for /me unless the cached user is
+     made layout-equivalent to the fresh one. */
   const [ready, setReady] = React.useState(!session.isAuthed())   // ready once we know auth state
   const refreshTimer = React.useRef(null)
 
@@ -41,6 +51,9 @@ export function AuthProvider({ children }) {
     scheduleRefresh()
     return () => { alive = false }
   }, [scheduleRefresh])
+
+  // "Automatic" UI language follows the reader's profile language (EN | AR | KU) once it is known.
+  React.useEffect(() => { setProfileLanguage(user?.contentLanguage || null) }, [user?.contentLanguage])
 
   // The index.html boot splash stays up until auth state is known, then
   // cross-fades into the first real view (or is removed by its own failsafe).
@@ -71,12 +84,13 @@ export function AuthProvider({ children }) {
     const { user, expiresIn } = await api.auth.loginTwoFactor({ mfaToken, code })
     adopt(user, expiresIn)
   }
-  const register = async (fields) => { const { user, expiresIn } = await api.auth.register(fields); setUser(user || adapters.meFrom(session.getUser())); scheduleRefresh(expiresIn) }
+  /* A finished phone sign-up (POST /signup/complete) hands back the same AuthResponse as a sign-in: keep it exactly the same way. */
+  const completeSignup = async (authResponse) => { const { user, expiresIn } = api.auth.adopt(authResponse); adopt(user, expiresIn) }
   const logout = async () => { clearTimeout(refreshTimer.current); await api.auth.logout(); setUser(null) }
   const logoutEverywhere = async () => { clearTimeout(refreshTimer.current); await api.auth.logoutAll(); setUser(null) }            // §8.5
   const refreshUser = async () => { try { const u = await api.auth.me(); if (u) setUser(u) } catch { /* keep current */ } }
 
-  const value = { user, ready, signedIn: session.isAuthed(), login, completeTwoFactor, register, logout, logoutEverywhere, refreshUser, setUser }
+  const value = { user, ready, signedIn: session.isAuthed(), login, completeTwoFactor, completeSignup, logout, logoutEverywhere, refreshUser, setUser }
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
 
@@ -84,6 +98,8 @@ export function AuthProvider({ children }) {
 export function RequireAuth({ children }) {
   const { signedIn, ready } = useAuth()
   const loc = useLocation()
+  /* Phone sign-up (steps 7-11): a person whose onboarding was left unfinished is taken back to that step once per session. */
+  useOnboardingResume(ready && signedIn)
   if (!ready) return <BootScreen/>   /* usually covered by the index.html splash */
   if (!signedIn) return <Navigate to="/login" state={{ from: loc }} replace/>
   return children
@@ -94,18 +110,15 @@ export function RequireAuth({ children }) {
    (OWNER/ADMIN/MEMBER inside one group) — that one is per-room
    and lives on the conversation object.
 
-   One helper, because the two hand-rolled gates in the app had
-   already drifted apart: one of them omitted SUPER_ADMIN, so a
-   super-admin lost an affordance a plain admin had. Compare
-   case-insensitively — the role arrives from two places (the
-   login response and /users/me) and only one of them is ours.
+   One helper (lib/roles.js), so two hand-rolled gates can't drift
+   apart. Compared case-insensitively — the role arrives from two
+   places (the login response and /users/me). There are two roles,
+   USER and ADMIN; anything else from an older server reads as USER.
    ------------------------------------------------------------- */
-export const PLATFORM_ADMIN_ROLES = ['ADMIN', 'SUPER_ADMIN']
+export const PLATFORM_ADMIN_ROLES = ['ADMIN']
 
-export function hasRole(user, ...roles) {
-  const mine = String(user?.role || '').toUpperCase()
-  return roles.flat().some(r => String(r).toUpperCase() === mine)
-}
+/* Two platform roles only (USER | ADMIN — see lib/roles.js). A legacy role string from an older server reads as USER. */
+export function hasRole(user, ...roles) { return holdsRole(user, ...roles) }
 
 export const isPlatformAdmin = (user) => hasRole(user, PLATFORM_ADMIN_ROLES)
 

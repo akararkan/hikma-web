@@ -1,0 +1,52 @@
+/* explore — the Explore mosaic's geometry (pages/explore/*). Everything else in this area is Tailwind classes.
+   Theme variables and logical properties only.
+
+   Why this is a sheet and not utilities: the row height comes from container-query units. `--xg-cell` is one column's
+   width, so N rows are exactly N cells + gaps tall BEFORE any image or script runs, and a chunk that is windowed out
+   keeps the same height. `--xg-cols` and `--xg-rows` are set by MosaicGrid; `--xg-dom` is the photo's own dominant
+   colour (data, painted under the image while it loads). Phones: square-cornered tiles with tight gaps, like the app.
+   From 600 px (owner, 2026-12-29): rounded tiles with a wider gap, so the mosaic reads as cards like the rest of the web. */
+.xg-wrap {
+  container-type: inline-size;
+  --xg-gap: .125rem;
+  --xg-cell: calc((100cqw - (var(--xg-cols) - 1) * var(--xg-gap)) / var(--xg-cols));
+}
+@media (width >= 37.5rem) {
+  .xg-wrap { --xg-gap: .5rem; }
+  .xg-tile { border-radius: var(--r-card); }
+  .xg-tile:focus-visible::after { border-radius: inherit; }
+}
+.xg-chunk {
+  height: calc(var(--xg-cell) * var(--xg-rows) + var(--xg-gap) * (var(--xg-rows) - 1));
+  margin-block-end: var(--xg-gap);
+}
+.xg-grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--xg-cols), minmax(0, 1fr));
+  grid-auto-rows: var(--xg-cell);
+  gap: var(--xg-gap);
+}
+/* Browsers without container-query units: squares by aspect-ratio, spans stretch to their rows. */
+@supports not (width: 1cqw) {
+  .xg-chunk { height: auto; }
+  .xg-grid { grid-auto-rows: auto; height: auto; }
+  .xg-cell.xg-S { aspect-ratio: 1 / 1; }
+  .xg-cell.xg-T, .xg-cell.xg-F { min-height: 0; }
+}
+.xg-cell { position: relative; min-width: 0; min-height: 0; }
+.xg-tile {
+  position: absolute; inset: 0; display: block; overflow: hidden;
+  background: var(--xg-dom, var(--sunken));
+  color: var(--primary-foreground);
+  outline: none;
+}
+/* Two-tone ring: visible on the page AND on any photo. Drawn as the tile's last layer, because an outline on the
+   tile itself is painted under its positioned children (the hover/focus meta would cover it). */
+.xg-tile:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  border: .1875rem solid var(--primary-foreground);
+  box-shadow: inset 0 0 0 .1875rem var(--ring);
+}
+.xg-skel { background: var(--skeleton); animation: xg-pulse 1.4s ease-in-out infinite; }
+@keyframes xg-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }

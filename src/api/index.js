@@ -18,9 +18,6 @@ export {
   convoFrom, msgFrom, memberFrom, requestFrom, participantFrom,
   settingsFrom, scheduledFrom, pollFrom, draftFrom,
 } from './chat.js'
-export {
-  taxonomyRowFrom, taxonomyName, taxonomyDir, taxonomyFilter, specializationsTo,
-} from './taxonomy.js'
 export { SEARCH_TYPES, CURSOR_HEAD, hitHref } from './search.js'
 export {
   VISIBILITY_LEVELS, VISIBILITY_LABELS, PRIVACY_GROUPS, PRESENCE_POLICIES,
@@ -43,33 +40,50 @@ export {
   isNsfwBlocked, isScreeningDown, describeUploadError,
 } from './uploadErrors.js'
 export * as adapters from './adapters.js'
+export { FEED_SURFACE } from './feed.js'
+export { publicApi, PublicNotAvailable, isNotAvailable, isOfflineError, isRateLimitedError } from './publicApi.js'
 
 import { auth } from './auth.js'
+import { signup } from './signup.js'
+import { onboarding } from './onboarding.js'
 import { users, closeFriends } from './users.js'
 import { posts } from './posts.js'
 import { reels } from './reels.js'
+import { feed } from './feed.js'
 import { stories, highlights, closeCircle } from './stories.js'
 import { sounds } from './sounds.js'
 import { qna } from './qna.js'
 import { research } from './research.js'
 import { search } from './search.js'
 import { tags } from './tags.js'
+import { searchV2, tagsV2 } from './searchV2.js'
 import { activity } from './activity.js'
 import { mentions } from './mentions.js'
 import { notifications } from './notifications.js'
+import { notificationsV2 } from './notificationsV2.js'
+import { share } from './share.js'
 import { chat } from './chat.js'
-import { topics, madhhabs } from './taxonomy.js'
 import { admin } from './admin.js'
 import { moderation } from './moderation.js'
 import { settings } from './settings.js'
 import { security } from './security.js'
 import { media } from './media.js'
+import { chatMedia } from './chatMedia.js'
+import { chatGroups } from './chatGroups.js'
+import { chatEvents } from './chatEvents.js'
+import { reelsViewer, collections as savedCollections } from './reelsViewer.js'
+import { publicApi } from './publicApi.js'
 
 export const api = {
-  auth, users, posts, reels, stories, closeFriends, closeCircle, highlights, sounds,
-  qna, research, search, tags, activity, mentions, notifications, chat,
-  // Knowledge taxonomy (TAXONOMY_API) — public reads, session-cached.
-  topics, madhhabs,
+  auth, signup, onboarding, users, posts, reels, feed, stories,
+  // Reels viewer contract (backend docs/feed/REELS_VIEWER.md) with legacy fallbacks.
+  reelsViewer, savedCollections, closeFriends, closeCircle, highlights, sounds,
+  qna, research, search, tags,
+  // Tag & search engine v2 (docs/search/TAG_SEARCH.md): /search/v2, suggest, trending, history, feedback, tag pages.
+  searchV2, tagsV2,
+  activity, mentions, notifications, chat,
+  // Notifications v2 (inbox cursor/filter, seen vs read, controls) + share/links — docs/notifications/WEB.md.
+  notificationsV2, share,
   // Search-index maintenance (ROLE_ADMIN only).
   admin,
   // Automated-moderation console (ADMIN/MODERATOR, some routes widen to
@@ -84,4 +98,11 @@ export const api = {
   security,
   // Media upload pipeline (upload-intent → PUT → complete → poll).
   media,
+  // Chat attachments / voice / location / link previews / preferences (docs/chat/CHAT_MEDIA_LOCATION.md).
+  chatMedia,
+  // Group chat v2: permissions, invites, bans, join requests, gallery, counters, audit (docs/chat/CHAT_GROUPS.md).
+  chatGroups,
+  chatEvents,
+  // Guest mode (docs/guest/BRIEF.md): the credential-free /api/v1/public reads — the ONE seam for what a visitor sees.
+  guest: publicApi,
 }

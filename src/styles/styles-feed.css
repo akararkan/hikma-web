@@ -4,21 +4,14 @@
 
 /* ---------- Stories / Highlights row — thumbnail cards ---------- */
 .folio{display:flex;align-items:baseline;justify-content:space-between;padding:2px 2px 10px;margin-bottom:14px;border-bottom:1px solid var(--line)}
-.folio-d{font-size:10.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted)}
-.folio-ar{font-family:'Amiri',serif;font-size:18px;line-height:1;color:var(--ink-soft)}
+.folio-d{font-size:10.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted-ink)}
 .stories{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 12px;margin-bottom:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .stories::-webkit-scrollbar{display:none}
 
 .st{flex:none;width:64px;background:transparent;border:0;padding:0;text-align:center;cursor:pointer}
 .st b{display:block;margin-top:6px;font-size:11px;font-weight:500;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
-.st-ring{display:grid;place-items:center;width:60px;height:60px;margin:0 auto;border-radius:50%;border:2px solid var(--line);padding:2.5px;transition:border-color .15s,filter .15s;color:var(--ink-soft);overflow:hidden}
-.st-ring .avatar{width:100%!important;height:100%!important;font-size:15px}
 /* unseen — cinnabar gradient ring (the prototype's lit story ring, our colour) */
-.st-ring.unseen{border:0;background:linear-gradient(135deg,var(--emerald-bright),var(--emerald-deep))}
-.st-ring.add{border-style:dashed;border-color:#c2c1bf;background:none}
 .st-cover{width:100%;height:100%;border-radius:50%;background:var(--paper-2) center/cover no-repeat}
-.st:hover .st-ring{border-color:var(--ink-soft)}
-.st:hover .st-ring.unseen{border-color:transparent;filter:brightness(.94)}
 
 /* ---------- Segmented control (matches the prototype's .m-seg) ---------- */
 .seg{display:flex;gap:3px;background:var(--paper-2);border-radius:12px;padding:3px;margin-bottom:16px}
@@ -27,21 +20,6 @@
 .seg button:active{transform:scale(.97)}
 
 /* ---------- Composer bar ---------- */
-.composer-bar{margin-bottom:18px;padding:12px 18px}
-.cb-row1{display:flex;align-items:center;gap:12px}
-.cb-fake{
-  flex:1;height:42px;border-radius:21px;
-  background:var(--card-2);border:1px solid var(--line);
-  padding:0 16px;text-align:left;
-  color:#a9b2c0;font-family:var(--sans);font-style:normal;font-size:15px;
-  transition:.16s;
-}
-.cb-fake:hover{border-color:#c2c1bf;color:var(--ink-soft);background:var(--paper-2)}
-.cb-icons{display:flex;gap:2px;flex:none}
-.cb-ico{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--ink-soft);transition:.15s}
-.cb-ico:hover{background:var(--wash);color:var(--rubric)}
-.cb-ico .ico{width:18px;height:18px}
-@media(max-width:520px){.cb-icons .cb-ico:nth-child(3){display:none}}
 
 /* ---------- Feed list ---------- */
 .feed-list{display:flex;flex-direction:column;gap:24px}
@@ -55,39 +33,20 @@
    Reserve the post card's real geometry while page 1 loads: header row,
    two text lines, 16/10 media plate, action pills. Token-driven, so dark
    mode needs no repair. Shimmer keyframes live in warm/core.css. */
-.pc-skel{padding:14px 16px 16px;pointer-events:none}
-.pc-skel .sk{display:block;border-radius:8px;
-  background:linear-gradient(100deg,var(--card-2) 40%,var(--line-soft) 50%,var(--card-2) 60%) 0 0/200% 100%;
-  animation:wc-shimmer 1.2s linear infinite}
-.pc-skel .sk-head{display:flex;gap:10px;align-items:center;margin-bottom:12px}
-.pc-skel .sk-av{width:40px;height:40px;border-radius:50%;flex:none}
-.pc-skel .sk-lines{display:grid;gap:6px;flex:1}
-.pc-skel .sk-line{height:10px}
-.pc-skel .w40{width:40%}
-.pc-skel .w25{width:25%}
-.pc-skel .w90{width:90%;margin-bottom:8px}
-.pc-skel .w70{width:70%;margin-bottom:12px}
-.pc-skel .sk-media{aspect-ratio:16/10;border-radius:12px;margin-bottom:12px;
-  background:linear-gradient(100deg,var(--card-2) 40%,var(--line-soft) 50%,var(--card-2) 60%) 0 0/200% 100%;
-  animation:wc-shimmer 1.2s linear infinite}
-.pc-skel .sk-foot{display:flex;gap:14px}
-.pc-skel .sk-pill{width:64px;height:26px;border-radius:999px}
 
 /* ---------- Post card ---------- */
 .post-card{
   background:var(--card);border:1px solid var(--line);
-  border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+  border-radius:var(--r-card);box-shadow:var(--shadow-sm);
   overflow:hidden;
 }
 .pc-head{display:flex;align-items:center;gap:11px;padding:14px 16px 10px}
 .pc-who{flex:1;min-width:0}
 .pc-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14.5px;font-weight:600;color:var(--ink)}
 .pc-line b{font-weight:600}
-.pc-meta{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);margin-top:2px;flex-wrap:wrap}
-.pc-dot{display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--muted)}
-.pc-vis{display:inline-flex;align-items:center;gap:4px}
+.pc-meta{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted-ink);margin-top:2px;flex-wrap:wrap}
 .pc-handle{text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;font-family:var(--mono)}
-.pc-side{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.pc-side{display:flex;align-items:center;gap:6px;color:var(--muted-ink)}
 .pc-side .ico{width:14px;height:14px}
 .pc-time{font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;font-family:var(--mono)}
 
@@ -102,12 +61,7 @@
 .tk-tag{color:var(--emerald);font-weight:600}
 .tk-mention{color:var(--rubric);font-weight:600}
 
-/* Long captions — collapsed to ~7 lines behind "See more" (PostCard). The
-   clamp is a -webkit-box, which keeps pre-wrap line breaks intact. */
-.pc-body.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
-.pc-more{display:block;width:max-content;margin:-4px 16px 12px;padding:0;border:0;background:none;
-  color:var(--rubric);font-weight:600;font-size:13.5px;cursor:pointer}
-.pc-more:hover{text-decoration:underline}
+/* Long captions: the clamp and its "See more" live in styles/post-card.css (.post-text, PostText.jsx). */
 
 .pc-loc{
   display:inline-flex;align-items:center;gap:5px;
@@ -119,9 +73,9 @@
 
 /* media — framed like a printed figure plate */
 /* media — clean rounded frame (prototype look), not the printed-plate border */
-.pc-plate{margin:0 16px 14px;border:1px solid var(--line);background:none;padding:0;border-radius:12px;overflow:hidden}
+.pc-plate{margin:0 16px 14px;border:1px solid var(--line);background:none;padding:0;border-radius:var(--r-card);overflow:hidden}
 .pc-plate .post-media{margin:0}
-.post-media{display:grid;gap:2px;background:var(--line);border-radius:12px;overflow:hidden}
+.post-media{display:grid;gap:2px;background:var(--line);border-radius:var(--r-card);overflow:hidden}
 .post-media.count-1 .pm-cell{aspect-ratio:16/10}
 .post-media.count-2{grid-template-columns:1fr 1fr}
 .post-media.count-2 .pm-cell{aspect-ratio:1/1}
@@ -139,7 +93,7 @@
 
 /* voice note player */
 .vnp{
-  position:relative;margin:0 16px 14px;border-radius:20px;padding:18px 20px;
+  position:relative;margin:0 16px 14px;border-radius:var(--r-card);padding:18px 20px;
   background:
     #16222f;
   color:#e7eff8;overflow:hidden;
@@ -215,30 +169,30 @@
    one compact identity line, a clamped body, and the REAL media flush in
    the card. The whole card is one tap target for the original. */
 .post-repost{
-  margin:0 16px 14px;border:1px solid var(--line);border-radius:14px;
+  margin:0 16px 14px;border:1px solid var(--line);border-radius:var(--r-card);
   padding:11px 13px 12px;background:var(--card);
   cursor:pointer;
 }
 .post-repost:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.post-repost.is-note{cursor:default;background:var(--card-2)}
+.post-repost.is-note{cursor:default;background:var(--card-2);min-height:98px}   /* the placeholder holds the height of a text-only embed, so the original arriving does not push the feed down (UI-W-022) */
 .rp-head{display:flex;align-items:center;gap:6px;margin-bottom:5px;min-width:0}
 .rp-name{
   font-size:13.5px;font-weight:700;color:var(--ink);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .rp-handle{
-  font-size:12.5px;color:var(--muted);flex:0 1 auto;min-width:0;
+  font-size:12.5px;color:var(--muted-ink);flex:0 1 auto;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.rp-time{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
-.rp-mark{color:var(--muted);flex:none}
+.rp-time{font-size:12px;color:var(--muted-ink);white-space:nowrap;margin-left:auto}
+.rp-mark{color:var(--muted-ink);flex:none}
 .rp-body{
   font-size:14px;color:var(--ink-soft);line-height:1.55;
   /* Preserve the original post's blank lines + spacing in the repost embed —
      but CLAMP it: the quote is a preview, the tap shows the whole post, and
      an unclamped original dwarfs the reposter's own note above it. */
   white-space:pre-wrap;overflow-wrap:break-word;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;
+  /* the clamp itself is on the .post-text inside (styles/post-card.css) */
 }
 .rp-chip{
   display:inline-flex;align-items:center;gap:6px;margin-top:8px;
@@ -247,19 +201,6 @@
 }
 
 /* stats + actions */
-.pc-stats{
-  display:flex;align-items:center;gap:8px;
-  padding:12px 16px 11px;border-bottom:1px solid var(--line-soft);
-  font-family:var(--sans);font-size:12.5px;color:var(--ink-2);
-}
-.ps-likes{display:flex;align-items:center;gap:7px}
-.ps-heart{
-  width:22px;height:22px;border-radius:50%;
-  background:var(--rubric);
-  display:grid;place-items:center;color:#fff;
-}
-.ps-heart .ico{stroke:#fff;fill:#fff;width:12px;height:12px}
-.ps-right{margin-left:auto;display:flex;gap:13px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 
 .pc-actions{display:flex;align-items:center;gap:4px;padding:8px 10px}
 .pca{
@@ -288,15 +229,15 @@
 .pc-comments{padding:8px 16px 16px;border-top:1px solid var(--line-soft)}
 .pc-viewall{display:block;width:100%;text-align:left;padding:10px 2px 2px;font-size:13px;font-weight:600;color:var(--emerald)}
 .pc-viewall:hover{text-decoration:underline}
-.pc-clabel{font-size:10.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:4px 0 2px}
-.cmt-when{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.pc-clabel{font-size:10.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted-ink);margin:4px 0 2px}
+.cmt-when{font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted-ink)}
 .cmt{display:flex;gap:10px;margin-top:12px}
 .cmt + .cmt{border-top:1px dashed var(--line-soft);padding-top:12px}
 .cmt-col{flex:1;min-width:0}
 .cmt-bubble{background:transparent;border-radius:0;padding:0}
 .cmt-name{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;color:var(--ink)}
 .cmt-bubble p{font-family:var(--serif);font-size:14px;color:#232b3a;margin-top:3px;line-height:1.65}
-.cmt-meta{display:flex;align-items:center;gap:16px;padding:6px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+.cmt-meta{display:flex;align-items:center;gap:16px;padding:6px 0 0;font-size:12px;color:var(--muted-ink);font-weight:600}
 .cmt-meta button{font-weight:600;color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px}
 .cmt-meta button:hover{color:var(--ink)}
 .cmt-meta .ico{stroke-width:2}
@@ -321,43 +262,14 @@
 
 /* ---------- Right rail cards ---------- */
 .rail-list{display:flex;flex-direction:column}
-.rail-row{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid var(--line-soft)}
-.rail-row:first-child{border-top:none;padding-top:0}
-.rail-info{flex:1;min-width:0}
-.rail-name{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--ink);font-weight:600}
-.rail-name b{font-weight:600}
-.rail-sub{font-size:12px;color:var(--muted);margin-top:1px}
-
-.rail-q{
-  display:block;text-align:left;padding:11px 0;
-  border-top:1px solid var(--line-soft);width:100%;
-}
-.rail-q:first-child{border-top:none;padding-top:0}
-.rail-q p{font-size:14px;font-weight:600;color:var(--ink-2);line-height:1.4;margin:6px 0 5px}
-.rail-q:hover p{color:var(--emerald)}
-
-.trends .trend-row{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:9px 0;border-top:1px solid var(--line-soft);width:100%;text-align:left;
-}
-.trends .trend-row:first-child{border-top:none;padding-top:0}
-.trend-tag{font-size:14px;font-weight:600;color:var(--ink)}
-.trend-delta{font-size:12px;font-weight:700;color:var(--emerald);font-variant-numeric:tabular-nums}
-
 
 /* ============ ۞ v3.1 — the true rub el-hizb glyph (SVG khatam retired) ============ */
-.kh-ico{font-family:'Amiri',serif;font-style:normal;font-weight:400;display:inline-grid;place-items:center;line-height:1;font-size:19px;width:auto!important;height:auto!important}
-.kh-ico.sm{font-size:16px}
-.kh-ico.xs{font-size:13px}
-.kh-ico.lg{font-size:26px}
-.ps-heart{color:#fff}
-.ps-heart .kh-ico{font-size:11px}
-.rv-burst .kh-ico{font-size:96px;color:#fff;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 
 /* ── single-image post media: natural aspect, no crop ── */
 .post-media.count-1:has(.pm-natural){background:transparent;display:block}
-.post-media.count-1 .pm-cell.pm-natural{aspect-ratio:auto;width:100%;border-radius:12px;overflow:hidden;line-height:0}
+.post-media.count-1 .pm-cell.pm-natural{aspect-ratio:auto;width:100%;border-radius:var(--r-card);overflow:hidden;line-height:0}
 .pm-natural img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;cursor:zoom-in;background:var(--line)}
+.post-media.count-1 .pm-cell.pm-natural.is-sizing{aspect-ratio:3/2;background:var(--line)}   /* the reserved box of a legacy picture whose size is not known yet */
 .pm-natural::after{content:attr(data-label);position:absolute;left:10px;bottom:10px;font:12px/1 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);padding:4px 7px;border-radius:6px;pointer-events:none}
 
 /* ============ VoicePlate — the sound-post player (mobile VoiceTransport port) ============
@@ -369,7 +281,7 @@
   display:flex;align-items:center;gap:10px;padding:10px;
   background:linear-gradient(135deg,#00172F 0%,#0E2440 100%);
   border:1px solid rgba(185,214,242,.14);
-  border-radius:14px;overflow:hidden;
+  border-radius:var(--r-card);overflow:hidden;
 }
 .vplate audio{display:none}
 .vplate-coin{

@@ -14,13 +14,26 @@
    already filed this session, from a state past SUBMITTED, or
    from a createdAt that is not fresh — and then say so instead
    of thanking the user for nothing.
+
+   Look: Tailwind + shadcn parts (round radios, the details field, pill
+   buttons) inside the ONE AppSheet, which stays the host on purpose — it
+   pauses whatever plays under it (`pauseHost`: reels, stories), owns the
+   browser Back button and stacks above the viewers. AppSheet decides the
+   shape: a bottom sheet on phones, a centred panel on wide screens.
    ========================================================= */
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, showToast } from './ui.jsx'
 import { api, REPORT_REASONS, REPORT_TARGET_TYPES } from '../api/index.js'
+import { session } from '../api/config.js'
+import { requireAccount } from '../lib/guest/requireAccount.js'
 import { parseServerDate } from './settings/shared.jsx'
+import { AppSheet } from './AppSheet.jsx'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
 /* Friendly stand-ins when the caller passes no targetLabel.
    One entry per ReportTargetType the backend accepts
@@ -39,8 +52,6 @@ const TARGET_ICONS = {
 }
 const friendlyTarget = (t) =>
   (REPORT_TARGET_TYPES.includes(t) && TARGET_LABELS[t]) || 'this content'
-
-const LINK_STYLE = { color: 'var(--ox-blue-link)', textDecoration: 'underline' }
 
 const DETAILS_MAX = 1000
 const DETAILS_COUNTER_AT = 800
@@ -89,6 +100,13 @@ export function openReport(opts = {}) {
     showToast('Nothing to report here', 'err')
     return Promise.resolve(false)
   }
+  /* GUEST MODE: a visitor cannot report (the server needs an account to attribute it). Every report affordance ends here, so this is the
+     one place that opens the gate for it; the answer is "nothing filed". */
+  if (!session.isAuthed()) {
+    const kind = { POST: 'post', COMMENT: 'comment', USER: 'profile' }[targetType]
+    if (kind) requireAccount('report', { kind, id: String(targetId) })
+    return Promise.resolve(false)
+  }
   return new Promise(resolve => {
     if (openFn) openFn({ id: ++seq, resolve, ...opts })
     else resolve(false)
@@ -121,6 +139,7 @@ function ReportModal({ req, onClose }) {
   const firstRef = React.useRef(null)
   const doneRef = React.useRef(null)
   const busyRef = React.useRef(false)
+  const rid = React.useId()
 
   /* Once a report is on file the flow can only end one way — Esc and the
      overlay must not report it as a cancellation. */
@@ -129,12 +148,12 @@ function ReportModal({ req, onClose }) {
     onClose(!!sent)
   }, [onClose, sent])
 
+  /* The sheet owns Escape / scrim / swipe / Back (AppSheet) and the focus trap; this only moves focus to the first
+     choice (or "Done" once the report is on file) a frame after the content settles. */
   React.useEffect(() => {
     const raf = requestAnimationFrame(() => (sent ? doneRef : firstRef).current?.focus())
-    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); dismiss() } }
-    window.addEventListener('keydown', onKey)
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey) }
-  }, [dismiss, sent])
+    return () => cancelAnimationFrame(raf)
+  }, [sent])
 
   const submit = async () => {
     if (!reason || busy) return
@@ -171,109 +190,105 @@ function ReportModal({ req, onClose }) {
   const excerpt = typeof subject === 'string' ? subject.trim().slice(0, SUBJECT_MAX) : ''
   const duplicate = sent === 'duplicate'
 
+  const footer = sent ? (
+    <Button type="button" ref={doneRef} className="max-sm:h-11 max-sm:flex-1" onClick={() => onClose(true)}>Done</Button>
+  ) : (
+    <>
+      <Button type="button" variant="outline" className="max-sm:h-11 max-sm:flex-1" onClick={dismiss} disabled={busy}>Cancel</Button>
+      <Button type="button" className="max-sm:h-11 max-sm:flex-1" disabled={busy || !reason} onClick={submit}>
+        {busy ? 'Submitting…' : 'Submit report'}
+      </Button>
+    </>
+  )
+
   return (
-    <div className="dlg-overlay" onClick={(e) => { if (e.target === e.currentTarget) dismiss() }}>
-      <div className="dlg" role="dialog" aria-modal="true" aria-labelledby="report-dlg-title">
-        <div className="dlg-head">
-          <div className="dlg-ic"><Icon name="flag"/></div>
-          <h3 id="report-dlg-title">{sent ? 'Report received' : `Report ${label}`}</h3>
-          <button type="button" className="dlg-x" onClick={dismiss} aria-label="Close">
-            <Icon name="close" className="sm"/>
-          </button>
+    <AppSheet
+      name="report"
+      title={sent ? 'Report received' : `Report ${label}`}
+      detents={['half', 'full']}
+      initialDetent="half"
+      modal
+      pauseHost
+      dismissible={!busy}
+      onClose={dismiss}
+      footer={<div className="nb flex items-center justify-end gap-2">{footer}</div>}
+    >
+    {sent ? (
+      <div className="nb flex flex-col gap-3 text-start">
+        {/* role=status: the outcome replaces the body in place and focus
+            only moves to "Done", which on its own announces nothing. */}
+        <div role="status"
+          className={cn('flex items-start gap-2.5 rounded-card p-3 text-sm leading-relaxed text-foreground [&_.ico]:mt-0.5 [&_.ico]:size-[1.125rem] [&_.ico]:flex-none',
+            duplicate ? 'bg-info-soft [&_.ico]:text-info' : 'bg-success-soft [&_.ico]:text-success')}>
+          <Icon name={duplicate ? 'info' : 'check'}/>
+          <span>
+            {duplicate
+              ? 'You already reported this for the same reason — that report is still under review, so we have not filed a second one.'
+              : 'Thank you. Moderators review every report; your name is never shown to the person you reported.'}
+          </span>
         </div>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          You can follow this report, and appeal a decision once it is made, in{' '}
+          {/* Coloured AND underlined, never colour alone. */}
+          <Link to="/settings/safety#reports" className="font-medium text-link underline" onClick={() => onClose(true)}>
+            Settings → Safety Center
+          </Link>.
+        </p>
+      </div>
+    ) : (
+      <div className="nb flex flex-col gap-4 text-start">
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Reports are reviewed by moderators. Your name is never shown to the person you report.
+        </p>
 
-        {sent ? (
-          <div className="dlg-body">
-            {/* role=status: the outcome replaces the body in place and focus
-                only moves to "Done", which on its own announces nothing. */}
-            <div className={'stx-note ' + (duplicate ? 'info' : 'ok')} role="status">
-              <Icon name={duplicate ? 'info' : 'check'}/>
-              <span>
-                {duplicate
-                  ? 'You already reported this for the same reason — that report is still under review, so we have not filed a second one.'
-                  : 'Thank you. Moderators review every report; your name is never shown to the person you reported.'}
-              </span>
-            </div>
-            <p className="dlg-msg" style={{ marginTop: 14 }}>
-              You can follow this report, and appeal a decision once it is made, in{' '}
-              {/* Nothing styles a link inside .dlg-msg (the global rule is
-                  `a{color:inherit;text-decoration:none}`), so it says so here —
-                  coloured AND underlined, never colour alone. */}
-              <Link to="/settings/safety#reports" style={LINK_STYLE} onClick={() => onClose(true)}>
-                Settings → Safety Center
-              </Link>.
-            </p>
-          </div>
-        ) : (
-          <div className="dlg-body">
-            <p className="dlg-msg">
-              Reports are reviewed by moderators. Your name is never shown to the person you report.
-            </p>
-
-            {excerpt && (
-              /* minWidth/overflowWrap: the excerpt is raw user text, and a
-                 single 160-character token (a pasted URL) in a flex child
-                 would otherwise widen the whole dialog. */
-              <div className="stx-plate" style={{ marginBottom: 14 }}>
-                <Icon name={TARGET_ICONS[targetType] || 'flag'} className="sm"/>
-                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', fontSize: 13, lineHeight: 1.45 }}>
-                  {excerpt}
-                </span>
-              </div>
-            )}
-
-            {/* Not a <label>: it names a radiogroup, not a control, and an
-                orphan label element is a click target that focuses nothing. */}
-            <div className="field-label dlg-label" id="report-reason-label">Reason</div>
-            <div role="radiogroup" aria-labelledby="report-reason-label">
-              {REPORT_REASONS.map(([value, text], i) => (
-                <label key={value}
-                  style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, cursor: busy ? 'default' : 'pointer' }}>
-                  <input
-                    ref={i === 0 ? firstRef : null}
-                    type="radio"
-                    name="report-reason"
-                    value={value}
-                    checked={reason === value}
-                    disabled={busy}
-                    onChange={() => setReason(value)}
-                  />
-                  <span>{text}</span>
-                </label>
-              ))}
-            </div>
-
-            <label className="field-label dlg-label" htmlFor="report-details">Details (optional)</label>
-            <textarea
-              id="report-details"
-              className="field"
-              style={{ minHeight: 96 }}
-              value={details}
-              disabled={busy}
-              placeholder="Add anything the moderators should know (optional)"
-              onChange={e => setDetails(e.target.value.slice(0, DETAILS_MAX))}
-            />
-            {details.length > DETAILS_COUNTER_AT && (
-              <div className="text-xs muted" style={{ marginTop: 4, textAlign: 'right' }}>
-                {details.length} / {DETAILS_MAX}
-              </div>
-            )}
+        {excerpt && (
+          /* min-w-0 / overflow-wrap: the excerpt is raw user text, and a
+             single 160-character token (a pasted URL) in a flex child
+             would otherwise widen the whole dialog. */
+          <div className="flex items-start gap-2.5 rounded-card bg-muted p-3 text-muted-foreground [&_.ico]:mt-0.5 [&_.ico]:size-4 [&_.ico]:flex-none">
+            <Icon name={TARGET_ICONS[targetType] || 'flag'}/>
+            <span className="min-w-0 flex-1 text-sm leading-normal text-foreground [overflow-wrap:anywhere]" dir="auto">
+              {excerpt}
+            </span>
           </div>
         )}
 
-        <div className="dlg-foot">
-          {sent ? (
-            <button type="button" className="btn btn-primary" ref={doneRef} onClick={() => onClose(true)}>Done</button>
-          ) : (
-            <>
-              <button type="button" className="btn btn-ghost" onClick={dismiss} disabled={busy}>Cancel</button>
-              <button type="button" className="btn btn-primary" disabled={busy || !reason} onClick={submit}>
-                {busy ? 'Submitting…' : 'Submit report'}
-              </button>
-            </>
+        <div className="flex flex-col gap-1">
+          {/* Not a <label>: it names a radiogroup, not a control, and an
+              orphan label element is a click target that focuses nothing. */}
+          <div className="pb-1 text-sm font-semibold text-foreground" id={`${rid}-reason`}>Reason</div>
+          <RadioGroup aria-labelledby={`${rid}-reason`} className="gap-0" value={reason} disabled={busy} onValueChange={setReason}
+            /* Radix writes its own `dir` on the group (ltr unless told): follow the page, or the rows read backwards in Arabic. */
+            dir={typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'}>
+            {REPORT_REASONS.map(([value, text], i) => (
+              <label key={value} htmlFor={`${rid}-r-${value}`}
+                className={cn('-mx-2 flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 text-callout text-foreground transition-colors',
+                  busy ? 'cursor-default opacity-60' : 'cursor-pointer hover:bg-accent', reason === value && 'bg-accent')}>
+                <RadioGroupItem id={`${rid}-r-${value}`} value={value} ref={i === 0 ? firstRef : null} className="size-5 [&_svg]:size-2.5"/>
+                <span className="min-w-0 flex-1">{text}</span>
+              </label>
+            ))}
+          </RadioGroup>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-semibold text-foreground" htmlFor={`${rid}-details`}>Details (optional)</label>
+          <Textarea
+            id={`${rid}-details`}
+            className="min-h-24 rounded-lg max-sm:text-base"
+            value={details}
+            disabled={busy}
+            placeholder="Add anything the moderators should know (optional)"
+            onChange={e => setDetails(e.target.value.slice(0, DETAILS_MAX))}
+          />
+          {details.length > DETAILS_COUNTER_AT && (
+            <div className="text-end text-xs tabular-nums text-muted-foreground">
+              {details.length} / {DETAILS_MAX}
+            </div>
           )}
         </div>
       </div>
-    </div>
+    )}
+    </AppSheet>
   )
 }

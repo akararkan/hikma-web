@@ -1,0 +1,12 @@
+--- a/package.json
++++ b/package.json
+@@ -8,7 +8,8 @@
+     "build": "vite build",
+     "lint": "eslint .",
+     "preview": "vite preview",
+-    "test": "node --test tests/"
++    "test": "node --test tests/",
++    "test:visual": "node tests/visual/run.mjs --tier 1 --assert --out /tmp/nibras-visual"
+   },
+   "dependencies": {
+     "dompurify": "^3.4.7",

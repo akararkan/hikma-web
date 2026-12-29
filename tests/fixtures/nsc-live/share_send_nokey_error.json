@@ -1,0 +1,7 @@
+{
+ "status": 400,
+ "error": "Bad Request",
+ "message": "An idempotency key is required.",
+ "errorCode": "SHARE_IDEMPOTENCY_KEY_REQUIRED",
+ "code": "SHARE_IDEMPOTENCY_KEY_REQUIRED"
+}

@@ -1,0 +1,61 @@
+/* qna — styles for parts of this area that are restyled rather than rewritten. Theme variables and logical properties only.
+   1 · the answer a search hit deep-links to (/qna/:id#answer-<id>) — QuestionPage adds `.flash` for 1.6 s
+   2 · text inputs handed to the shared MentionBox (it renders the element itself)
+   3 · CoverPicker (components/qna/CoverPicker.jsx) — markup unchanged, it also lives inside the old compose dialog */
+
+/* 1 · say WHICH answer was meant, then get out of the way */
+.nbq-answer.flash { animation: nbq-flash 1.6s ease-out; }
+@keyframes nbq-flash {
+  0%, 25% { background-color: var(--accent); }
+  100% { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nbq-answer.flash { animation: none; background-color: var(--accent); }
+}
+
+/* 1b · sources under an answer are soft filled rows with no outline (owner, 2026-12-29: no borders and no lines on the
+   question page); inside the owner's "manage sources" panel, which is itself soft filled, they sit on the page colour */
+.nbq-sources .src-row, .nbq-sources a.src-row:hover { border-color: transparent; }
+.nbq-manage .src-row { background: var(--background); }
+
+/* 2 · the old global input/textarea chrome must not come back on these */
+.nbq-input { border: 0; box-shadow: none; font-family: inherit; }
+
+/* 3 · cover picker */
+.qcp { display: grid; gap: .625rem; margin-block: .875rem; }
+.qcp-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .625rem; }
+.qcp-head b { font-size: .8125rem; color: var(--foreground); }
+.qcp-drop {
+  display: grid; justify-items: center; gap: .375rem; inline-size: 100%; padding: 1.375rem 1rem;
+  border: .09375rem dashed var(--input); border-radius: var(--r-card); background: var(--muted); color: var(--text-secondary);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; text-align: center;
+}
+.qcp-drop.over { border-color: var(--ring); background: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .qcp-drop:hover { border-color: var(--ring); background: var(--accent); }
+  .qcp-frame:active { cursor: grabbing; }
+}
+.qcp-drop:focus-visible, .qcp-frame:focus-visible { outline: .125rem solid var(--ring); outline-offset: .125rem; }
+.qcp-drop:disabled { opacity: .6; cursor: default; }
+.qcp-drop-ic {
+  display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%;
+  background: var(--background); color: var(--foreground); border: .0625rem solid var(--border);
+}
+.qcp-drop-t { font-weight: 600; color: var(--foreground); font-size: .875rem; }
+.qcp-drop-s { font-size: .78125rem; color: var(--muted-foreground); }
+.qcp-frame {
+  position: relative; inline-size: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-card); overflow: hidden;
+  background: var(--muted); border: .0625rem solid var(--border); cursor: grab; touch-action: none; outline: none;
+}
+.qcp-existing { cursor: default; touch-action: auto; }
+.qcp-canvas { display: block; inline-size: 100%; block-size: 100%; }
+.qcp-grip {
+  position: absolute; inset-block-end: .625rem; inset-inline-start: .625rem; display: inline-flex; align-items: center; gap: .375rem;
+  padding: .3125rem .625rem; border-radius: var(--r-pill); background: var(--scrim); color: var(--primary-foreground);
+  font-size: .71875rem; pointer-events: none;
+}
+.qcp-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.qcp-zoom { display: flex; align-items: center; gap: .5rem; flex: 1 1 11.25rem; min-inline-size: 9.375rem; }
+.qcp-zoom input[type=range] { flex: 1; accent-color: var(--primary); min-block-size: 2.75rem; }
+.qcp-err { margin: 0; font-size: .78125rem; color: var(--muted-foreground); }
+.qcp-undo { justify-self: start; }

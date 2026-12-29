@@ -1,0 +1,14 @@
+{
+ "shareable": false,
+ "unavailableReason": "NOT_FOUND",
+ "allowed": {
+  "sendInApp": false,
+  "addToStory": false,
+  "copyLink": false,
+  "systemShare": false,
+  "qr": false,
+  "save": false
+ },
+ "reasons": {},
+ "maxRecipients": 10
+}

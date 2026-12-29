@@ -1,0 +1,207 @@
+{
+ "items": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "type": "POST_REACTED",
+   "category": "POSTS",
+   "title": "Someone liked your post",
+   "body": "@siti_rahmah liked your post",
+   "actorId": "00000000-0000-4000-8000-000000000002",
+   "actorUsername": "siti_rahmah",
+   "actorFullName": "Siti Rahmah",
+   "actorProfileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "aggregateCount": 6,
+   "lastActorId": "00000000-0000-4000-8000-000000000002",
+   "lastActorUsername": "siti_rahmah",
+   "resourceId": "00000000-0000-4000-8000-000000000004",
+   "resourceType": "Post",
+   "deepLink": "/posts/00000000-0000-4000-8000-000000000004",
+   "isRead": false,
+   "createdAt": "2026-12-22T07:55:34.917Z",
+   "typeKey": "social.like",
+   "priority": "P2",
+   "text": "⁨Siti Rahmah⁩, ⁨Sara Yilmaz⁩ and 4 others liked your post",
+   "actors": [
+    {
+     "id": "00000000-0000-4000-8000-000000000002",
+     "username": "siti_rahmah",
+     "fullName": "Siti Rahmah",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    },
+    {
+     "id": "00000000-0000-4000-8000-000000000005",
+     "username": "sara_yilmaz",
+     "fullName": "Sara Yilmaz",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    }
+   ],
+   "actorCount": 6,
+   "seen": false,
+   "route": "/posts/00000000-0000-4000-8000-000000000004",
+   "targetType": "POST",
+   "targetId": "00000000-0000-4000-8000-000000000004"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000007",
+   "type": "POST_COMMENTED",
+   "category": "POSTS",
+   "title": "New comment on your post",
+   "body": "@ahmet_kaplan commented: \"I learned something new today.\"",
+   "actorId": "00000000-0000-4000-8000-000000000008",
+   "actorUsername": "ahmet_kaplan",
+   "actorFullName": "Ahmet Kaplan",
+   "actorProfileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "aggregateCount": 2,
+   "lastActorId": "00000000-0000-4000-8000-000000000008",
+   "lastActorUsername": "ahmet_kaplan",
+   "resourceId": "00000000-0000-4000-8000-000000000010",
+   "resourceType": "Post",
+   "deepLink": "/posts/00000000-0000-4000-8000-000000000010",
+   "isRead": false,
+   "createdAt": "2026-12-22T07:55:12.195Z",
+   "typeKey": "social.comment",
+   "priority": "P1",
+   "text": "⁨Ahmet Kaplan⁩ and 1 other commented on your post",
+   "actors": [
+    {
+     "id": "00000000-0000-4000-8000-000000000008",
+     "username": "ahmet_kaplan",
+     "fullName": "Ahmet Kaplan",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    }
+   ],
+   "actorCount": 2,
+   "seen": false,
+   "route": "/posts/00000000-0000-4000-8000-000000000010",
+   "targetType": "POST",
+   "targetId": "00000000-0000-4000-8000-000000000010"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000011",
+   "type": "QUESTION_NEW",
+   "category": "QNA",
+   "title": "New question from Sana Malik",
+   "body": "Sana Malik (@sana_malik) asked: \"How does one register for Hajj 2027 and avoid scams?\"",
+   "actorId": "00000000-0000-4000-8000-000000000012",
+   "actorUsername": "sana_malik",
+   "actorFullName": "Sana Malik",
+   "actorProfileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "aggregateCount": 1,
+   "lastActorId": "00000000-0000-4000-8000-000000000012",
+   "lastActorUsername": "sana_malik",
+   "resourceId": "00000000-0000-4000-8000-000000000014",
+   "resourceType": "Question",
+   "deepLink": "/questions/00000000-0000-4000-8000-000000000014",
+   "isRead": false,
+   "createdAt": "2026-12-22T07:57:54.084Z",
+   "typeKey": "friend.activity",
+   "priority": "P3",
+   "actors": [
+    {
+     "id": "00000000-0000-4000-8000-000000000012",
+     "username": "sana_malik",
+     "fullName": "Sana Malik",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    }
+   ],
+   "actorCount": 1,
+   "seen": false,
+   "route": "/questions/00000000-0000-4000-8000-000000000014",
+   "targetType": "QUESTION",
+   "targetId": "00000000-0000-4000-8000-000000000014"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000015",
+   "type": "TRENDING_DIGEST",
+   "category": "SYSTEM",
+   "title": "Today's trending in scholarship",
+   "body": "Hot tags from scholars and researchers: #fiqh, #prayer, #islamic-finance, #ramadan, #turkiye.",
+   "aggregateCount": 1,
+   "resourceType": "Trending",
+   "isRead": false,
+   "createdAt": "2026-12-22T09:00:00.355Z",
+   "typeKey": "friend.activity",
+   "priority": "P3",
+   "actors": [],
+   "actorCount": 1,
+   "seen": false,
+   "targetType": "TRENDING"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000016",
+   "type": "POST_COMMENT_REPLIED",
+   "category": "POSTS",
+   "title": "Someone replied to your comment",
+   "body": "@ali_demir replied: \"Rica ederim, teşekkürler.\"",
+   "actorId": "00000000-0000-4000-8000-000000000017",
+   "actorUsername": "ali_demir",
+   "actorFullName": "Ali Demir",
+   "actorProfileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "aggregateCount": 1,
+   "lastActorId": "00000000-0000-4000-8000-000000000017",
+   "lastActorUsername": "ali_demir",
+   "resourceId": "00000000-0000-4000-8000-000000000019",
+   "resourceType": "Comment",
+   "deepLink": "/comments/00000000-0000-4000-8000-000000000019",
+   "isRead": false,
+   "createdAt": "2026-12-17T15:20:08.508Z",
+   "typeKey": "social.reply",
+   "priority": "P1",
+   "text": "⁨Ali Demir⁩ replied to your comment",
+   "actors": [
+    {
+     "id": "00000000-0000-4000-8000-000000000017",
+     "username": "ali_demir",
+     "fullName": "Ali Demir",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    }
+   ],
+   "actorCount": 1,
+   "seen": false,
+   "route": "/comments/00000000-0000-4000-8000-000000000019",
+   "targetType": "COMMENT",
+   "targetId": "00000000-0000-4000-8000-000000000019"
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000020",
+   "type": "NEW_FOLLOWER",
+   "category": "SOCIAL",
+   "title": "New follower",
+   "body": "Zehra Aksoy (@zehra_aksoy) started following you.",
+   "actorId": "00000000-0000-4000-8000-000000000021",
+   "actorUsername": "zehra_aksoy",
+   "actorFullName": "Zehra Aksoy",
+   "actorProfileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg",
+   "aggregateCount": 1,
+   "lastActorId": "00000000-0000-4000-8000-000000000021",
+   "lastActorUsername": "zehra_aksoy",
+   "resourceId": "00000000-0000-4000-8000-000000000021",
+   "resourceType": "User",
+   "deepLink": "/users/00000000-0000-4000-8000-000000000021",
+   "isRead": false,
+   "createdAt": "2026-12-17T15:17:54.667Z",
+   "typeKey": "social.follow",
+   "priority": "P1",
+   "text": "⁨Zehra Aksoy⁩ started following you",
+   "actors": [
+    {
+     "id": "00000000-0000-4000-8000-000000000021",
+     "username": "zehra_aksoy",
+     "fullName": "Zehra Aksoy",
+     "profileImage": "/api/v1/media/media/MEDIA/avatar_512.jpg"
+    }
+   ],
+   "actorCount": 1,
+   "seen": false,
+   "route": "/users/00000000-0000-4000-8000-000000000021",
+   "targetType": "USER",
+   "targetId": "00000000-0000-4000-8000-000000000021",
+   "actionable": {
+    "kind": "FOLLOW_BACK",
+    "targetUserId": "00000000-0000-4000-8000-000000000021"
+   }
+  }
+ ],
+ "unseen": 100,
+ "unread": 249
+}

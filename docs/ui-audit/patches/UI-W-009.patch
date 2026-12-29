@@ -1,0 +1,488 @@
+--- a/src/components/ComposeModal.jsx
++++ b/src/components/ComposeModal.jsx
+@@ -7,7 +7,7 @@
+    Only backend-supported fields are sent.
+    ========================================================= */
+ import React from 'react'
+-import { Icon, Avatar, showToast } from './ui.jsx'
++import { Icon, Avatar, showToast, pressKey } from './ui.jsx'
+ import { MentionBox } from './MentionBox.jsx'
+ import { HashtagAssist } from './search/HashtagAssist.jsx'
+ import { SoundPicker } from './SoundPicker.jsx'
+@@ -669,7 +669,7 @@
+             <Avatar initials={me.initials} color={me.avc} size={44} src={me.profileImage}/>
+             <div>
+               <b>{me.full}</b>
+-              <div className="cm-vis" role="button" onClick={() => { const i = visOptions.findIndex(v => v.key === vis); setVis(visOptions[(i + 1) % visOptions.length].key) }}>
++              <div className="cm-vis" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => { const i = visOptions.findIndex(v => v.key === vis); setVis(visOptions[(i + 1) % visOptions.length].key) }}>
+                 <Icon name={visMeta.icon} className="xs"/>{visMeta.label}
+               </div>
+             </div>
+@@ -798,7 +798,7 @@
+           {!isEdit && tab === 'VOICE_POST' && (
+             <div className="cm-voice">
+               <div className="cv-pill"><span className="cv-rec"/>{recording ? 'Recording…' : files.length ? 'Recorded' : 'Ready to record'}</div>
+-              <button className="cv-btn" onClick={voiceTap}><Icon name={recording ? 'pause' : files.length ? 'close' : 'mic'}/></button>
++              <button aria-label={recording ? 'Stop recording' : files.length ? 'Discard and re-record' : 'Record a voice note'} className="cv-btn" onClick={voiceTap}><Icon name={recording ? 'pause' : files.length ? 'close' : 'mic'}/></button>
+               <small style={{ opacity:.85 }}>
+                 {recording ? 'Tap to stop' : files.length ? `${files[0].name} · tap to re-record` : 'Tap to record, or '}
+                 {!recording && !files.length && <a style={{ textDecoration:'underline', cursor:'pointer' }} onClick={pickFiles}>upload an audio file</a>}
+--- a/src/components/FeedCards.jsx
++++ b/src/components/FeedCards.jsx
+@@ -23,7 +23,7 @@
+    which owns the badge, the dimming and the re-check.
+    ========================================================= */
+ import React from 'react'
+-import { Icon, Avatar, Verify, fmt } from './ui.jsx'
++import { Icon, Avatar, Verify, fmt, pressKey } from './ui.jsx'
+ import { authorOf } from '../lib/userView.js'
+ import { api, assetUrl } from '../api/index.js'
+ import { ReactionButton } from './feed/ReactionButton.jsx'
+@@ -108,9 +108,9 @@
+       </div>
+       <div className="r-body">
+         <div className="r-top">
+-          <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/></span>
++          <span className="lk" aria-hidden="true" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/></span>
+           <div>
+-            <div className="rail-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
++            <div className="rail-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
+             <small className="muted">{item.time}</small>
+           </div>
+           <span className="fx-badge research" style={{ marginInlineStart:'auto' }}><Icon name="research" className="xs"/>Research</span>
+--- a/src/components/HighlightViewer.jsx
++++ b/src/components/HighlightViewer.jsx
+@@ -37,7 +37,7 @@
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [idx, items, reporting])
+ 
+-  if (items == null) return <div className="reels-view is-story" style={{ display:'grid', placeItems:'center', color:'#fff' }}>Loading…<button className="rv-close" onClick={onClose} style={{ position:'absolute', top:18, right:22 }}><Icon name="close"/></button></div>
++  if (items == null) return <div className="reels-view is-story" style={{ display:'grid', placeItems:'center', color:'#fff' }}>Loading…<button aria-label="Close" className="rv-close" onClick={onClose} style={{ position:'absolute', top:18, right:22 }}><Icon name="close"/></button></div>
+   if (!items.length) { onClose(); return null }
+ 
+   const step = (d) => { const n = idx + d; if (n < 0) return; if (n >= items.length) { onClose(); return } setIdx(n) }
+@@ -74,7 +74,7 @@
+             <Icon name="flag"/>
+           </button>
+         )}
+-        <button className="rv-close" onClick={onClose}><Icon name="close"/></button>
++        <button aria-label="Close" className="rv-close" onClick={onClose}><Icon name="close"/></button>
+       </div>
+ 
+       <div className="rv-progress">
+@@ -88,8 +88,8 @@
+           {item.text && !item.hasMedia && <div className="rv-center">{item.text}</div>}
+         </div>
+         <div className="rv-nav">
+-          <button onClick={() => step(-1)} disabled={idx === 0}><Icon name="chevup"/></button>
+-          <button onClick={() => step(1)}><Icon name="chevdown"/></button>
++          <button aria-label="Previous" onClick={() => step(-1)} disabled={idx === 0}><Icon name="chevup"/></button>
++          <button aria-label="Next" onClick={() => step(1)}><Icon name="chevdown"/></button>
+         </div>
+       </div>
+     </div>
+--- a/src/components/Layout.jsx
++++ b/src/components/Layout.jsx
+@@ -263,7 +263,7 @@
+             aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'} title="Notifications">
+             <Icon name="bell"/>{unread > 0 && <span className="dot"/>}
+           </button>
+-          <button className="icon-btn tint" onClick={() => setComposeType('TEXT')}><Icon name="feather"/></button>
++          <button aria-label="Create" className="icon-btn tint" onClick={() => setComposeType('TEXT')}><Icon name="feather"/></button>
+           {me && (
+             <button className="me-chip" onClick={() => navigate('/profile')}>
+               <Avatar initials={me.initials} color={me.avc} size={30} src={me.profileImage}/>
+--- a/src/components/PeopleYouMayKnow.jsx
++++ b/src/components/PeopleYouMayKnow.jsx
+@@ -157,7 +158,7 @@
+       <button className="pymk-photo" onClick={open} aria-label={`View ${person.full}'s profile`}>
+         {person.profileImage
+           ? <img src={person.profileImage} alt="" loading="lazy"/>
+-          : <span className="pymk-photo-fb" style={{ background: person.avc }}>{person.initials}</span>}
++          : <span className="pymk-photo-fb" style={{ background: person.avc }} dir="auto">{person.initials}</span>}
+       </button>
+ 
+       <div className="pymk-body">
+--- a/src/components/PostCard.jsx
++++ b/src/components/PostCard.jsx
+@@ -4,8 +4,9 @@
+    ========================================================= */
+ import React from 'react'
+ import { createPortal } from 'react-dom'
++import { placeMenu } from '../lib/menuPlace.js'
+ import { useNavigate } from 'react-router-dom'
+-import { Icon, Verify, Avatar, MediaImage, linkify, fmt, showToast } from './ui.jsx'
++import { Icon, Verify, Avatar, MediaImage, linkify, fmt, showToast, pressKey } from './ui.jsx'
+ import { MentionBox } from './MentionBox.jsx'
+ import { openShare } from './ShareSheet.jsx'
+ import { openReport } from './ReportDialog.jsx'
+@@ -429,7 +424,7 @@
+           ) : (
+             <div key={i} className="pm-cell ph-bg" data-label={m.label} style={{ background: m.bg, aspectRatio: m.ratio || '16/10', cursor: m.type === 'IMAGE' && m.url ? 'zoom-in' : undefined }}
+               onClick={m.type === 'IMAGE' && m.url ? () => onOpenImage(m.fullUrl || m.url) : undefined}>
+-              {m.type === 'VIDEO' && <button className="pm-play"><Icon name="play"/></button>}
++              {m.type === 'VIDEO' && <button aria-label="Play video" className="pm-play"><Icon name="play"/></button>}
+             </div>
+           )
+         ))}
+@@ -765,7 +760,7 @@
+               const cu = authorOf(c)
+               return (
+                 <div key={c.id} className="cmt">
+-                  <span role="button" style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}>
++                  <span role="button" tabIndex={0} onKeyDown={pressKey} style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}>
+                     <Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/>
+                   </span>
+                   <div className="cmt-col">
+--- a/src/components/Reels.jsx
++++ b/src/components/Reels.jsx
+@@ -1940,8 +1940,8 @@
+           </div>
+ 
+           <div className="rv-nav">
+-            <button onClick={() => step(-1)} disabled={idx===0}><Icon name="chevup"/></button>
+-            <button onClick={() => step(1)} disabled={idx===reels.length-1}><Icon name="chevdown"/></button>
++            <button aria-label="Previous" onClick={() => step(-1)} disabled={idx===0}><Icon name="chevup"/></button>
++            <button aria-label="Next" onClick={() => step(1)} disabled={idx===reels.length-1}><Icon name="chevdown"/></button>
+           </div>
+         </div>
+       )}
+--- a/src/components/ResearchComposeModal.jsx
++++ b/src/components/ResearchComposeModal.jsx
+@@ -737,7 +737,7 @@
+                   {videoShown ? (
+                     <video className="rm-promo-vid" src={videoShown} poster={(thumbPreview || (videoRemoved ? null : existingThumb)) || undefined} controls playsInline/>
+                   ) : (
+-                    <button type="button" className="rm-promo-thumb" onClick={() => videoRef.current?.click()}><Icon name="play"/></button>
++                    <button aria-label="Play video" type="button" className="rm-promo-thumb" onClick={() => videoRef.current?.click()}><Icon name="play"/></button>
+                   )}
+                   <div className="rm-promo-tx">
+                     <div className="rm-promo-t">Promo video <span className="muted">· optional</span></div>
+--- a/src/components/StoryEditor.jsx
++++ b/src/components/StoryEditor.jsx
+@@ -128,7 +128,7 @@
+     >
+       {layer.text || 'tap to edit'}
+       {selected && (
+-        <button
++        <button aria-label="Remove"
+           type="button"
+           onPointerDown={e => e.stopPropagation()}
+           onClick={(e) => { e.stopPropagation(); onDelete(layer.id) }}
+--- a/src/components/StoryViewer.jsx
++++ b/src/components/StoryViewer.jsx
+@@ -63,7 +63,7 @@
+   return (
+     <div className="overlay open" onClick={e => { if (e.target === e.currentTarget) onClose() }} style={{ zIndex:60 }}>
+       <div className="modal" style={{ maxWidth:440, width:'92%' }} onClick={e => e.stopPropagation()}>
+-        <div className="phead" style={{ padding:'14px 16px 0' }}><h3 style={{ margin:0 }}>Votes</h3><button className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button></div>
++        <div className="phead" style={{ padding:'14px 16px 0' }}><h3 style={{ margin:0 }}>Votes</h3><button aria-label="Close" className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button></div>
+         <div style={{ display:'flex', gap:16, padding:16 }}>
+           {col(poll.optionA, sides.A)}
+           {col(poll.optionB, sides.B)}
+@@ -92,7 +92,7 @@
+       <div className="modal" style={{ maxWidth:440, width:'92%' }} onClick={e => e.stopPropagation()}>
+         <div className="phead" style={{ padding:'14px 16px 4px' }}>
+           <h3 style={{ margin:0 }}><Icon name="eye" className="sm"/> Seen by{list ? ` ${list.length}` : ''}</h3>
+-          <button className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button>
++          <button aria-label="Close" className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button>
+         </div>
+         <div style={{ padding:'4px 16px 16px', maxHeight:'60vh', overflowY:'auto' }}>
+           {list == null ? <div className="muted text-sm" style={{ padding:'12px 0' }}>Loading…</div>
+@@ -146,7 +146,7 @@
+   return (
+     <div className="overlay open" onClick={e => { if (e.target === e.currentTarget) onClose() }} style={{ zIndex:62 }}>
+       <div className="modal" style={{ maxWidth:440, width:'92%' }} onClick={e => e.stopPropagation()}>
+-        <div className="phead" style={{ padding:'14px 16px 4px' }}><h3 style={{ margin:0 }}><Icon name="star" className="sm"/> Add to highlight</h3><button className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button></div>
++        <div className="phead" style={{ padding:'14px 16px 4px' }}><h3 style={{ margin:0 }}><Icon name="star" className="sm"/> Add to highlight</h3><button aria-label="Close" className="icon-btn" onClick={onClose}><Icon name="close" className="sm"/></button></div>
+         <div style={{ padding:'4px 16px 16px', maxHeight:'60vh', overflowY:'auto' }}>
+           <button className="rail-row" style={{ width:'100%', textAlign:'left' }} onClick={newHl}>
+             <span className="ntf-tile" style={{ width:38, height:38, borderRadius:10, background:'#002147' }}><Icon name="compose" className="sm"/></span>
+@@ -457,7 +457,7 @@
+      during this component's render. */
+   React.useEffect(() => { if (!loading && !items.length) onClose() }, [loading, items.length, onClose])
+ 
+-  if (loading) return <div className="reels-view is-story" style={{ display:'grid', placeItems:'center', color:'#fff' }}>Loading…<button className="rv-close" onClick={onClose} style={{ position:'absolute', top:18, right:22 }}><Icon name="close"/></button></div>
++  if (loading) return <div className="reels-view is-story" style={{ display:'grid', placeItems:'center', color:'#fff' }}>Loading…<button aria-label="Close" className="rv-close" onClick={onClose} style={{ position:'absolute', top:18, right:22 }}><Icon name="close"/></button></div>
+   if (!item) {
+     /* A live shrink can land idx past the end (the last-position story died
+        remotely while earlier ones remain) — snap back during render (React's
+@@ -502,7 +502,7 @@
+             <Icon name="flag"/>
+           </button>
+         )}
+-        <button className="rv-close" onClick={onClose}><Icon name="close"/></button>
++        <button aria-label="Close" className="rv-close" onClick={onClose}><Icon name="close"/></button>
+       </div>
+       {addHl && <AddToHighlightSheet storyId={item.id} authorId={authorId} onClose={() => setAddHl(false)}/>}
+ 
+@@ -584,8 +584,8 @@
+           {showViewers && <ViewersSheet storyId={item.id} bump={seenBump} onClose={() => setShowViewers(false)}/>}
+         </div>
+         <div className="rv-nav">
+-          <button onClick={() => step(-1)} disabled={idx === 0}><Icon name="chevup"/></button>
+-          <button onClick={() => step(1)}><Icon name="chevdown"/></button>
++          <button aria-label="Previous" onClick={() => step(-1)} disabled={idx === 0}><Icon name="chevup"/></button>
++          <button aria-label="Next" onClick={() => step(1)}><Icon name="chevdown"/></button>
+         </div>
+       </div>
+     </div>
+--- a/src/components/ui.jsx
++++ b/src/components/ui.jsx
+@@ -221,6 +221,13 @@
+ }
+ 
+ /* ----- Avatar ----- */
++/** Keyboard activation for a non-button element carrying role="button":
++ *  Enter and Space do what a click does (UI-W-009 — ~30 author names/handles
++ *  were click-only, so keyboard users could not open a profile from a card). */
++export function pressKey(e) {
++  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() }
++}
++
+ export function Avatar({ initials, color, size = 38, square, className = '', src }) {
+   const bg = color || 'linear-gradient(135deg,#1f4e7e,#00172f)'
+   const fontSize = Math.max(11, Math.round(size * 0.36))
+--- a/src/pages/ActivityPage.jsx
++++ b/src/pages/ActivityPage.jsx
+@@ -6,7 +6,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useNavigate } from 'react-router-dom'
+-import { Icon, Avatar, showToast } from '../components/ui.jsx'
++import { Icon, Avatar, showToast, pressKey } from '../components/ui.jsx'
+ import { uiConfirm } from '../components/Dialog.jsx'
+ import { Loader, EmptyState } from '../components/states.jsx'
+ import { useAuth } from '../context/AuthContext.jsx'
+@@ -165,7 +165,8 @@
+                     <React.Fragment key={a.key}>
+                       {head && <div className="ntf-group">{head}</div>}
+                       <div className={'ntf-row' + (a.deepLink ? '' : ' static')} style={{ cursor: a.deepLink ? 'pointer' : 'default' }} onClick={() => open(a)}>
+-                        <div className="ntf-avatar" role={u?.id ? 'button' : undefined}
++                        <div className="ntf-avatar" role={u?.id ? 'button' : undefined} tabIndex={u?.id ? 0 : undefined} onKeyDown={u?.id ? pressKey : undefined}
++                          aria-label={u?.id ? `${u.full || 'Member'} — profile` : undefined}
+                           onClick={(e) => { if (u?.id) { e.stopPropagation(); navigate(`/u/${u.id}`) } }}>
+                           <Avatar initials={u.initials} color={u.avc} size={42} src={u.profileImage}/>
+                           <span className="ntf-badge" style={{ background:'#6b5b8a' }}><Icon name="at" className="xs"/></span>
+--- a/src/pages/NotificationsPage.jsx
++++ b/src/pages/NotificationsPage.jsx
+@@ -8,7 +8,7 @@
+ import { useFollowRequestsCount } from '../lib/followRequestsBadge.js'
+ import { usePrivacyText } from '../lib/privacyStrings.js'
+ import { useNavigate } from 'react-router-dom'
+-import { Icon, Avatar, showToast } from '../components/ui.jsx'
++import { Icon, Avatar, showToast, pressKey } from '../components/ui.jsx'
+ import { Loader, EmptyState } from '../components/states.jsx'
+ import { uiConfirm } from '../components/Dialog.jsx'
+ import { authorOf } from '../lib/userView.js'
+@@ -291,7 +291,8 @@
+                     ? n.lastActorUsername : null
+                   return (
+                     <div key={n.id} className={'ntf-row ' + (n.unread ? 'unread' : '') + (n._live ? ' is-live' : '')} style={{ cursor: n.deepLink ? 'pointer' : 'default', '--cat': tint }} onClick={() => open(n)}>
+-                      <div className="ntf-avatar" role={hasActor ? 'button' : undefined} onClick={goActor}>
++                      <div className="ntf-avatar" role={hasActor ? 'button' : undefined} tabIndex={hasActor ? 0 : undefined} onKeyDown={hasActor ? pressKey : undefined}
++                        aria-label={hasActor ? `${u.full || 'Member'} — profile` : undefined} onClick={goActor}>
+                         {hasActor
+                           ? <Avatar initials={u.initials} color={u.avc} size={44} src={u.profileImage}/>
+                           : <span className="ntf-tile" style={{ background: tint }}><Icon name={modIcon || TYPE_ICON[n.type] || 'bell'}/></span>}
+--- a/src/pages/PostPage.jsx
++++ b/src/pages/PostPage.jsx
+@@ -5,7 +5,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useParams, useNavigate } from 'react-router-dom'
+-import { Icon, Avatar, Verify, linkify, showToast } from '../components/ui.jsx'
++import { Icon, Avatar, Verify, linkify, showToast, pressKey } from '../components/ui.jsx'
+ import { MentionBox } from '../components/MentionBox.jsx'
+ import { uiConfirm } from '../components/Dialog.jsx'
+ import { openReport } from '../components/ReportDialog.jsx'
+@@ -517,7 +517,7 @@
+                   <Avatar initials={me.initials} color={me.avc} size={32} src={me.profileImage}/>
+                   <MentionBox className="field" placeholder="Write a thoughtful reply…" value={text}
+                     onChange={e => { setCErr(null); setText(e.target.value) }} onKeyDown={e => { if (e.key==='Enter') submit() }}/>
+-                  <button className="icon-btn" disabled={busy || !text.trim()} onClick={submit}><Icon name="send" className="sm"/></button>
++                  <button aria-label="Send" className="icon-btn" disabled={busy || !text.trim()} onClick={submit}><Icon name="send" className="sm"/></button>
+                 </div>
+                 {/* Verbatim, undecorated, and attached to the box it belongs to.
+                     `onRetry` only ever renders for CONTENT_UNDER_REVIEW, which
+@@ -532,7 +532,7 @@
+                   const editing = editingId === c.id
+                   return (
+                     <div key={c.id || i} className="cmt">
+-                      <span role="button" style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
++                      <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
+                       <div className="cmt-col">
+                         {editing ? (
+                           <>
+@@ -540,14 +540,14 @@
+                               <input className="field" value={editValue} autoFocus
+                                 onChange={e => { setEditErr(null); setEditValue(e.target.value) }}
+                                 onKeyDown={e => { if (e.key==='Enter') saveEdit(c.id); if (e.key==='Escape') cancelEdit() }}/>
+-                              <button className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(c.id)}><Icon name="check" className="sm"/></button>
+-                              <button className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
++                              <button aria-label="Save" className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(c.id)}><Icon name="check" className="sm"/></button>
++                              <button aria-label="Close" className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
+                             </div>
+                             <ModerationAlert error={editErr} onRetry={() => saveEdit(c.id)} onDismiss={() => setEditErr(null)}/>
+                           </>
+                         ) : (
+                           <div className="cmt-bubble">
+-                            <div className="cmt-name" role="button" style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role==='SCHOLAR'}/>}</div>
++                            <div className="cmt-name" role="button" tabIndex={0} onKeyDown={pressKey} style={{ cursor:'pointer' }} onClick={() => goUser(c.author)}><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role==='SCHOLAR'}/>}</div>
+                             <p>{linkify(c.body)}</p>
+                           </div>
+                         )}
+@@ -579,7 +579,7 @@
+                               <MentionBox className="field" autoFocus placeholder={replyTarget?.handle ? `Replying to @${replyTarget.handle}…` : `Reply to ${cu.full}…`} value={replyText}
+                                 onChange={e => { setReplyErr(null); setReplyText(e.target.value) }}
+                                 onKeyDown={e => { if (e.key==='Enter') submitReply(c.id); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyTarget(null); setReplyErr(null) } }}/>
+-                              <button className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c.id)}><Icon name="send" className="sm"/></button>
++                              <button aria-label="Send" className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c.id)}><Icon name="send" className="sm"/></button>
+                             </div>
+                             <ModerationAlert error={replyErr} onRetry={() => submitReply(c.id)} onDismiss={() => setReplyErr(null)}/>
+                           </>
+@@ -599,7 +599,7 @@
+                           const rEditing = editingId === r.id
+                           return (
+                             <div key={r.id || ri} className="cmt cmt-reply">
+-                              <span role="button" style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
++                              <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => goUser(r.author)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
+                               <div className="cmt-col">
+                                 {rEditing ? (
+                                   <>
+--- a/src/pages/QnaPage.jsx
++++ b/src/pages/QnaPage.jsx
+@@ -20,7 +20,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useNavigate } from 'react-router-dom'
+-import { Icon, Verify, Avatar, fmt, ViewSeg } from '../components/ui.jsx'
++import { Icon, Verify, Avatar, fmt, ViewSeg, pressKey } from '../components/ui.jsx'
+ import { Loader, EmptyState } from '../components/states.jsx'
+ import { authorOf } from '../lib/userView.js'
+ import { useViewMode } from '../lib/useViewMode.js'
+--- a/src/pages/QuestionPage.jsx
++++ b/src/pages/QuestionPage.jsx
+@@ -26,7 +26,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useParams, useNavigate } from 'react-router-dom'
+-import { Icon, Verify, Avatar, MediaImage, fmt, linkify, showToast } from '../components/ui.jsx'
++import { Icon, Verify, Avatar, MediaImage, fmt, linkify, showToast, pressKey } from '../components/ui.jsx'
+ import { MentionBox } from '../components/MentionBox.jsx'
+ import { openShare } from '../components/ShareSheet.jsx'
+ import { openReport } from '../components/ReportDialog.jsx'
+@@ -789,7 +789,7 @@
+                     onChange={e => setReplyText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') submitReply(a); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyFile(null); setReplyTarget(null); setReplyErr(null) } }}/>
+                   <input ref={replyFileRef} type="file" hidden accept="image/*,video/*,audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) setReplyFile(f); e.target.value='' }}/>
+                   <button className="icon-btn" title={replyFile ? replyFile.name : 'Attach media'} onClick={() => replyFileRef.current?.click()} style={replyFile ? { color:'var(--emerald)' } : undefined}><Icon name="paperclip" className="sm"/></button>
+-                  <button className="icon-btn" disabled={!replyText.trim() && !replyFile} onClick={() => submitReply(a)}><Icon name="send" className="sm"/></button>
++                  <button aria-label="Send" className="icon-btn" disabled={!replyText.trim() && !replyFile} onClick={() => submitReply(a)}><Icon name="send" className="sm"/></button>
+                 </div>
+               )}
+               {replyTo === a.id && replyErr && <ModerationAlert error={replyErr} onDismiss={() => setReplyErr(null)}/>}
+@@ -873,7 +873,7 @@
+                 {ansSources.map((s, j) => (
+                   <div key={j} style={{ display:'flex', alignItems:'center', gap:6 }}>
+                     <div style={{ flex:1 }}><SourceRow s={{ type:s.req.sourceType, title:s.req.title, sub: s.file ? s.file.name : (s.req.citationText || s.req.url || s.req.isbn || '') }}/></div>
+-                    <button className="icon-btn" onClick={() => setAnsSources(arr => arr.filter((_, i) => i !== j))}><Icon name="close" className="xs"/></button>
++                    <button aria-label="Close" className="icon-btn" onClick={() => setAnsSources(arr => arr.filter((_, i) => i !== j))}><Icon name="close" className="xs"/></button>
+                   </div>
+                 ))}
+               </div>
+--- a/src/pages/ResearchDetailPage.jsx
++++ b/src/pages/ResearchDetailPage.jsx
+@@ -21,7 +21,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useParams, useNavigate, useLocation } from 'react-router-dom'
+-import { Icon, Verify, Avatar, MediaImage, fmt, linkify, bidiIsolate, showToast } from '../components/ui.jsx'
++import { Icon, Verify, Avatar, MediaImage, fmt, linkify, bidiIsolate, showToast, pressKey } from '../components/ui.jsx'
+ import { MentionBox } from '../components/MentionBox.jsx'
+ import { openShare } from '../components/ShareSheet.jsx'
+ import { openReport } from '../components/ReportDialog.jsx'
+@@ -851,7 +851,7 @@
+                   <MentionBox className="field" placeholder={cFile ? `${cFile.name} attached…` : 'Add a comment…'} value={cText} onChange={e => setCText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') addComment() }}/>
+                   <input ref={cFileRef} type="file" hidden accept="image/*,video/*,audio/*" onChange={e => { const f = e.target.files?.[0]; if (f) setCFile(f); e.target.value='' }}/>
+                   <button className="icon-btn" title={cFile ? cFile.name : 'Attach image / video / voice'} onClick={() => cFileRef.current?.click()} style={cFile ? { color:'var(--emerald)' } : undefined}><Icon name="paperclip" className="sm"/></button>
+-                  <button className="icon-btn" disabled={cBusy || (!cText.trim() && !cFile)} onClick={addComment}><Icon name="send" className="sm"/></button>
++                  <button aria-label="Send" className="icon-btn" disabled={cBusy || (!cText.trim() && !cFile)} onClick={addComment}><Icon name="send" className="sm"/></button>
+                 </div>
+               ) : <p className="muted text-sm">Comments are turned off for this research.</p>}
+               {/* Sits under the box the text is still sitting in — a refusal is
+@@ -862,10 +862,10 @@
+             const cu = c._author; const own = !!(meId && c.author === meId)
+             return (
+               <div key={c.id} className="cmt">
+-                <span role="button" style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
++                <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}><Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/></span>
+                 <div className="cmt-col">
+                   <div className="cmt-bubble">
+-                    <div className="cmt-name lk" role="button" onClick={() => c.author && navigate(`/u/${c.author}`)}><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role==='SCHOLAR'}/>}</div>
++                    <div className="cmt-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => c.author && navigate(`/u/${c.author}`)}><b>{cu.full}</b>{cu.verified && <Verify scholar={cu.role==='SCHOLAR'}/>}</div>
+                     <p>{linkify(c.body)}</p>
+                     {commentMedia(c)}
+                   </div>
+@@ -894,7 +894,7 @@
+                     <div className="cmt-box" style={{ marginTop:8 }}>
+                       <Avatar initials={(user?.full || 'Y').slice(0,1).toUpperCase()} color="linear-gradient(135deg,#1f4e7e,#00172f)" size={28} src={user?.profileImage}/>
+                       <MentionBox className="field" autoFocus placeholder={`Replying to @${replyHandle || cu.handle}…`} value={replyText} onChange={e => setReplyText(e.target.value)} onKeyDown={e => { if (e.key==='Enter') submitReply(c); if (e.key==='Escape') { setReplyTo(null); setReplyText(''); setReplyHandle(null); setReplyErr(null) } }}/>
+-                      <button className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c)}><Icon name="send" className="sm"/></button>
++                      <button aria-label="Send" className="icon-btn" disabled={replyBusy || !replyText.trim()} onClick={() => submitReply(c)}><Icon name="send" className="sm"/></button>
+                     </div>
+                   )}
+                   {replyTo === c.id && replyErr && <ModerationAlert error={replyErr} onDismiss={() => setReplyErr(null)}/>}
+@@ -903,10 +903,10 @@
+                     const ru = rr._author; const rown = !!(meId && rr.author === meId)
+                     return (
+                       <div key={rr.id} className="cmt" style={{ marginTop:10 }}>
+-                        <span role="button" style={{ cursor:'pointer' }} onClick={() => rr.author && navigate(`/u/${rr.author}`)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
++                        <span aria-hidden="true" style={{ cursor:'pointer' }} onClick={() => rr.author && navigate(`/u/${rr.author}`)}><Avatar initials={ru.initials} color={ru.avc} size={28} src={ru.profileImage}/></span>
+                         <div className="cmt-col">
+                           <div className="cmt-bubble">
+-                            <div className="cmt-name lk" role="button" onClick={() => rr.author && navigate(`/u/${rr.author}`)}><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}</div>
++                            <div className="cmt-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={() => rr.author && navigate(`/u/${rr.author}`)}><b>{ru.full}</b>{ru.verified && <Verify scholar={ru.role==='SCHOLAR'}/>}</div>
+                             <p>{linkify(rr.body)}</p>
+                             {commentMedia(rr)}
+                           </div>
+--- a/src/pages/ResearchPage.jsx
++++ b/src/pages/ResearchPage.jsx
+@@ -15,7 +15,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { useNavigate } from 'react-router-dom'
+-import { Icon, Verify, Avatar, fmt, showToast, ViewSeg } from '../components/ui.jsx'
++import { Icon, Verify, Avatar, fmt, showToast, ViewSeg, pressKey } from '../components/ui.jsx'
+ import { uiConfirm } from '../components/Dialog.jsx'
+ import { Loader, EmptyState } from '../components/states.jsx'
+ import { ResearchComposeModal } from '../components/ResearchComposeModal.jsx'
+@@ -198,7 +198,7 @@
+         <div className="r-cover" style={{ background:r.cover }}>
+           <span className="t-zoom" style={{ background:r.cover }} aria-hidden="true"/>
+           <span className="r-irc font-mono">{r.irc || (r.status === 'DRAFT' ? 'DRAFT' : '')}</span>
+-          {r.hasVideo && <button className="r-play" onClick={e => { e.stopPropagation(); navigate(`/research/${r.id}`) }}><Icon name="play"/></button>}
++          {r.hasVideo && <button aria-label="Play video" className="r-play" onClick={e => { e.stopPropagation(); navigate(`/research/${r.id}`) }}><Icon name="play"/></button>}
+           {r.status !== 'PUBLISHED' && (
+             <span className={'r-status-ribbon ' + sLower}>
+               <Icon name={STATUS_ICON[r.status]} className="xs"/>{sLower}
+@@ -207,9 +207,9 @@
+         </div>
+         <div className="r-body">
+           <div className="r-top">
+-            <span className="lk" role="button" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/></span>
++            <span className="lk" aria-hidden="true" onClick={goAuthor}><Avatar initials={u.initials} color={u.avc} size={30} src={u.profileImage}/></span>
+             <div>
+-              <div className="rail-name lk" role="button" onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
++              <div className="rail-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}><b>{u.full}</b> {u.verified && <Verify scholar/>}</div>
+               <small className="muted">{r.time}{r.irc ? <> · <span className="font-mono">{r.irc}</span></> : null}</small>
+             </div>
+             <span className={'status ' + sLower} style={{marginLeft:'auto'}}>{sLower}</span>
+@@ -244,7 +244,7 @@
+           {r.hasVideo && <span className="rrow-play"><Icon name="play"/></span>}
+         </div>
+         <div className="rrow-mid">
+-          <div className="rrow-head"><b className="rrow-name lk" role="button" onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar/>}<span className="rrow-meta">{r.time}{r.irc ? <> · <span className="font-mono">{r.irc}</span></> : null}</span></div>
++          <div className="rrow-head"><b className="rrow-name lk" role="button" tabIndex={0} onKeyDown={pressKey} onClick={goAuthor}>{u.full}</b>{u.verified && <Verify scholar/>}<span className="rrow-meta">{r.time}{r.irc ? <> · <span className="font-mono">{r.irc}</span></> : null}</span></div>
+           <h3 className="rrow-title">{r.title}</h3>
+           <p className="rrow-body">{r.abstract}</p>
+           {!!r.tags?.length && <div className="qna-tags">{r.tags.map(t => <a key={t}>#{t}</a>)}</div>}

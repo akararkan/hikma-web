@@ -22,9 +22,8 @@
    QNA_API.md — the doc contradicts the code on all three, and
    the code is what a real response would obey:
      · `status` tracks the ANSWER ROWS (first answer → ANSWERED,
-       last one deleted → OPEN). Accept/unaccept never move it,
-       so OPEN + answerCount > 0 is a state the server cannot
-       produce and the fixture must not contain.
+       last one deleted → OPEN), so OPEN + answerCount > 0 is a
+       state the server cannot produce and the fixture must not contain.
      · answers list OLDEST first (createdAt ASC).
      · GET /{id} returns the POST-bump viewCount, counted once
        per viewer for good (`_viewed` on the row stands in for
@@ -204,7 +203,6 @@ function answerRes(db, a, ctx) {
     links: deleted ? null : (a.links || null),
     attachments: deleted ? [] : attachmentsOf(a).map(at => attachmentRes(at, a.id)),
     sources: deleted ? [] : sourcesOf(db, a.id).map(sourceRes),
-    accepted: !!a.accepted,
     edited: !!a.edited,
     editedAt: a.edited ? (a.editedAt || created) : null,
     deleted,
@@ -218,24 +216,31 @@ function answerRes(db, a, ctx) {
   }
 }
 
-/* The backend keeps `status` in lock-step with the answer rows, and NOT with
-   accept/unaccept (QuestionServiceImpl:547-558 + :882-884 — the API doc claims
-   otherwise, the code is the truth):
+/* The backend keeps `status` in lock-step with the answer rows (accepted answers no longer exist):
      · the first top-level answer flips OPEN → ANSWERED
      · deleting the last one flips ANSWERED → OPEN
-     · accept / unaccept never touch it — "resolved" rides hasAcceptedAnswer.
    CLOSED and ARCHIVED are never entered or left by these paths. */
 function syncStatus(db, q) {
   if (q.status !== 'OPEN' && q.status !== 'ANSWERED') return
   q.status = topAnswers(db, q.id).length ? 'ANSWERED' : 'OPEN'
 }
 
-/** QuestionResponse. `answerCount` / `acceptedAnswerCount` are derived from the
- *  answer rows, so every mutation is reflected without a second bookkeeping
- *  field going stale. */
+/** A calm Oxford-blue gradient "cover" as an SVG data URI, seeded by an id — the mock has no media store, and this keeps the
+ *  fixtures free of any bundled photo. */
+function mockCover(seed) {
+  let h = 0
+  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const hues = [['#002147', '#2f5f9e'], ['#0a2a52', '#5b7fb0'], ['#12335f', '#7d9ac4'], ['#1b3c6e', '#3d4f7a']]
+  const [c1, c2] = hues[h % hues.length]
+  const r = 160 + (h % 240)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#g)"/><circle cx="${300 + (h % 900)}" cy="${200 + (h % 400)}" r="${r}" fill="#fff" fill-opacity=".07"/><circle cx="${1200 - (h % 500)}" cy="${700 - (h % 300)}" r="${r + 90}" fill="#fff" fill-opacity=".05"/></svg>`
+  return { url: 'data:image/svg+xml;utf8,' + encodeURIComponent(svg), color: c1 }
+}
+
+/** QuestionResponse. `answerCount` is derived from the answer rows, so every mutation is reflected without a second
+ *  bookkeeping field going stale. */
 function questionRes(db, q, ctx, extra = {}) {
   const list = topAnswers(db, q.id)
-  const accepted = list.filter(a => a.accepted).length
   const created = isoOf(q)
   const capped = q.maxAnswers != null && list.length >= q.maxAnswers
   return {
@@ -250,8 +255,17 @@ function questionRes(db, q, ctx, extra = {}) {
     answersLocked: !!q.answersLocked,
     maxAnswers: q.maxAnswers ?? null,
     acceptsNewAnswers: (q.status || 'OPEN') === 'OPEN' && !q.answersLocked && !capped,
-    hasAcceptedAnswer: accepted > 0,
-    acceptedAnswerCount: accepted,
+    cover: (() => {
+      /* Roughly every other fixture question carries a generated cover so lists show both shapes; an explicit removal
+         (coverRemoved) or a new upload (coverUrl) always wins. */
+      let url = q.coverUrl, color = q.coverColor
+      if (!url && !q.coverRemoved && !String(q.id).startsWith('q-new')) {
+        let h = 0
+        for (const ch of String(q.id)) h = (h * 17 + ch.charCodeAt(0)) >>> 0
+        if (h % 2 === 0) { const c = mockCover(q.id); url = c.url; color = c.color }
+      }
+      return url ? { url, width: 1600, height: 900, dominantColor: color || '#0a2a52', altText: '' } : null
+    })(),
     isSaved: !!q.isSaved,
     createdAt: created,
     updatedAt: q.updatedAt || created,
@@ -363,7 +377,6 @@ function makeAnswer(db, questionId, req, media, voice, prefix = 'a-new') {
     parentAnswerId: null,
     replyToAnswerId: null,
     replyToUserId: null,
-    accepted: false,
     reactionCount: 0,
     myReaction: null,
     edited: false,
@@ -619,29 +632,7 @@ export const routes = [
     },
   },
 
-  /* ---- accept / unaccept (author only — the sole quality signal) ----
-     Neither touches `status`: several answers can be accepted at once, and the
-     "resolved" badge reads hasAcceptedAnswer / acceptedAnswerCount, both of
-     which questionRes derives from the answer rows. */
-  {
-    m: 'POST', p: /^\/api\/v1\/questions\/([^/]+)\/answers\/([^/]+)\/accept$/,
-    fn: (db, ctx) => {
-      requireQuestion(db, ctx.params[0])
-      const a = requireAnswer(db, ctx.params[1])
-      if (a.parentAnswerId) throw mockError(400, 'REANSWER_NOT_ACCEPTABLE', 'Reanswers cannot be accepted as best answer')
-      a.accepted = true
-      return answerRes(db, a, ctx)
-    },
-  },
-  {
-    m: 'DELETE', p: /^\/api\/v1\/questions\/([^/]+)\/answers\/([^/]+)\/accept$/,
-    fn: (db, ctx) => {
-      requireQuestion(db, ctx.params[0])
-      const a = requireAnswer(db, ctx.params[1])
-      a.accepted = false
-      return answerRes(db, a, ctx)
-    },
-  },
+  /* accept / unaccept were removed from the product (2026-12-21): no routes here any more. */
 
   /* ---- reanswers (both spellings the controller maps) ---- */
   {
@@ -692,15 +683,18 @@ export const routes = [
   {
     m: 'GET', p: /^\/api\/v1\/questions\/([^/]+)\/answers$/,
     fn: (db, ctx) => {
-      /* OLDEST FIRST — `findVisibleTopLevelAnswers` is ORDER BY a.createdAt ASC,
-         and the detail screen APPENDS a newly posted answer to the end of the
-         list, so any other ordering here would put a fresh answer in a place
-         the next reload moves it away from. Soft-deleted rows are excluded (E1). */
-      const list = topAnswers(db, ctx.params[0])
-        .slice()
-        .sort((a, b) => (isoOf(a) < isoOf(b) ? -1 : 1))
-        .map(a => answerRes(db, a, ctx))
-      return page(list, paging(ctx.query))
+      /* QNA_V2 §2: ?sort=top (default, most helpful first — reaction count desc then oldest) | newest | oldest.
+         Soft-deleted rows are excluded (E1). */
+      const sort = ['top', 'newest', 'oldest'].includes(ctx.query?.sort) ? ctx.query.sort : 'top'
+      const rows = topAnswers(db, ctx.params[0]).slice().map(a => answerRes(db, a, ctx))
+      const t = a => String(a.createdAt || '')
+      const likes = a => a.reactionCount || 0
+      const cmp = {
+        top: (a, b) => likes(b) - likes(a) || (t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0),
+        newest: (a, b) => (t(a) < t(b) ? 1 : t(a) > t(b) ? -1 : 0),
+        oldest: (a, b) => (t(a) < t(b) ? -1 : t(a) > t(b) ? 1 : 0),
+      }[sort]
+      return page(rows.sort(cmp), paging(ctx.query))
     },
   },
   {
@@ -734,7 +728,7 @@ export const routes = [
       const a = requireAnswer(db, ctx.params[1])
       a.deleted = true              // soft delete — reply threads survive under the tombstone
       a.deletedAt = agoIso(0)
-      a.accepted = false            // the accept is released and its reactions purged first
+      // (no accepted answers any more — reactions on the answer are purged below)
       a.reactionCount = 0
       a.myReaction = null
       if (!a.parentAnswerId) syncStatus(db, q)   // last answer gone → back to OPEN
@@ -825,6 +819,7 @@ export const routes = [
         createdAt: agoIso(0),
         tags: normTags(b.tags),
         keywords: b.keywords || '',
+        ...(b.coverMediaId ? (c => ({ coverUrl: c.url, coverColor: c.color }))(mockCover(b.coverMediaId)) : {}),
       })
       questions(db).unshift(q)
       return questionRes(db, q, ctx)
@@ -865,6 +860,8 @@ export const routes = [
       if (b.maxAnswers != null) q.maxAnswers = Number(b.maxAnswers) <= 0 ? null : Number(b.maxAnswers)
       if (b.keywords != null) q.keywords = b.keywords
       if (b.tags != null) q.tags = normTags(b.tags)      // full replace, normalised
+      if (b.removeCover === true) { delete q.coverUrl; delete q.coverColor; q.coverRemoved = true }       // QNA_V2 §4
+      else if (b.coverMediaId) { const c = mockCover(b.coverMediaId); q.coverUrl = c.url; q.coverColor = c.color; delete q.coverRemoved }
       q.updatedAt = agoIso(0)
       return questionRes(db, q, ctx)
     },

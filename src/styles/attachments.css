@@ -49,7 +49,7 @@ a.fchip:hover { background: rgba(128, 128, 128, 0.16); }
 .fam-doc     .fchip-badge { background: #2563eb; }
 .fam-sheet   .fchip-badge { background: #16a34a; }
 .fam-slides  .fchip-badge { background: #ea580c; }
-.fam-archive .fchip-badge { background: #a16207; }
+.fam-archive .fchip-badge { background: #475569; }   /* slate — no yellow/brown-gold */
 .fam-code    .fchip-badge { background: #7c3aed; }
 .fam-audio   .fchip-badge { background: #0891b2; }
 .fam-video   .fchip-badge { background: #db2777; }
@@ -124,7 +124,7 @@ a.fchip:hover { background: rgba(128, 128, 128, 0.16); }
   margin-top: 8px;
   padding: 10px 12px;
   border: 1px dashed rgba(128, 128, 128, 0.4);
-  border-radius: 12px;
+  border-radius: var(--r-card);
   background: transparent;
   color: inherit;
   font: inherit;

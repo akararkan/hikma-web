@@ -23,10 +23,12 @@
    anywhere, so the window only gates desktop alerts from here.
    ========================================================= */
 import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Link } from 'react-router-dom'
 import { Icon, showToast } from '../ui.jsx'
-import { uiConfirm } from '../Dialog.jsx'
-import { EmptyState, Loader, ErrorState } from '../states.jsx'
+import { uiConfirm } from './dialogs.jsx'
+import { EmptyState, Loader, ErrorState } from './shared.jsx'
 import {
   api, session, NOTIFICATION_CHANNELS, CHANNEL_LABELS, NOTIFICATION_GROUPS,
   LOCKED_NOTIFICATION_TYPES, DND_DAYS,
@@ -302,18 +304,18 @@ export function NotificationsMatrixPanel() {
                 ? 'This browser cannot show desktop notifications.'
                 : 'Asked once per browser. Without it the Desktop column has nothing to deliver through.'}>
             {perm === 'granted' ? (
-              <div className="flex gap-8">
+              <div className="flex gap-2">
                 <span className="stx-chip ok"><Icon name="check"/>Allowed</span>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={testDesktop}>Send a test</button>
+                <Button type="button" variant="outline" size="sm" onClick={testDesktop}>Send a test</Button>
               </div>
             ) : perm === 'denied' ? (
               <span className="stx-chip err"><Icon name="mute"/>Blocked</span>
             ) : perm === 'unsupported' ? (
               <span className="stx-chip plain">Not supported</span>
             ) : (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={askDesktop}>
+              <Button type="button" variant="outline" size="sm" onClick={askDesktop}>
                 <Icon name="screen" className="xs"/>Allow desktop notifications
-              </button>
+              </Button>
             )}
           </ControlRow>
         </>
@@ -480,13 +482,13 @@ export function DndPanel() {
           )}
           <ControlRow title="Window" desc="Crossing midnight is fine — 22:00 to 07:00 works."
             status={statusOf('window')}>
-            <div className="flex gap-8">
+            <div className="flex gap-2">
               <Field label="Start">
-                <input type="time" className="field" value={(dnd.startTime || '').slice(0, 5)}
+                <Input type="time" value={(dnd.startTime || '').slice(0, 5)}
                   onChange={e => e.target.value && apply({ startTime: e.target.value }, 'window')}/>
               </Field>
               <Field label="End">
-                <input type="time" className="field" value={(dnd.endTime || '').slice(0, 5)}
+                <Input type="time" value={(dnd.endTime || '').slice(0, 5)}
                   onChange={e => e.target.value && apply({ endTime: e.target.value }, 'window')}/>
               </Field>
             </div>
@@ -510,12 +512,12 @@ export function DndPanel() {
           too, so someone who only ever snoozes still has to be able to fix it. */}
       <ControlRow title="Timezone" desc={`Quiet hours and mutes are measured in ${tz}.`}
         status={statusOf('timezone')}>
-        <div className="flex gap-8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="flex gap-2" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
           {detected && detected !== tz && (
-            <button type="button" className="btn btn-secondary btn-sm"
-              onClick={() => apply({ timezone: detected }, 'timezone')}>Use {detected}</button>
+            <Button type="button" variant="outline" size="sm"
+              onClick={() => apply({ timezone: detected }, 'timezone')}>Use {detected}</Button>
           )}
-          <select className="field" style={{ width: 200 }} aria-label="Quiet hours timezone" value={dnd.timezone || ''}
+          <select className="nbs-select" style={{ width: 200 }} aria-label="Quiet hours timezone" value={dnd.timezone || ''}
             onChange={e => e.target.value && apply({ timezone: e.target.value }, 'timezone')}>
             {!dnd.timezone && <option value="">UTC (not set)</option>}
             {zones.map(z => <option key={z} value={z}>{z}</option>)}
@@ -524,11 +526,11 @@ export function DndPanel() {
       </ControlRow>
       <ControlRow title="Mute everything for" desc="Silences alerts straight away, schedule or not."
         status={statusOf('muteUntil')}>
-        <div className="flex gap-8" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="flex gap-2" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
           {[1, 8, 24].map(h => (
-            <button key={h} type="button" className="btn btn-secondary btn-sm" onClick={() => snooze(h)}>{h}h</button>
+            <Button key={h} type="button" variant="outline" size="sm" onClick={() => snooze(h)}>{h}h</Button>
           ))}
-          <input type="datetime-local" className="field" style={{ width: 200 }}
+          <Input type="datetime-local" style={{ width: 200 }}
             aria-label="Mute until a specific time" value={until}
             min={wallClockIn(new Date(), detected).slice(0, 16)}
             onChange={e => snoozeUntil(e.target.value)}/>
@@ -539,7 +541,7 @@ export function DndPanel() {
           <Icon name="mute"/>
           <span>
             Muted until {fmtWall(dnd.muteUntil)} ({tz}).{' '}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={clearSnooze}>Clear</button>
+            <Button type="button" variant="ghost" size="sm" onClick={clearSnooze}>Clear</Button>
           </span>
         </div>
       )}
@@ -708,10 +710,10 @@ export function PushTokensPanel() {
               from this deployment yet — desktop alerts above are the working path for now.
             </span>
           </div>
-          <div className="flex gap-8" style={{ marginBottom: 12 }}>
-            <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={enable}>
+          <div className="flex gap-2" style={{ marginBottom: 12 }}>
+            <Button type="button" size="sm" disabled={busy} onClick={enable}>
               <Icon name="bell" className="xs"/>{busy ? 'Enabling…' : 'Enable push on this device'}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -720,15 +722,15 @@ export function PushTokensPanel() {
       ) : list === null ? (
         <Loader/>
       ) : list.length ? (
-        <div className="rail-list">
+        <div className="flex flex-col">
           {list.map(t => (
-            <div key={t.id} className="rail-row">
+            <div key={t.id} className="nbs-row flex min-h-14 items-center gap-3 border-t border-separator py-3 first:border-t-0">
               <span className="stx-sess-ic"><Icon name={deviceIcon(t.platform)}/></span>
-              <div className="rail-info">
-                <div className="rail-name"><b>{t.provider || 'Push'}</b></div>
-                <div className="rail-sub">{t.platform ? `${t.platform} · ` : ''}last seen {fmtWhen(t.lastSeenAt)}</div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-callout font-medium text-foreground"><b>{t.provider || 'Push'}</b></div>
+                <div className="truncate text-footnote text-muted-foreground">{t.platform ? `${t.platform} · ` : ''}last seen {fmtWhen(t.lastSeenAt)}</div>
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={() => remove(t)}>Remove</button>
+              <Button variant="outline" size="sm" onClick={() => remove(t)}>Remove</Button>
             </div>
           ))}
         </div>

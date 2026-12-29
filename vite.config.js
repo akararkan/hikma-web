@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 
 // Read rather than `import … with { type: 'json' }` so the config loads on any
 // Node the team happens to have (import attributes are 20.10+/22).
@@ -62,6 +64,12 @@ export default defineConfig(({ mode }) => {
              error states render instead of requests dangling. The envelope
              matches the backend's, so http.js parses it like any other error. */
           configure(proxyServer) {
+            /* The browser sends `Origin: http://localhost:<dev port>` on every POST, and the backend only allows a
+               fixed list of dev ports (5173, 3000), so on any other port sign-in came back 403. Behind this proxy the
+               request IS same-origin as far as the backend can tell, so say so. */
+            const sameOrigin = (proxyReq) => { if (proxyReq.getHeader('origin')) proxyReq.setHeader('origin', proxyTarget) }
+            proxyServer.on('proxyReq', sameOrigin)
+            proxyServer.on('proxyReqWs', sameOrigin)
             let lastLog = 0
             proxyServer.on('error', (err, req, res) => {
               const now = Date.now()
@@ -88,7 +96,9 @@ export default defineConfig(({ mode }) => {
     : undefined
 
   return {
-    plugins: [react(), devVersionGlobals],
+    plugins: [react(), tailwindcss(), devVersionGlobals],
+    /* `@/…` = src/… — the alias shadcn/ui components import through (components.json). */
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // Consumed by src/lib/version.js (CLIENT_VERSION / CLIENT_BUILD) — the
     // version gate, the About card and the appVersion field on every consent
     // and contact-sync audit row.

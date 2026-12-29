@@ -39,20 +39,11 @@
   .sidebar{background:var(--paper-2)}
 
   /* drawer backdrop: warm ink, not the old #101a28 */
-  .nav-scrim{background:rgba(23,31,45,.5)}
 
   /* botnav: warm glass, hairline top border */
-  .botnav{background:rgba(255,255,255,.96);border-top:1px solid var(--line)}
-  .botnav a.active,
-  .botnav a.active .ico{color:var(--navy)}
   /* active tick riding the top edge (geometry from base §10.1) */
-  .botnav a.active::after{background:var(--navy)}
   /* center compose plus: navy fill, navy glow (base §11 ships a red
      rgba(179,39,30,…) shadow that the token remap cannot reach) */
-  .botnav a.mid .plus{
-    background:var(--navy);color:#f2f0f0;
-    box-shadow:0 7px 18px -6px rgba(0,33,71,.62),inset 0 1px 0 rgba(255,255,255,.28);
-  }
 }
 
 /* ============================================================
@@ -74,7 +65,6 @@
   .vseg.on{box-shadow:0 5px 12px -5px rgba(0,23,47,.5)}
 
   /* notifications: unread tint was rgba(201,56,47,.05) — warm wash */
-  .ntf-row.unread{background:#f2f6fc}
 
   /* mobile comment composer keeps its underline layout; warm the
      hairline and give focus a plain blue underline (theme.css's
@@ -89,18 +79,8 @@
    panel (desktop auth colors belong to warm/user.css)
    ============================================================ */
 @media(max-width:720px){
-  .auth-left{background:linear-gradient(165deg,#00172f,#002147 55%,#163e66)}
-  .auth-left::after{
-    background:
-      radial-gradient(800px 400px at 80% 0%,rgba(185,214,242,.14),transparent 60%),
-      radial-gradient(700px 500px at 0% 100%,rgba(31,78,126,.28),transparent 60%);
-  }
-  .auth-mark{background:rgba(185,214,242,.14);border-color:rgba(185,214,242,.4)}
   /* enhanced-auth mobile fit: shorter flourish, tighter card, calmer stagger */
-  .auth-hero::before{width:48px;height:3px;margin-bottom:14px}
-  .auth-card{padding:20px 16px 18px;box-shadow:0 1px 2px rgba(23,31,45,.05),0 16px 44px -16px rgba(0,23,47,.24)}
   .auth-title{font-size:21px}
-  .auth-bullets li:hover{transform:none}
 }
 
 /* ============================================================
@@ -114,7 +94,6 @@
   /* its compose plus: navy fill, navy glow (base glow is red) */
   .rv-mtabbar a.mid .plus{background:var(--navy);box-shadow:0 5px 14px rgba(0,23,47,.5)}
   /* watch-history remove chip: night ink */
-  .watched-x{background:rgba(16,26,40,.85)}
 }
 
 /* ============================================================
@@ -123,11 +102,8 @@
    phone sheets; re-assert the slide-up here, where nothing can
    load after us. `sheet` keyframes live in styles-responsive.css.)
    ============================================================ */
-@media(max-width:720px){
-  .cm-modal{animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
-}
 @media(max-width:600px){
-  .modal,.cm-modal{animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
+  .modal{animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
   .dlg{animation:sheet .3s cubic-bezier(.2,.8,.3,1)}
   /* dialog scrim: warm ink to match .overlay's rgba(15,21,32,.55) */
   .dlg-overlay{background:rgba(23,31,45,.55)}
@@ -139,40 +115,19 @@
    Transform/opacity-only; auto-disabled by the reduced-motion
    guard below.
    ============================================================ */
-@media(max-width:720px){
-  /* compact list rows join the base §10.5 press family */
-  .qrow:active,.rrow:active{transform:scale(.99)}
-}
 @media(hover:none){
   /* big card lifts: settle back to the resting shadow */
   .r-card:hover:not(:active){transform:none;box-shadow:var(--shadow-sm)}
   /* research-cover Ken-Burns zoom (warm/research.css) stands down too:
      a tap's sticky :hover must not leave the cover stuck at 1.03 */
   .r-card:hover .r-cover .t-zoom{transform:none}
-  .qrow:hover:not(:active),
-  .rrow:hover:not(:active){transform:none;box-shadow:var(--shadow-sm)}
-  .qna-card:hover:not(:active){transform:none}
 
   /* row / tile / button hover-slides become no-ops on pure touch */
-  .tag-pill:hover:not(:active),
   .pa-list li a:hover:not(:active),
-  .rail-q:hover:not(:active),
-  .trend-row:hover:not(:active),
   .rm-cand:hover:not(:active),
   .rm-src-item:hover:not(:active),
-  .rd-toc-a:hover:not(:active),
-  .hero-reel:hover:not(:active),
-  .plate-reel:hover:not(:active),
-  .share-act:hover:not(:active),
-  .prof-counts button:hover:not(:active),
   .src-row:hover:not(:active),
-  .rd-figure:hover:not(:active),
-  .rd-file:hover:not(:active),
-  .rd-hero-ava:hover:not(:active),
-  .rd-hero-follow:hover:not(:active),
-  .btn-primary:hover:not(:active),
-  .cta-compose:hover:not(:active){transform:none}
-  .rvr:hover:not(:active) > span{transform:none}
+  .btn-primary:hover:not(:active){transform:none}
 }
 
 /* ============================================================

@@ -16,9 +16,13 @@
                      field effectively Only me.
    ========================================================= */
 import React from 'react'
-import { Loader, ErrorState } from '../states.jsx'
 import { api, VISIBILITY_LEVELS, VISIBILITY_LABELS, PRIVACY_GROUPS } from '../../api/index.js'
-import { SetCard, ControlRow, SeeAlso, Skeleton, useWriteStatus } from './shared.jsx'
+import { SetCard, Stack, ControlRow, SeeAlso, Skeleton, Pick, Chip, ErrorState, useWriteStatus } from './shared.jsx'
+import { ActivitySharingCard } from './ActivitySharingCard.jsx'
+import { SearchPrivacyCard } from './SearchPrivacyCard.jsx'
+import { AccountPrivacyCard } from './AccountPrivacyCard.jsx'
+import { GuestVisibilityCard } from './GuestVisibilityCard.jsx'
+import { ReelDefaultsCard } from './ReelDefaultsCard.jsx'
 
 /* Card icons in PRIVACY_GROUPS order: Profile fields, Content,
    Connections, Who can… */
@@ -152,29 +156,29 @@ export function PrivacyPanel() {
 
   if (error) {
     return (
-      <div className="set-stack">
+      <Stack>
         <SetCard id={GROUP_IDS[0]} icon={GROUP_ICONS[0]} title={PRIVACY_GROUPS[0].label} sub={LEAD_SUB}>
           <ErrorState message="Could not load your privacy settings" onRetry={() => setTick(t => t + 1)}/>
         </SetCard>
-      </div>
+      </Stack>
     )
   }
 
   if (map === null) {
     return (
-      <div className="set-stack">
+      <Stack>
         {PRIVACY_GROUPS.map((group, gi) => (
           <SetCard key={group.label} id={GROUP_IDS[gi]} icon={GROUP_ICONS[gi] || 'lock'} title={group.label}
             sub={gi === 0 ? LEAD_SUB : undefined}>
-            {gi === 0 ? <Loader label="Loading privacy settings…"/> : <Skeleton rows={group.keys.length}/>}
+            <Skeleton rows={group.keys.length}/>
           </SetCard>
         ))}
-      </div>
+      </Stack>
     )
   }
 
   return (
-    <div className="set-stack">
+    <Stack>
       {PRIVACY_GROUPS.map((group, gi) => {
         const levels = new Set(group.keys.map(([key]) => map[key] || 'EVERYONE'))
         return (
@@ -187,8 +191,8 @@ export function PrivacyPanel() {
                 <>
                   {FIELD_DESCS[key]}
                   {hint && (
-                    <span className="stx-hint">
-                      {hint.warn && <><span className="stx-chip warn">Visible to nobody</span>{' '}</>}
+                    <span className="mt-1 block">
+                      {hint.warn && <><Chip tone="warn">Visible to nobody</Chip>{' '}</>}
                       {hint.text}
                     </span>
                   )}
@@ -196,12 +200,8 @@ export function PrivacyPanel() {
               ) : undefined
               return (
                 <ControlRow key={key} title={label} desc={desc} status={statusOf(key)}>
-                  <select className="field" aria-label={label + ' visibility'} value={value}
-                    onChange={e => setLevel(key, e.target.value)}>
-                    {VISIBILITY_LEVELS.map(l => (
-                      <option key={l} value={l}>{VISIBILITY_LABELS[l] || l}</option>
-                    ))}
-                  </select>
+                  <Pick ariaLabel={label + ' visibility'} value={value} onChange={v => setLevel(key, v)}
+                    options={VISIBILITY_LEVELS.map(l => [l, VISIBILITY_LABELS[l] || l])}/>
                 </ControlRow>
               )
             })}
@@ -214,6 +214,16 @@ export function PrivacyPanel() {
           </SetCard>
         )
       })}
-    </div>
+      {/* Feed v2: who may see MY activity in their feed (docs/feed/FEED_V2.md §3.4). */}
+      <AccountPrivacyCard/>
+      {/* Guest mode (docs/guest/BRIEF.md 5.2): who can see my public profile and posts without signing in, and search engines. */}
+      <GuestVisibilityCard/>
+
+      <ReelDefaultsCard/>
+
+      <ActivitySharingCard/>
+      {/* Tag & search engine: history, personalization, hidden from search (docs/search/TAG_SEARCH.md). */}
+      <SearchPrivacyCard/>
+    </Stack>
   )
 }
