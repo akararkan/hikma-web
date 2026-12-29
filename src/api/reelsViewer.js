@@ -196,7 +196,7 @@ export const reelsViewer = {
   },
 
   /** Creator edits: caption, hideLikeCounts, permissions { comments: EVERYONE|FOLLOWERS|OFF, share, remix }. */
-  patch(id, body) { return http.patch(`${B}/${id}`, body) },
+  patch(id, body, opts) { return http.patch(`${B}/${id}`, body, opts) },
   pinToProfile(id, pinned) { return pinned ? http.put(`${B}/${id}/pin`, {}) : http.del(`${B}/${id}/pin`) },
   archive(id, archived) { return archived ? http.put(`${B}/${id}/archive`, {}) : http.del(`${B}/${id}/archive`) },
 

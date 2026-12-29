@@ -44,6 +44,7 @@ import { MediaPanel, StoragePanel } from '../components/settings/MediaStoragePan
 import { TwoFactorPanel, EmailVerifyPanel, PhonePanel, SecurityScorePanel } from '../components/settings/SecurityExtraPanel.jsx'
 import { SessionsPanel, LoginHistoryPanel } from '../components/settings/SessionsPanel.jsx'
 import { DataExportPanel, DangerZonePanel } from '../components/settings/DataPanel.jsx'
+import { RecentlyDeletedCard } from '../components/postActions/RecentlyDeletedCard.jsx'
 import { SafetyReportsPanel, StrikesPanel } from '../components/settings/SafetyPanel.jsx'
 import { writeToast } from '../lib/textmod/outcome.js'
 import { MyDecisionsPanel } from '../components/textmod/MyDecisionsPanel.jsx'
@@ -589,7 +590,7 @@ export function SettingsPage() {
     // Card order mirrors the checkup list: two_factor, then recovery/email_verified (one card).
     security: <Stack><SecurityScorePanel/><TwoFactorPanel/><EmailVerifyPanel/><SecurityPanel/><PhonePanel/></Stack>,
     sessions: <Stack><SessionsPanel/><LoginHistoryPanel/></Stack>,
-    data: <Stack><DataExportPanel/><DangerZonePanel/></Stack>,
+    data: <Stack><DataExportPanel/><RecentlyDeletedCard/><DangerZonePanel/></Stack>,
     safety: <Stack><SafetyReportsPanel/><MyDecisionsPanel/><StrikesPanel/></Stack>,
     about: <AboutPanel/>,
   }[tab]

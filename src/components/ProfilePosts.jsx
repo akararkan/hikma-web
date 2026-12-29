@@ -22,6 +22,7 @@ import { Icon, fmt } from './ui.jsx'
 import MediaGridTile from './media/MediaGridTile.jsx'
 import { useCreateText } from '../lib/createStrings.js'
 import { tileMediaOf } from '../lib/profileView.js'
+import { GridTileMenu } from './postActions/GridTileMenu.jsx'
 
 /* The column every profile block sits in; the media grid alone may go wider (60rem). */
 export const PROFILE_COL = 'mx-auto w-full max-w-[45rem]'
@@ -108,7 +109,7 @@ export function ProfileGrid({ posts, onOpen }) {
         const label = full.slice(0, 80) || t('profileOpenPost')
         const badge = 'pointer-events-none absolute end-1.5 grid size-6 place-items-center rounded-sm bg-background/80 text-foreground [&_.ico]:size-3.5'
         return (
-          <li key={p.id} className="pg-cell relative min-w-0">
+          <li key={p.id} className="pg-cell group/tile relative min-w-0">
             {m
               ? <MediaGridTile item={m} label={label} onClick={() => onOpen(p)}/>
               : (
@@ -117,6 +118,7 @@ export function ProfileGrid({ posts, onOpen }) {
                   <span dir="auto" className="line-clamp-6 [overflow-wrap:anywhere]">{full.slice(0, 400) || label}</span>
                 </button>
               )}
+            <GridTileMenu post={p}/>
             {(p.media || []).filter(x => x.type === 'IMAGE' || x.type === 'VIDEO').length > 1 && <span className={cn(badge, 'top-1.5')} aria-hidden="true"><Icon name="grid"/></span>}
             {m?.type === 'VIDEO' && <span className={cn(badge, 'bottom-1.5')} aria-hidden="true"><Icon name="play"/></span>}
           </li>

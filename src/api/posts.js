@@ -4,7 +4,7 @@
    Returns VIEW-shaped objects via the adapters.
    ========================================================= */
 import { http } from './http.js'
-import { feedItemFrom, postFromFeedItem, postFromResponse, commentFrom, suggestionFrom, rawSuggestionFrom } from './adapters.js'
+import { feedItemFrom, postFromFeedItem, postFromResponse, commentFrom, suggestionFrom, rawSuggestionFrom, deletedItemFrom } from './adapters.js'
 
 export const posts = {
   /* ---- Home feed ---------------------------------------------------------
@@ -70,12 +70,32 @@ export const posts = {
       ? http.uploadX('/api/v1/posts', formData, opts)
       : http.upload('/api/v1/posts', formData, opts)))
   },
-  async edit(id, command) {
-    return postFromResponse(await http.patch(`/api/v1/posts/${id}`, command))
+  /* PATCH only the allowed fields of the post's type (lib/postActions/editModel.js builds the body). `version` (the number
+     the post was read with) goes out as If-Match "<version>": an older server ignores it, a newer one answers 409 / 412
+     when the post changed since. Without a version the header is simply left off (an old app's behaviour). */
+  async edit(id, command, { version } = {}) {
+    const headers = version != null ? { 'If-Match': `"${version}"` } : undefined
+    return postFromResponse(await http.patch(`/api/v1/posts/${id}`, command, headers ? { headers } : undefined))
   },
   async remove(id) {
     return http.del(`/api/v1/posts/${id}`)
   },
+  /* Soft delete is undone here (30 days). Idempotent: restoring a live post answers 200. 404 after the purge. */
+  async restore(id) {
+    const dto = await http.post(`/api/v1/posts/${id}/restore`, {})
+    return dto && typeof dto === 'object' && dto.id ? postFromResponse(dto) : null
+  },
+  /* Recently deleted: { items:[{ id, type, thumbnailUrl, deletedAt, purgeAfter }], nextCursor }. No caption text travels. */
+  async deletedList({ cursor, limit = 20 } = {}) {
+    const res = await http.get('/api/v1/me/posts/deleted', { cursor, limit })
+    const rows = Array.isArray(res) ? res : (res?.items || [])
+    return {
+      items: rows.map(deletedItemFrom).filter(Boolean),
+      nextCursor: Array.isArray(res) ? null : (res?.nextCursor || null),
+    }
+  },
+  /* Delete forever, now. 204. */
+  purgeDeleted(id) { return http.del(`/api/v1/me/posts/deleted/${id}`) },
 
   /* ---- Reactions (single LIKE, toggle) ---- */
   toggleReaction(id) { return http.post(`/api/v1/posts/${id}/reactions`, {}) },   // → { liked }

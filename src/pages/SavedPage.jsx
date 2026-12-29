@@ -19,6 +19,8 @@ import { postFromResponse } from '../api/adapters.js'
 import { normalizeCollections, cleanCollectionName } from '../lib/reelExtras.js'
 import { reelText, reelErrorText } from '../lib/reelFormat.js'
 import { uiLang } from '../lib/uiLang.js'
+import { useListSync } from '../lib/postActions/useListSync.js'
+import { UnavailablePostCard } from '../components/postActions/UnavailablePostCard.jsx'
 
 const collOf = (p) => p.savedCollectionName || 'Default'
 
@@ -142,6 +144,10 @@ export function SavedPage() {
   const collections = React.useMemo(() => ['ALL', ...Array.from(new Set(posts.map(collOf)))], [posts])
   const shown = coll === 'ALL' ? posts : posts.filter(p => collOf(p) === coll)
 
+  /* Delete / Undo by the owner come through the shared bus. A post somebody else deleted (a server tombstone, or the bus
+     saying it was not me) stays in the list as a calm "no longer available" card with "Remove from saved" (BRIEF 4.4). */
+  const markGone = React.useCallback((id) => setPosts(ps => ps.map(p => (String(p.id) === String(id) ? { ...p, unavailable: true } : p))), [])
+  useListSync(setPosts, { onGone: markGone })
   // On the Saved screen the bookmark acts as "Remove" — explicit unsave (§3.3)
   const removeSaved = (id) => { setPosts(ps => ps.filter(p => p.id !== id)); api.posts.unsave(id).then(() => showToast('Removed from saved')).catch(() => {}) }
   /* Idempotent like / reaction (lib/postLikes.js): the server's answer is the truth, a failure rolls back. */
@@ -193,7 +199,9 @@ export function SavedPage() {
                 : (
                   <>
                     <FeedRows>
-                      {sItems.map((it, i) => it.kind === 'POST'
+                      {sItems.map((it, i) => it.kind === 'POST' && it.post.unavailable
+                        ? <UnavailablePostCard key={it.post.id} id={it.post.id} onRemove={(id) => { setSItems(xs => (xs || []).filter(x => x.kind !== 'POST' || x.post.id !== id)); api.posts.unsave(id).then(() => { showToast('Removed from saved'); refreshColls() }).catch(() => {}) }}/>
+                        : it.kind === 'POST'
                         ? <PostCard key={it.post.id} post={it.post} index={i} onOpenComments={() => navigate(`/posts/${it.post.id}`)} onShare={share}
                             onSave={(id) => { setSItems(xs => (xs || []).filter(x => x.kind !== 'POST' || x.post.id !== id)); api.posts.unsave(id).then(() => { showToast('Removed from saved'); refreshColls() }).catch(() => {}) }}/>
                         : (
@@ -222,7 +230,9 @@ export function SavedPage() {
                 <Pills label="Collections" value={coll} onChange={setColl} items={collections.map(c => ({ value: c, label: c === 'ALL' ? 'All' : c }))}/>
               )}
               <FeedRows>
-                {shown.map((p,i) => <PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} onLike={like} onReact={react} onSave={removeSaved} onShare={share}/>)}
+                {shown.map((p,i) => p.unavailable
+                  ? <UnavailablePostCard key={p.id} id={p.id} onRemove={removeSaved}/>
+                  : <PostCard key={p.id} post={p} index={i} onOpenComments={() => navigate(`/posts/${p.id}`)} onLike={like} onReact={react} onSave={removeSaved} onShare={share}/>)}
               </FeedRows>
               {!end && moreBtn({ disabled: more, onClick: loadMore }, more ? 'Loading…' : 'Load more')}
             </>

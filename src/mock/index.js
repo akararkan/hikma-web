@@ -87,6 +87,7 @@ export async function resolveMock(method, path, opts = {}) {
       params: m.slice(1).map(v => (v == null ? v : decodeURIComponent(v))),
       query: opts.query || {},
       body: opts.body,
+      headers: opts.headers || {},
       method,
       path: clean,
       lang: mockLang(),

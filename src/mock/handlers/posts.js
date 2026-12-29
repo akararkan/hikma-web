@@ -130,6 +130,15 @@ function postWire(db, p) {
     updatedAt: agoIso(Number(p.updatedMinutesAgo ?? p.minutesAgo) || 0),
     savedAt: null,                 // saved-list endpoints only
     savedCollectionName: null,
+    /* Edit / delete own posts (docs/post-actions DESIGN.md): additive fields an older server never sends. */
+    version: Number(p.version) || 1,
+    ...(p.editedAt ? { editedAt: p.editedAt } : {}),
+    canEdit: String(p.authorId) === String(viewer(db)),
+    commentsOff: p.commentsOff === true,
+    ...(Array.isArray(p.tags) ? { tags: p.tags } : {}),
+    ...(Array.isArray(p.mentionHandles) ? { mentions: p.mentionHandles } : {}),
+    ...(p.layout ? { layout: p.layout } : {}),
+    ...((p.mediaUrls || []).length ? { media: p.mediaUrls.map((u, i) => ({ assetId: `a-${p.id}-${i}`, url: u, width: 900, height: 600 })) } : {}),
   }
 }
 
@@ -584,6 +593,12 @@ const ID = '(?!feed|reels|suggestions|comments|users|by-author|hashtags|tags|sou
 
 export const routes = [
   /* ---- feed ---- */
+  /* The v2 feed is not mocked: the web falls back to the legacy home on a 404 (FeedPage.load), which IS mocked. Answering 404
+     here keeps a mock run from reaching a real server and shows the same list as /feed/home. */
+  {
+    m: 'GET', p: /^\/api\/v1\/feed\/(for-you|following|friends|trending|research|questions)$/,
+    fn: () => { throw mockError(404, 'NOT_FOUND', 'Feed v2 is not mocked') },
+  },
   {
     m: 'GET', p: /^\/api\/v1\/posts\/feed\/home$/,
     fn: (db, ctx) => {
@@ -767,6 +782,11 @@ export const routes = [
   },
 
   /* ---- comments (post-scoped) ---- */
+  /* The paged comments route is not mocked: commentPage() falls back to the list route below on this "no such route" answer. */
+  {
+    m: 'GET', p: /^\/api\/v1\/posts\/(?!r-\d)([^/]+)\/comments\/page$/,
+    fn: () => { throw mockError(404, 'ENDPOINT_NOT_FOUND', 'Not mocked') },
+  },
   {
     m: 'GET', p: /^\/api\/v1\/posts\/(?!r-\d)([^/]+)\/comments$/,
     fn: (db, ctx) => {
@@ -963,36 +983,99 @@ export const routes = [
     fn: (db, ctx) => {
       const post = requirePost(db, ctx.params[0])
       const b = ctx.body || {}
-      const text = b.textContent ?? b.text ?? b.content ?? b.body        // Jackson aliases
+      if (String(post.authorId) !== String(viewer(db))) throw mockError(403, 'CONTENT_EDIT_FORBIDDEN', 'Not your post')
+      /* The media file never changes (docs/post-actions BRIEF 5.1): a field outside the allow-list is refused, and nothing is stored. */
+      const refused = ['mediaUrls', 'mediaTypes', 'media', 'images', 'userId', 'authorId', 'tags', 'mentions'].filter(k => k in b)   // tags / mentions come from the caption
+      if (refused.length) { const e = mockError(400, 'FIELD_NOT_EDITABLE', 'Not editable'); e.__mockBody.details = { fields: refused }; throw e }
+      /* If-Match "<version>": a stale copy answers 409 and changes nothing. */
+      const im = String((ctx.headers || {})['If-Match'] ?? (ctx.headers || {})['if-match'] ?? '').replace(/"/g, '')
+      if (im && Number(im) !== (Number(post.version) || 1)) throw mockError(409, 'VERSION_CONFLICT', 'This post changed')
+      const text = b.textContent ?? b.text ?? b.content ?? b.body ?? b.caption       // Jackson aliases
       /* An edit re-enters moderation, and the two outcomes differ from a create:
          a REFUSED edit is thrown before anything is written, so the previously
          approved wording stays live; a HELD edit is applied and takes the post
-         back to PENDING_REVIEW — i.e. the author's own edit temporarily
-         un-publishes it. Both are worth rehearsing, because "my published post
-         went private after I edited it" is the single most alarming thing this
-         feature does to someone who has not been told about it. */
-      const verdict = fakeVerdict(text, b.locationName, b.audioTrackName)
+         back to PENDING_REVIEW. */
+      const verdict = fakeVerdict(text, b.locationName, b.location, b.audioTrackName)
       if (verdict === 'BLOCK') throw blockedError()
+      if (typeof b.textContent === 'string' && !b.textContent.trim() && post.postType === 'TEXT') throw mockError(400, 'CONTENT_EMPTY', 'A text post cannot be empty')
       if (text != null) post.textContent = String(text)
       if (verdict === 'HOLD') holdRow(post)
       if (b.visibility) post.visibility = b.visibility
       if (b.locationName !== undefined) post.locationName = b.locationName
-      const media = b.mediaUrls ?? b.media ?? b.images
-      if (media) { post.mediaUrls = media; post.mediaTypes = b.mediaTypes || media.map(() => 'IMAGE') }
+      /* Like the server: a bare `location` must be an object ({name, lat, lng}) or null; a string is 400 INVALID_FIELD (send `locationName`). */
+      if (b.location !== undefined) {
+        if (b.location !== null && typeof b.location !== 'object') { const e = mockError(400, 'INVALID_FIELD', 'This field has the wrong shape.'); e.__mockBody.details = { fields: ['location'] }; throw e }
+        post.locationName = b.location ? (b.location.name ?? b.location.locationName ?? null) : null
+      }
+      if (typeof b.commentsOff === 'boolean') post.commentsOff = b.commentsOff
+      if (b.layout && typeof b.layout === 'object') post.layout = { mode: b.layout.mode, frameMode: b.layout.frameMode || 'FIRST', arrangement: b.layout.arrangement === 'AUTO' ? null : (b.layout.arrangement || null), version: 1 }
+      if (b.removeMediaId) {
+        const urls = post.mediaUrls || []
+        const at = urls.findIndex((_, i) => `a-${post.id}-${i}` === b.removeMediaId)
+        if (urls.length < 2) throw mockError(400, 'LAST_MEDIA', 'A post needs at least one photo')
+        if (at >= 0) { post.mediaUrls = urls.filter((_, i) => i !== at); post.mediaTypes = (post.mediaTypes || []).filter((_, i) => i !== at) }
+      }
+      if (b.coverUrl && !/^\/api\/v1\/media\/(media|images)\/[^/?#]+\/[^/?#]+$/.test(String(b.coverUrl).replace(/^https?:\/\/[^/]+/, ''))) throw mockError(400, 'COVER_INVALID', 'Cover not usable')
+      if (b.coverUrl) post.coverUrl = b.coverUrl
+      if (b.locationLat != null && (b.locationLat < -90 || b.locationLat > 90)) throw mockError(400, 'INVALID_FIELD', 'locationLat')
+      if (b.locationLng != null && (b.locationLng < -180 || b.locationLng > 180)) throw mockError(400, 'INVALID_FIELD', 'locationLng')
       if (b.audioTrackName) post.audioTrackName = b.audioTrackName
+      post.version = (Number(post.version) || 1) + 1
+      post.editedAt = new Date().toISOString()
       post.updatedMinutesAgo = 0
       return postWire(db, post)
     },
   },
+  /* Delete is SOFT now (30 days, docs/post-actions): the post leaves every read, and POST …/restore brings it back. */
   {
     m: 'DELETE', p: new RegExp(`^/api/v1/posts/${ID}$`),
     fn: (db, ctx) => {
-      const post = requirePost(db, ctx.params[0])
+      const post = findPost(db, ctx.params[0])
+      if (!post) { const gone = (db.deletedPosts || []).find(d => String(d.post.id) === String(ctx.params[0])); if (gone) return null; throw mockError(404, 'POST_NOT_FOUND', 'Post not found') }
+      if (String(post.authorId) !== String(viewer(db))) throw mockError(403, 'CONTENT_EDIT_FORBIDDEN', 'Not your post')
+      const feedRows = (db.feed || []).filter(f => String(f.postId) === String(post.id))
+      const saved = (db.savedPosts || []).filter(s => String(s.postId) === String(post.id))
+      db.deletedPosts = [...(db.deletedPosts || []), { post, feedRows, saved, deletedAt: new Date().toISOString(), purgeAfter: new Date(Date.now() + 30 * 86400000).toISOString() }]
       db.posts = (db.posts || []).filter(p => p.id !== post.id)
       db.feed = (db.feed || []).filter(f => String(f.postId) !== String(post.id))
       db.savedPosts = (db.savedPosts || []).filter(s => String(s.postId) !== String(post.id))
-      if (db.postComments) delete db.postComments[post.id]
       return null                                           // 204
+    },
+  },
+  {
+    m: 'POST', p: new RegExp(`^/api/v1/posts/${ID}/restore$`),
+    fn: (db, ctx) => {
+      const id = ctx.params[0]
+      const live = findPost(db, id)
+      if (live) return postWire(db, live)                   // already live = 200 (idempotent)
+      const at = (db.deletedPosts || []).findIndex(d => String(d.post.id) === String(id))
+      if (at < 0) throw mockError(404, 'POST_NOT_FOUND', 'Post not found')
+      const [d] = db.deletedPosts.splice(at, 1)
+      db.posts = [...(db.posts || []), d.post]
+      db.feed = [...(db.feed || []), ...d.feedRows]
+      db.savedPosts = [...(db.savedPosts || []), ...d.saved]
+      return postWire(db, d.post)
+    },
+  },
+  {
+    m: 'GET', p: /^\/api\/v1\/me\/posts\/deleted$/,
+    fn: (db, ctx) => {
+      const rows = [...(db.deletedPosts || [])].reverse()
+      const limit = Math.max(1, Number(ctx.query?.limit) || 20)
+      const start = ctx.query?.cursor ? Number(ctx.query.cursor) : 0
+      const page = rows.slice(start, start + limit)
+      return {
+        items: page.map(d => ({ id: d.post.id, type: d.post.postType === 'EMBEDDED' ? ((d.post.mediaTypes || [])[0] === 'VIDEO' ? 'VIDEO' : 'IMAGE') : d.post.postType, thumbnailUrl: (d.post.mediaTypes || [])[0] === 'IMAGE' ? (d.post.mediaUrls || [])[0] || null : null, deletedAt: d.deletedAt, purgeAfter: d.purgeAfter })),
+        nextCursor: start + limit < rows.length ? String(start + limit) : null,
+      }
+    },
+  },
+  {
+    m: 'DELETE', p: /^\/api\/v1\/me\/posts\/deleted\/([^/]+)$/,
+    fn: (db, ctx) => {
+      const at = (db.deletedPosts || []).findIndex(d => String(d.post.id) === String(ctx.params[0]))
+      if (at >= 0) db.deletedPosts.splice(at, 1)
+      return null
     },
   },
 

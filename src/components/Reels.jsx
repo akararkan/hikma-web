@@ -29,10 +29,14 @@ import { cn } from '@/lib/utils'
 import { Icon, showToast } from './ui.jsx'
 import { openShare } from './ShareSheet.jsx'
 import { openReport } from './ReportDialog.jsx'
-import { uiPrompt, uiConfirm } from './Dialog.jsx'
+import { uiConfirm } from './Dialog.jsx'
 import { ModerationBadge, useHeldWatch } from './Moderation.jsx'
 import { moderationState, isHeld, isModerationError, moderationText, isHeldResult } from '../lib/moderation.js'
 import { preflight } from '../lib/textmod/check.js'
+import { deletePost } from '../lib/postActions/runtime.js'
+import { openComposeEdit } from '../lib/openCompose.js'
+import { onPostEvents, applyDeleted, applyRestored, emitPostDeleted, emitPostRestored } from '../lib/postActions/bus.js'
+import { postActionText } from '../lib/postActionStrings.js'
 import { authorOf } from '../lib/userView.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api, applyPostDelta } from '../api/index.js'
@@ -1035,6 +1039,33 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
     setIdx(i => Math.max(0, Math.min(next.length - 1, i > at ? i - 1 : i)))
     return next
   })
+  /* Delete / Undo anywhere (the shared flow, the post page, another tab): the reel leaves the viewer at once and Undo puts it back
+     where it stood. */
+  const stashRef = React.useRef(new Map())
+  React.useEffect(() => onPostEvents({
+    deleted: ({ id, own }) => {
+      /* Somebody else's device deleted it while it is open here: keep the slot and say so calmly (no text, no error screen). */
+      if (own === false) { patchById(id, r => ({ ...r, _gone: 'deleted' })); return }
+      setReels(rs => {
+        const next = applyDeleted(rs, id, stashRef.current)
+        if (next === rs) return rs
+        const at = rs.findIndex(r => String(r.id) === String(id))
+        setIdx(i => Math.max(0, Math.min(next.length - 1, i > at ? i - 1 : i)))
+        return next
+      })
+    },
+    restored: ({ id }) => {
+      patchById(id, r => (r._gone === 'deleted' ? { ...r, _gone: false } : r))
+      setReels(rs => {
+        const next = applyRestored(rs, id, stashRef.current)
+        if (next === rs) return rs
+        const at = next.findIndex(r => String(r.id) === String(id))
+        setIdx(i => (at >= 0 && at <= i ? i + 1 : i))
+        return next
+      })
+    },
+    updated: (post) => { if (post?.id) patchById(post.id, r => ({ ...r, body: post.body ?? r.body, editedAt: post.editedAt ?? r.editedAt, version: post.version ?? r.version })) },
+  }), [])
   /* Every reel by one creator (hide creator / mute / block). */
   const removeAuthor = (aid) => setReels(rs => {
     const before = rs.slice(0, idx).filter(r => String(r.author) === String(aid)).length
@@ -1405,6 +1436,14 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
         delCR.current.add(evt.commentId)
         patchById(chan, r => ({ ...r, comments: Math.max(0, (r.comments || 0) - 1) }))
         if (sheetLive) setCmts(cs => cs ? cs.filter(c => c.id !== evt.commentId) : cs)
+      } else if (t === 'POST_DELETED') {
+        /* The owner deleted this reel (this or another device): a calm card, the lists hear it too. No text travels. */
+        emitPostDeleted({ id: chan, own: false })
+      } else if (t === 'POST_RESTORED') {
+        emitPostRestored({ id: chan })
+      } else if (t === 'POST_UPDATED') {
+        /* Edited while watched: re-read it and keep OUR counters (the same rule the post page follows). */
+        api.posts.get(chan).then(p => { if (!p) return; patchById(chan, r => ({ ...r, body: p.body ?? r.body, editedAt: p.editedAt ?? r.editedAt, version: p.version ?? r.version, visibility: p.visibility ?? r.visibility })) }).catch(() => {})
       } else if (t !== 'REPLY_CREATED') {
         // REPLY_CREATED is deliberately counter-only-skipped too (this surface
         // does not bump the reel counter for replies anywhere, and a replayed
@@ -1879,21 +1918,8 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
     followState, unfollow: unfollowAuthor,
     clearDisplay: () => { setSheet(null); setClear(true) },
     insights: openInsights,
-    editCaption: async () => {
-      setSheet(null)
-      let next = null
-      let draft = reel?.body || ''
-      for (;;) {
-        next = await uiPrompt({ title: reelText('editCaption', lang), label: reelText('editCaption', lang), initial: draft, multiline: true, icon: 'edit', confirmLabel: 'Save' })
-        if (next == null) return
-        /* Text moderation v2: the advisory nudge. "Edit" opens the prompt again with what was typed. */
-        const pf = await preflight({ surface: 'caption', text: next })
-        if (pf.status === 'edit') { draft = next; continue }
-        break
-      }
-      const res = await creatorPatch({ caption: next }, 'Caption updated')
-      if (res && reel) patchById(reel.id, r => ({ ...r, body: next }))
-    },
+    /* Edit own reel: the one edit dialog (caption, tags, cover, audience, comments); the video file is never changed. */
+    edit: () => { setSheet(null); if (reel) openComposeEdit(reel) },
     setCommentsMode: async (mode) => {
       const rid = reel?.id
       if (!rid) return
@@ -1923,14 +1949,9 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
       try { await api.reelsViewer.archive(rid, archived); setOwned(o => ({ ...o, [rid]: { ...o[rid], archived } })); showToast(archived ? 'Archived — only you can see it' : 'Restored') }
       catch (e) { showToast(reelErrorText(e, lang, 'Could not change archive'), 'err') }
     },
-    remove: async () => {
-      if (!reel) return
-      const rid = reel.id
-      setSheet(null)
-      if (!await uiConfirm({ title: reelText('deleteReel', lang), message: reelText('deleteConfirm', lang), confirmLabel: reelText('deleteReel', lang), danger: true })) return
-      try { await api.reelsViewer.remove(rid); removeReel(rid); showToast(reelText('deleted', lang)) }
-      catch (e) { showToast(reelErrorText(e, lang, 'Could not delete the reel'), 'err') }
-    },
+    /* Delete through the one shared flow: confirm (Cancel is focused), the reel leaves every list at once, ONE toast with Undo for
+       10 s. The viewer hears `ika:post-deleted` (below) and moves to the neighbour. */
+    remove: () => { if (!reel) return; setSheet(null); deletePost(reel) },
   }  /* A visitor's menus carry only what a visitor can use: link, speed, quality, captions, picture-in-picture, details, and the gated
      mute / block / report. Everything else needs an account and is simply not drawn (no dead rows, no extra sign-up prompts). */
   const GUEST_HIDDEN = ['notInterested', 'translate', 'saveToCollection', 'qr', 'download', 'remix', 'whySeeing', 'unfollow', 'addToStory']
@@ -2096,7 +2117,7 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
                           {reel._gone ? (
                             <div role="status" className="absolute inset-0 z-[4] grid place-content-center justify-items-center gap-3 p-6 text-center">
                               <StateIcon name="eyeoff"/>
-                              <p className="text-base font-semibold">{reelText('noLonger', lang)}</p>
+                              <p className="text-base font-semibold">{reel._gone === 'deleted' ? postActionText('post.deletedLive') : reelText('noLonger', lang)}</p>
                             </div>
                           ) : videoUrl && !videoErr ? (
                             <div className="nbr-media" {...mediaHandlers}>

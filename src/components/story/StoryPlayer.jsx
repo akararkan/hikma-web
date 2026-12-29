@@ -26,7 +26,8 @@ import { useNavigate } from 'react-router-dom'
 import { Icon, Avatar, Verify, showToast } from '../ui.jsx'
 import { AppSheet } from '../AppSheet.jsx'
 import { useHostPaused } from '../../hooks/useHostPaused.js'
-import { uiConfirm } from '../Dialog.jsx'
+import { askAlert } from '../../lib/postActions/alerts.js'
+import { postActionText } from '../../lib/postActionStrings.js'
 import { openReport } from '../ReportDialog.jsx'
 import { ModerationBadge, useHeldWatch } from '../Moderation.jsx'
 import { isHeld, MODERATION_COPY } from '../../lib/moderation.js'
@@ -505,7 +506,7 @@ export default function StoryPlayer({ queue, start = 0, onClose, onFinish }) {
 
   const removeCurrent = async () => {
     if (!item) return
-    const ok = await uiConfirm({ title: 'Delete this story?', message: 'This removes it for everyone, along with any poll on it. This cannot be undone.', confirmLabel: 'Delete', danger: true, icon: 'trash' })
+    const ok = await askAlert({ title: postActionText('post.deleteStoryTitle'), message: postActionText('post.deleteStoryBody'), confirmLabel: postActionText('post.delete'), cancelLabel: postActionText('post.cancel'), danger: true })
     if (!ok) return
     const sid = item.id
     try { await api.stories.remove(sid); showToast(storyText('storyDeleted')) } catch { showToast('Could not delete story', 'error'); return }

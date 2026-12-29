@@ -117,6 +117,7 @@ export const SETTINGS_INDEX = [
   /* ---- your data ---- */
   { tab: 'data', anchor: 'export', card: 'Your data', title: 'Download your data', keywords: ['export', 'archive', 'copy of my data', 'zip', 'gdpr'] },
   { tab: 'data', anchor: 'export', card: 'Your data', title: 'Clear search history', keywords: ['erase searches', 'watch history', 'clear history'] },
+  { tab: 'data', anchor: 'recently-deleted', card: 'Recently deleted', title: 'Recently deleted posts', keywords: ['restore post', 'undo delete', 'deleted posts', 'trash', 'bin', 'delete forever'] },
   { tab: 'data', anchor: 'danger', card: 'Delete account', title: 'Delete your account', keywords: ['close account', 'deactivate', 'remove account', 'quit'] },
 
   /* ---- safety ----

@@ -55,6 +55,7 @@ const ReactorsPage       = named(() => import('./pages/ReactorsPage.jsx'), 'Reac
 const NotificationsPage  = named(() => import('./pages/NotificationsPage.jsx'), 'NotificationsPage')
 const FollowRequestsPage = named(() => import('./pages/FollowRequestsPage.jsx'), 'FollowRequestsPage')
 const ActivityPage       = named(() => import('./pages/ActivityPage.jsx'), 'ActivityPage')
+const RecentlyDeletedPage = named(() => import('./pages/RecentlyDeletedPage.jsx'), 'RecentlyDeletedPage')
 const SavedPage          = named(() => import('./pages/SavedPage.jsx'), 'SavedPage')
 const ProfilePage        = named(() => import('./pages/ProfilePage.jsx'), 'ProfilePage')
 const UserProfilePage    = named(() => import('./pages/UserProfilePage.jsx'), 'UserProfilePage')
@@ -188,6 +189,7 @@ export default function App() {
                 <Route path="notifications" element={<NotificationsPage/>}/>
                 <Route path="follow-requests" element={<FollowRequestsPage/>}/>
                 <Route path="activity" element={<ActivityPage/>}/>
+                <Route path="activity/deleted" element={<RecentlyDeletedPage/>}/>
                 <Route path="saved" element={<SavedPage/>}/>
                 <Route path="cart" element={<Navigate to="/unavailable" replace/>}/>
                 <Route path="profile" element={<ProfilePage/>}/>

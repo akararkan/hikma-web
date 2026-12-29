@@ -12,6 +12,7 @@ import { Page, PageHeader, Pills, EmptyState, ListSkeleton } from '@/components/
 import { Icon, Avatar, showToast, pressKey } from '../components/ui.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { api } from '../api/index.js'
+import { RecentlyDeletedLink } from '../components/postActions/RecentlyDeletedLink.jsx'
 
 // Per-activity-type glyph for the row tile (the title text comes from the server's `label`, so this is purely the icon).
 // One quiet tint for every tile, like the mobile "Your activity" rows.
@@ -149,6 +150,9 @@ export function ActivityPage() {
         <span className="flex min-w-0 flex-1 flex-col"><b className="text-callout font-semibold text-foreground">Watched reels</b><span className="truncate text-sm text-muted-foreground">Your reel watch history</span></span>
         <span className="text-muted-foreground [&_.ico]:size-4 rtl:[&_.ico]:-scale-x-100"><Icon name="chevright"/></span>
       </button>
+
+      {/* Posts deleted in the last 30 days (docs/post-actions); the row hides itself on a server that has no such list. */}
+      <RecentlyDeletedLink rowClass={ROW} tileClass={TILE}/>
 
       {loading ? <div role="status" aria-label={isMentions ? 'Loading your mentions…' : 'Loading activity…'}><ListSkeleton rows={6}/></div>
         : !items.length ? (isMentions

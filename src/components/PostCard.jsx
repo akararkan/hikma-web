@@ -45,6 +45,10 @@ import { usePostText } from '../lib/postStrings.js'
 import { LimitedText } from './textmod/LimitedText.jsx'
 import { ModeratedText } from './textmod/ModeratedText.jsx'
 import { moderatedSubmit } from '../lib/textmod/check.js'
+import { usePostOwnerActions } from '../lib/postActions/usePostActions.js'
+import { postMenuPlan } from '../lib/postActions/policy.js'
+import { usePostActionText } from '../lib/postActionStrings.js'
+import { EditedLabel } from './postActions/EditedLabel.jsx'
 
 /* REPOST = a new post referencing the original (POST_API §6.1); self-repost
    allowed (§28). Optional caption. Shared by the card button + ⋯ menu. */
@@ -102,8 +106,10 @@ function GuestPostMenu({ post }) {
   )
 }
 
-function PostMenu({ post, owner, onEdit, onDelete, feedCtx }) {
+function PostMenu({ post, feedCtx }) {
   const t = usePostText()
+  const pa = usePostActionText()
+  const { owner, edit, remove } = usePostOwnerActions(post)   // the ONE owner rule: author only, never a guest (lib/postActions/policy.js)
   const author = authorOf(post)
   const canMute = !owner && !!post.author
 
@@ -129,27 +135,28 @@ function PostMenu({ post, owner, onEdit, onDelete, feedCtx }) {
     showToast('Link copied')
   }
 
-  return (
-    <CardMenu label={t('options') || 'Post options'}>
-      {feedOn && (
-        <>
-          <CardMenuItem icon="info" onSelect={() => openWhySeeing({ postId: post.id, onFeedback: feedCtx.onFeedback })}>Why am I seeing this?</CardMenuItem>
-          <CardMenuItem icon="sparkle" onSelect={() => feedCtx.moreLikeThis?.(post)}>More like this</CardMenuItem>
-          <CardMenuItem icon="minus" onSelect={() => feedCtx.showFewer?.(post)}>Show fewer like this</CardMenuItem>
-          <CardMenuItem icon="eyeoff" onSelect={() => feedCtx.hide?.(post)}>Hide this post</CardMenuItem>
-          <CardMenuItem icon="close" onSelect={() => openNotInterested({ post, surface: feedCtx.surface, onDone: feedCtx.onFeedback, onUndone: feedCtx.onUndone })}>Not interested…</CardMenuItem>
-          {friendActor && <CardMenuItem icon="mute" onSelect={() => feedCtx.muteFriend?.(friendActor)}>Mute {friendActor.name.split(' ')[0]}’s activity</CardMenuItem>}
-          <CardMenuSeparator/>
-        </>
-      )}
-      <CardMenuItem icon="link" onSelect={copyLink}>Copy link</CardMenuItem>
-      <CardMenuItem icon="repost" onSelect={() => doRepost(post)}>Repost</CardMenuItem>
-      {canMute && <CardMenuItem icon="mute" title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onSelect={mute}>Mute <bdi dir="ltr">@{author.handle}</bdi></CardMenuItem>}
-      {!owner && <CardMenuItem icon="flag" onSelect={() => openReport({ targetType:'POST', targetId:post.id, targetLabel:'this post' })}>Report post</CardMenuItem>}
-      {owner && onEdit && <CardMenuItem icon="compose" onSelect={() => onEdit(post.id)}>Edit post</CardMenuItem>}
-      {owner && onDelete && <CardMenuItem icon="trash" danger onSelect={() => onDelete(post.id)}>Delete post</CardMenuItem>}
-    </CardMenu>
-  )
+  /* One plan decides the rows and their order (policy.js): the owner gets Edit first and Delete last behind a separator and
+     no Report / Mute on their own post; everybody else never sees Edit or Delete. */
+  const plan = postMenuPlan({ owner, canMute, feedOn: feedOn && !!(feedCtx && story) })
+  const row = (r, i) => {
+    switch (r.id) {
+      case 'edit': return <CardMenuItem key={r.id} icon="edit" data-menu="edit" onSelect={edit}>{pa('post.edit')}</CardMenuItem>
+      case 'delete': return <CardMenuItem key={r.id} icon="trash" danger data-menu="delete" onSelect={remove}>{pa('post.delete')}</CardMenuItem>
+      case 'separator': return <CardMenuSeparator key={`sep${i}`}/>
+      case 'whySeeing': return <CardMenuItem key={r.id} icon="info" onSelect={() => openWhySeeing({ postId: post.id, onFeedback: feedCtx.onFeedback })}>Why am I seeing this?</CardMenuItem>
+      case 'moreLikeThis': return <CardMenuItem key={r.id} icon="sparkle" onSelect={() => feedCtx.moreLikeThis?.(post)}>More like this</CardMenuItem>
+      case 'showFewer': return <CardMenuItem key={r.id} icon="minus" onSelect={() => feedCtx.showFewer?.(post)}>Show fewer like this</CardMenuItem>
+      case 'hide': return <CardMenuItem key={r.id} icon="eyeoff" onSelect={() => feedCtx.hide?.(post)}>Hide this post</CardMenuItem>
+      case 'notInterested': return <CardMenuItem key={r.id} icon="close" onSelect={() => openNotInterested({ post, surface: feedCtx.surface, onDone: feedCtx.onFeedback, onUndone: feedCtx.onUndone })}>Not interested…</CardMenuItem>
+      case 'muteFriend': return friendActor ? <CardMenuItem key={r.id} icon="mute" onSelect={() => feedCtx.muteFriend?.(friendActor)}>Mute {friendActor.name.split(' ')[0]}’s activity</CardMenuItem> : null
+      case 'copyLink': return <CardMenuItem key={r.id} icon="link" onSelect={copyLink}>Copy link</CardMenuItem>
+      case 'repost': return <CardMenuItem key={r.id} icon="repost" onSelect={() => doRepost(post)}>Repost</CardMenuItem>
+      case 'mute': return <CardMenuItem key={r.id} icon="mute" title="Adds them to your muted list. Silent and one-way — they are never told, and nothing is unfollowed or blocked." onSelect={mute}>Mute <bdi dir="ltr">@{author.handle}</bdi></CardMenuItem>
+      case 'report': return <CardMenuItem key={r.id} icon="flag" onSelect={() => openReport({ targetType:'POST', targetId:post.id, targetLabel:'this post' })}>Report post</CardMenuItem>
+      default: return null
+    }
+  }
+  return <CardMenu label={t('options') || pa('post.options')}>{plan.map(row)}</CardMenu>
 }
 
 /* Embed the ORIGINAL post under a repost (POST_ENGAGEMENT §4). Feed items
@@ -415,7 +422,7 @@ function ExploreFollowBtn({ authorId, authorName }) {
  *   itself (see below), so a page that renders its own banner from the same post
  *   subscribes here rather than running a second poller against the same id.
  */
-export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComments, owner = false, onEdit, onDelete, observeView = true, inlineComments = true, clampLines = CLAMP_LINES.post, onModerationCleared, reelScope, feedCtx, priority = false }) {
+export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComments, owner = false, observeView = true, inlineComments = true, clampLines = CLAMP_LINES.post, onModerationCleared, reelScope, feedCtx, priority = false }) {
   const [shares, setShares] = React.useState(post.shares)
   const u = authorOf(post)
   const { user, signedIn } = useAuth() || {}
@@ -639,6 +646,7 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
               {post.time && <span className="pc-sep" aria-hidden="true">·</span>}
               {/* dir="auto": "12 Mar" must not be re-ordered to "Mar 12" on an Arabic page, and an Arabic time reads RTL */}
               {post.time && <span className="pc-time" dir="auto">{post.time}</span>}
+              {post.editedAt && <><span className="pc-sep" aria-hidden="true">·</span><EditedLabel editedAt={post.editedAt}/></>}
               <span className="pc-sep" aria-hidden="true">·</span>
               <span className="pc-audience" title={audience} role="img" aria-label={audience}>
                 <Icon name={post.visibility === 'PUBLIC' ? 'globe' : post.visibility === 'FOLLOWERS' ? 'users' : 'lock'} className="xs"/>
@@ -651,7 +659,7 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
         </div>
         {post.source === 'EXPLORE' && !guest && <ExploreFollowBtn authorId={post.author} authorName={u.full}/>}
         <div className="pc-side">
-          {guest ? <GuestPostMenu post={post}/> : <PostMenu post={post} owner={owner} onEdit={onEdit} onDelete={onDelete} feedCtx={feedCtx}/>}
+          {guest ? <GuestPostMenu post={post}/> : <PostMenu post={post} feedCtx={feedCtx}/>}
         </div>
       </header>
 

@@ -129,6 +129,33 @@ export function modFlags(dto) {
   return out
 }
 
+/** Edit / delete own posts (docs/post-actions DESIGN.md), all additive: an older server sends none of these and the post
+ *  simply behaves as before. `editedAt` (ISO) drives the "Edited" label, `version` the If-Match header of the next edit,
+ *  `canEdit` is the server's word on who may edit (the top level wins over capabilities). */
+export function editMeta(dto) {
+  if (!dto || typeof dto !== 'object') return {}
+  const out = {}
+  if (typeof dto.editedAt === 'string' && dto.editedAt) out.editedAt = dto.editedAt
+  const v = dto.version
+  if (typeof v === 'number' || (typeof v === 'string' && v !== '' && !Number.isNaN(Number(v)))) out.version = Number(v)
+  if (typeof dto.canEdit === 'boolean') out.canEdit = dto.canEdit
+  else if (typeof dto.capabilities?.canEdit === 'boolean') out.canEdit = dto.capabilities.canEdit
+  if (dto.unavailable === true || String(dto.status || '').toUpperCase() === 'DELETED') out.unavailable = true
+  return out
+}
+
+/** One row of Recently deleted. No text, only a thumbnail, the kind and the dates. */
+export function deletedItemFrom(dto) {
+  if (!dto || dto.id == null) return null
+  return {
+    id: dto.id,
+    type: String(dto.type || dto.postType || 'OTHER').toUpperCase(),   // the server sends the stored type: TEXT | EMBEDDED | REEL | VOICE_POST | REPOST
+    thumbnail: dto.thumbnailUrl ? assetUrl(dto.thumbnailUrl) : null,
+    deletedAt: dto.deletedAt || null,
+    purgeAfter: dto.purgeAfter || null,
+  }
+}
+
 export function meFrom(u) {
   if (!u) return null
   const p = u.profile || {}
@@ -481,6 +508,7 @@ export function postFromFeedItem(dto) {
     createdAt: dto.createdAt || null,   // raw ISO Instant — drives cursor pagination (FEED_API §8)
     commentPreview: [],
     ...modFlags(dto),
+    ...editMeta(dto),
   }
 }
 
@@ -619,7 +647,11 @@ export function postFromResponse(dto) {
     savedAt: dto.savedAt || null,                 // saved-list only → cursor for the Saved screen
     savedCollectionName: dto.savedCollectionName || null,
     commentPreview: [],
+    commentsOff: dto.commentsOff === true,
+    ...(Array.isArray(dto.tags) ? { tags: dto.tags.map(String) } : {}),
+    ...(Array.isArray(dto.mentions) ? { mentions: dto.mentions.map(m => (typeof m === 'string' ? m : (m?.username || m?.handle || ''))).filter(Boolean) } : {}),
     ...modFlags(dto),
+    ...editMeta(dto),
   }
 }
 
@@ -641,6 +673,8 @@ export function commentFrom(dto) {
     replyToUserId: dto.replyToUserId || null,
     _replyToHandle: dto.replyToUsername || dto.replyToUserUsername || null,
     ...modFlags(dto),
+    ...(typeof dto.editedAt === 'string' && dto.editedAt ? { editedAt: dto.editedAt, edited: true } : {}),
+    ...(typeof dto.canEdit === 'boolean' ? { canEdit: dto.canEdit } : {}),
   }
 }
 

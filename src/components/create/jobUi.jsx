@@ -3,6 +3,7 @@
    announcer and the finish/failure toasts. State comes from the JobManager (hooks/usePublish.js); every word comes from
    createStrings via lib/publish/jobText.js; nothing here invents a percentage.
    ========================================================= */
+import { writeLayout } from '../../lib/postActions/layoutWrite.js'
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon, showToast } from '../ui.jsx'
@@ -118,7 +119,10 @@ function useArrangementSync() {
     if (!pub) return undefined
     return startArrangementSync({
       manager: pub.manager, kv: safeLocalKv(), userId: pub.userId,
-      patch: (postId, body) => http.patch(`/api/v1/posts/${postId}/layout`, body),
+      patch: (postId, body) => writeLayout({
+        patch: (id, b, opts) => http.patch(`/api/v1/posts/${id}/layout`, b, opts),
+        get: (id) => http.get(`/api/v1/posts/${id}`),
+      }, postId, body),
       onSaved: (dto) => { try { window.dispatchEvent(new CustomEvent('ika:post-updated', { detail: postFromResponse(dto) })) } catch { /* the feed shows it on its next load */ } },
     })
   }, [pub])

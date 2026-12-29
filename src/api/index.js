@@ -8,7 +8,7 @@ export { http, ApiError, setStepUpPrompt } from './http.js'
    predicates, display via errorText, count down via cooldownSecondsFrom —
    never string-match `message` and never hardcode copy the backend sends. */
 export {
-  codeOf, detailsOf, isNotFound, isDuplicate, duplicateField, isConflict,
+  codeOf, detailsOf, isNotFound, isDuplicate, duplicateField, isConflict, isVersionConflict, isFieldNotEditable, isCoverInvalid, isNotOwner, isOffline,
   isRateLimited, isStepUp, isTransient, isNetworkError, isClientBug,
   isUnhydratedParam, needsLargeAudienceConfirm, cooldownSecondsFrom,
   fieldErrorMap, traceRef, errorText, logApiError,

@@ -76,7 +76,12 @@ function Choice({ label, options, value, onPick }) {
 function MenuEntries({ entries }) {
   return entries.map(e => (e.kind === 'choice'
     ? <Choice key={e.id} label={e.label} value={e.value} onPick={e.run} options={e.options}/>
-    : <Item key={e.id} icon={e.icon} label={e.label} onClick={e.run} danger={e.danger} hint={e.hint} pressed={e.pressed}/>))
+    : (
+      <React.Fragment key={e.id}>
+        {e.separatorBefore && <div role="separator" className="mx-3 my-1 h-px bg-border"/>}
+        <Item icon={e.icon} label={e.label} onClick={e.run} danger={e.danger} hint={e.hint} pressed={e.pressed}/>
+      </React.Fragment>
+    )))
 }
 
 /** Roving keyboard for a menu: ↑ ↓ Home End move focus between its buttons (role="menu" promises that). */

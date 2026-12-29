@@ -8,7 +8,11 @@ import { canEditContent } from '../lib/roles.js'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Icon, Avatar, Verify, linkify, showToast, pressKey } from '../components/ui.jsx'
 import { MentionBox } from '../components/MentionBox.jsx'
-import { uiConfirm } from '../components/Dialog.jsx'
+import { askAlert } from '../lib/postActions/alerts.js'
+import { CommentMenu } from '../components/postActions/CommentMenu.jsx'
+import { EditedLabel } from '../components/postActions/EditedLabel.jsx'
+import { usePostActionText } from '../lib/postActionStrings.js'
+import { onPostEvents, emitPostDeleted, emitPostRestored } from '../lib/postActions/bus.js'
 import { openReport } from '../components/ReportDialog.jsx'
 import { openShare } from '../components/ShareSheet.jsx'
 import { FocusOnce } from '../components/guest/FocusOnce.jsx'
@@ -26,7 +30,6 @@ import { authorOf } from '../lib/userView.js'
 import { isModerationError, moderationState } from '../lib/moderation.js'
 import { moderatedSubmit } from '../lib/textmod/check.js'
 import { ModeratedText } from '../components/textmod/ModeratedText.jsx'
-import { openComposeEdit } from '../lib/openCompose.js'
 import { useRealtime } from '../hooks/useRealtime.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { CaptionsManager } from '../components/CaptionsManager.jsx'
@@ -88,6 +91,8 @@ function PostSkeleton() {
 
 export function PostPage() {
   const { id } = useParams()
+  const pa = usePostActionText()
+  const [gone, setGone] = React.useState(false)            // the post was deleted while this page is open: a calm card, then Undo brings it back
   const navigate = useNavigate()
   const { user } = useAuth()
   const me = user || { full:'You', initials:'Y', avc:'linear-gradient(135deg,#1f4e7e,#00172f)' }
@@ -201,6 +206,12 @@ export function PostPage() {
     return () => window.removeEventListener('ika:post-updated', onUpdated)
   }, [id])
 
+  /* The shared delete flow (menu, reels, another tab of this app) speaks through the bus. */
+  React.useEffect(() => onPostEvents({
+    deleted: (d) => { if (String(d.id) === String(id)) setGone(true) },
+    restored: (d) => { if (String(d.id) === String(id)) { setGone(false); setRetryTick(n => n + 1) } },
+  }), [id])
+
   // realtime
   useRealtime('posts', post ? id : null, {
     onConnected: () => setLive(true),
@@ -295,7 +306,10 @@ export function PostPage() {
           } : p)
         }).catch(() => {})
       }
-      if (evt.eventType === 'POST_DELETED') { showToast('This post was removed'); navigate('/') }
+      /* A delete / restore of this post, seen live (the owner on another device, or this one). The page keeps its place and
+         says so calmly; the lists hear it through the bus. No text travels on these events. */
+      if (evt.eventType === 'POST_DELETED') { setGone(true); emitPostDeleted({ id, own: false }) }
+      if (evt.eventType === 'POST_RESTORED') { setGone(false); emitPostRestored({ id }); setRetryTick(n => n + 1) }
     },
   })
 
@@ -385,12 +399,7 @@ export function PostPage() {
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', tick); tick() }
   }, [id])
 
-  // DELETE /api/v1/posts/{id} (§6.5, author-only)
-  const delPost = async () => {
-    const ok = await uiConfirm({ title:'Delete this post?', message:'This cannot be undone. The post will be removed for everyone.', confirmLabel:'Delete', danger:true, icon:'close' })
-    if (!ok) return
-    api.posts.remove(id).then(() => { showToast('Post deleted'); navigate('/') }).catch(() => showToast('Could not delete post'))
-  }
+  const copyText = (body) => { navigator.clipboard?.writeText(String(body || '')).then(() => showToast(pa('post.textCopied'))).catch(() => {}) }
   // comment edit (PATCH §14.5) / delete (DELETE §14.6) — own comments only
   const startEdit = (c) => { setEditErr(null); setEditingId(c.id); setEditValue(c.body || '') }
   const cancelEdit = () => { setEditingId(null); setEditErr(null) }
@@ -411,7 +420,7 @@ export function PostPage() {
          right in both accepted cases. The endpoint answers 204 with an empty
          body either way, so the wire cannot tell those two apart — no badge is
          possible on a comment, see PostCard.) */
-      const edited = { body: v, ...(out.held ? { held: true } : null) }
+      const edited = { body: v, edited: true, editedAt: new Date().toISOString(), ...(out.held ? { held: true } : null) }
       if (parentId) setRepliesMap(m => ({ ...m, [parentId]: (m[parentId] || []).map(r => r.id === cid ? { ...r, ...edited } : r) }))
       else setComments(cs => cs.map(c => c.id === cid ? { ...c, ...edited } : c))
       setEditingId(null)
@@ -423,7 +432,7 @@ export function PostPage() {
     } finally { setEditBusy(false) }
   }
   const delComment = async (cid) => {
-    const ok = await uiConfirm({ title:'Delete this comment?', confirmLabel:'Delete', danger:true, icon:'close' })
+    const ok = await askAlert({ title: pa('post.deleteCommentTitle'), message: pa('post.deleteCommentBody'), confirmLabel: pa('post.delete'), cancelLabel: pa('post.cancel'), danger: true })
     if (!ok) return
     delC.current.add(cid)
     // Deleting a top-level comment takes its counted replies with it — the
@@ -491,7 +500,7 @@ export function PostPage() {
     api.posts.toggleCommentReaction(id, rid).catch(() => flip())
   }
   const delReply = async (cid, rid) => {
-    const ok = await uiConfirm({ title:'Delete this reply?', confirmLabel:'Delete', danger:true, icon:'close' })
+    const ok = await askAlert({ title: pa('post.deleteReplyTitle'), message: pa('post.deleteCommentBody'), confirmLabel: pa('post.delete'), cancelLabel: pa('post.cancel'), danger: true })
     if (!ok) return
     delC.current.add(rid)
     setRepliesMap(m => ({ ...m, [cid]: (m[cid] || []).filter(r => r.id !== rid) }))
@@ -556,11 +565,12 @@ export function PostPage() {
           <h1 className="text-lg font-semibold text-foreground">Post</h1>
         </header>
 
-        {loading ? <PostSkeleton/>
+        {gone ? <EmptyState icon="feed" title={pa('post.deletedLive')} text={iAmAuthor ? pa('post.recentlyDeletedIntro') : undefined}/>
+          : loading ? <PostSkeleton/>
           : !post ? (
             loadErr && !isNotFound(loadErr)
               ? <ErrorState message={errorText(loadErr, 'Could not load this post.')} traceId={traceRef(loadErr)} onRetry={() => setRetryTick(t => t + 1)}/>
-              : <EmptyState icon="feed" title="This post is no longer available" text="It may have been removed, or the link is stale."/>
+              : <EmptyState icon="feed" title={pa('post.unavailable')} text="It may have been removed, or the link is stale."/>
           )
           : (
             <>
@@ -583,7 +593,7 @@ export function PostPage() {
               <PostCard post={post} onLike={like} onReact={react} onSave={save} onShare={share}
                 inlineComments={false} onOpenComments={focusComments}
                 clampLines={0}                       /* a post's own page shows the whole text — nothing to open */
-                observeView={false} owner={iAmAuthor} onEdit={() => openComposeEdit(post)} onDelete={delPost}
+                observeView={false} owner={iAmAuthor}
                 onModerationCleared={p => setPost(prev => (prev ? { ...prev, status: p.status } : prev))}/>
 
               {/* Owner-only: WebVTT caption tracks for each video in the post. */}
@@ -656,14 +666,15 @@ export function PostPage() {
                             setReplyText(open ? '' : `@${cu.handle} `)
                             setReplyErr(null)      // the refusal belonged to the box we just left
                           }}>Reply</button>
-                          {cOwner && !editing && <button onClick={() => startEdit(c)}>Edit</button>}
-                          {cOwner && <button className="is-danger" onClick={() => delComment(c.id)}>Delete</button>}
-                          {/* optimistic rows carry a tmp- id the moderators cannot resolve.
-                              `subject` puts the comment's own text on the dialog's plate —
-                              a thread of similar replies otherwise all read "this comment". */}
-                          {!cOwner && c.id && !String(c.id).startsWith('tmp-') &&
-                            <button onClick={() => openReport({ targetType:'COMMENT', targetId:c.id, targetLabel:'this comment', subject:c.body })}>Report</button>}
                           <span>{c.time}</span>
+                          {c.edited && <EditedLabel editedAt={c.editedAt || c.createdAt}/>}
+                          {/* The three-dots menu: the author edits and deletes, everybody else copies or reports. An optimistic row
+                              (tmp- id) has nothing the server knows yet, so it gets no menu. `subject` puts the comment's own text
+                              on the report dialog's plate. */}
+                          {c.id && !String(c.id).startsWith('tmp-') && !editing && (
+                            <CommentMenu owner={cOwner} onEdit={() => startEdit(c)} onDelete={() => delComment(c.id)} onCopy={() => copyText(c.body)}
+                              onReport={() => openReport({ targetType:'COMMENT', targetId:c.id, targetLabel:'this comment', subject:c.body })}/>
+                          )}
                         </div>
 
                         {replyTo === c.id && (
@@ -717,11 +728,12 @@ export function PostPage() {
                                     <Icon name="heart" className="xs"/>{r.likes || 0}
                                   </button>
                                   <button onClick={() => { setReplyTo(c.id); setReplyTarget({ handle: ru.handle, userId: r.author, commentId: r.id }); setReplyText(`@${ru.handle} `); setReplyErr(null) }}>Reply</button>
-                                  {rOwner && !rEditing && <button onClick={() => startEdit(r)}>Edit</button>}
-                                  {rOwner && <button className="is-danger" onClick={() => delReply(c.id, r.id)}>Delete</button>}
-                                  {!rOwner && r.id && !String(r.id).startsWith('tmp-') &&
-                                    <button onClick={() => openReport({ targetType:'COMMENT', targetId:r.id, targetLabel:'this reply', subject:r.body })}>Report</button>}
                                   <span>{r.time}</span>
+                                  {r.edited && <EditedLabel editedAt={r.editedAt || r.createdAt}/>}
+                                  {r.id && !String(r.id).startsWith('tmp-') && !rEditing && (
+                                    <CommentMenu owner={rOwner} onEdit={() => startEdit(r)} onDelete={() => delReply(c.id, r.id)} onCopy={() => copyText(r.body)}
+                                      onReport={() => openReport({ targetType:'COMMENT', targetId:r.id, targetLabel:'this reply', subject:r.body })}/>
+                                  )}
                                 </div>
                               </div>
                             </div>

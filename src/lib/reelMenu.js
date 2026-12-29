@@ -13,14 +13,16 @@
             'choice' a row of options (speed, quality…) — `options: [[value, label], …]`, `run(value)`
    ========================================================= */
 
+import { postActionText } from './postActionStrings.js'
+
 /** The checklist, in menu order. Tests assert the builder offers exactly these (given the right reel). */
 export const VIEWER_ACTION_IDS = [
   'copyLink', 'captions', 'speed', 'quality', 'autoScroll', 'translate', 'saveToCollection', 'pip', 'qr', 'download', 'remix',
   'details', 'whySeeing', 'notInterested', 'hideCreator', 'unfollow', 'muteCreator', 'block', 'report',
 ]
 export const CREATOR_ACTION_IDS = [
-  'copyLink', 'captions', 'speed', 'quality', 'autoScroll', 'translate', 'saveToCollection', 'pip', 'qr', 'download',
-  'details', 'insights', 'editCaption', 'changeCover', 'whoCanComment', 'toggleLikeCounts', 'allowDownloads', 'allowRemix',
+  'edit', 'copyLink', 'captions', 'speed', 'quality', 'autoScroll', 'translate', 'saveToCollection', 'pip', 'qr', 'download',
+  'details', 'insights', 'changeCover', 'whoCanComment', 'toggleLikeCounts', 'allowDownloads', 'allowRemix',
   'togglePin', 'toggleArchive', 'remove',
 ]
 
@@ -33,6 +35,8 @@ export function buildMoreMenu({ reel, isSelf, perms = {}, s = {}, a = {}, T, spe
   const item = (id, icon, label, run, extra = {}) => { if (typeof run === 'function') out.push({ id, kind: 'item', icon, label, run, ...extra }) }
   const choice = (id, label, value, options, run) => { if (typeof run === 'function') out.push({ id, kind: 'choice', label, value, options, run }) }
 
+  /* Edit own post (docs/post-actions BRIEF 4.1): the owner's Edit is the FIRST row; Delete stays the LAST, behind a separator. */
+  if (isSelf) item('edit', 'edit', postActionText('post.edit'), a.edit)
   item('copyLink', 'link', T('copyLink'), a.copyLink)
   if (s.hasCaptions) choice('captions', T('captions'), s.captions, [['auto', T('captionsOn')], ['off', T('captionsOff')]], a.setCaptions)
   choice('speed', T('speed'), s.speed, speeds.map(x => [x, fmtSpeed(x)]), a.setSpeed)
@@ -57,7 +61,6 @@ export function buildMoreMenu({ reel, isSelf, perms = {}, s = {}, a = {}, T, spe
     item('report', 'flag', T('report'), a.report, { danger: true })
   } else {
     item('insights', 'trending', T('insights'), a.insights)
-    item('editCaption', 'edit', T('editCaption'), a.editCaption)
     item('changeCover', 'image', T('changeCover'), a.changeCover)
     choice('whoCanComment', T('whoCanComment'), s.commentsMode,
       [['EVERYONE', T('everyone')], ['FOLLOWERS', T('followersOnly')], ['OFF', T('commentsOffOpt')]], a.setCommentsMode)
@@ -67,7 +70,7 @@ export function buildMoreMenu({ reel, isSelf, perms = {}, s = {}, a = {}, T, spe
     choice('allowRemix', T('allowRemix'), rx, [[true, T('on')], [false, T('off')]], typeof a.toggleAllow === 'function' ? (v) => { if (v !== rx) a.toggleAllow('remix') } : undefined)
     item('togglePin', 'pin', s.pinned ? T('unpinFromProfile') : T('pinToProfile'), a.togglePin)
     item('toggleArchive', 'archive', s.archived ? T('unarchive') : T('archive'), a.toggleArchive)
-    item('remove', 'trash', T('deleteReel'), a.remove, { danger: true })
+    item('remove', 'trash', T('deleteReel'), a.remove, { danger: true, separatorBefore: true })
   }
   return out
 }

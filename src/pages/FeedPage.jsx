@@ -33,7 +33,6 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Pills, Seam, EmptyState } from '../components/nibras/kit.jsx'
 import { Icon, Avatar, fmt, showToast } from '../components/ui.jsx'
-import { uiConfirm } from '../components/Dialog.jsx'
 import { PostCard } from '../components/PostCard.jsx'
 import { FeedResearchCard, FeedQuestionCard } from '../components/FeedCards.jsx'
 import { StoryViewer } from '../components/StoryViewer.jsx'
@@ -41,7 +40,8 @@ import { StoriesRail } from '../components/StoriesRail.jsx'
 import { PymkCarousel, PymkRail, RailCard, RailSkeleton } from '../components/PeopleYouMayKnow.jsx'
 import { authorOf } from '../lib/userView.js'
 import { useStoryTray, invalidateTray } from '../lib/storyTray.js'
-import { openCompose, openComposeEdit } from '../lib/openCompose.js'
+import { openCompose } from '../lib/openCompose.js'
+import { useListSync } from '../lib/postActions/useListSync.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { api, FEED_SURFACE } from '../api/index.js'
 import { setPostLike } from '../lib/postLikes.js'
@@ -566,13 +566,8 @@ export function FeedPage() {
       .catch(() => { patch(id, p => ({ ...p, saved:was, saves:p.saves + (was?1:-1) })); showToast('Could not update saved') })   // roll back
   }
   const share = (id) => { patch(id, p => ({ ...p, shares:p.shares + 1 })); showToast('Share link copied'); api.posts.share(id).catch(() => {}) }
-  // DELETE /api/v1/posts/{id} (§6.5, author-only) — optimistic remove, reload on failure
-  const del = async (id) => {
-    const ok = await uiConfirm({ title:'Delete this post?', message:'This cannot be undone. The post will be removed for everyone.', confirmLabel:'Delete', danger:true, icon:'close' })
-    if (!ok) return
-    setPosts(ps => ps.filter(p => p.id !== id))
-    api.posts.remove(id).then(() => showToast('Post deleted')).catch(() => { showToast('Could not delete post'); load() })
-  }
+  /* Delete / Undo come from the one shared flow (lib/postActions): the row leaves on `ika:post-deleted` and returns to the same place on `ika:post-restored`. */
+  useListSync(setPosts)
 
   // Every tab reads one mode of the v2 feed, so what is shown is simply what was loaded.
   const shown = posts
@@ -660,8 +655,7 @@ export function FeedPage() {
                          status, a SECOND hold — an edit that lands borderline —
                          would find that state unchanged and render no badge at
                          all. Syncing here is what makes the reset key work. */
-                      onModerationCleared={fresh => patch(p.id, x => ({ ...x, status: fresh.status }))}
-                      onEdit={() => openComposeEdit(p)} onDelete={del}/>
+                      onModerationCleared={fresh => patch(p.id, x => ({ ...x, status: fresh.status }))}/>
                   )
                 }
                 return (

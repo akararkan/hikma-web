@@ -9,7 +9,10 @@
      · a page whose public answer is not `indexable: true` is noindex; JSON-LD is only written for indexable pages.
      · the public API cannot be read (429, 5xx, timeout) → the plain app shell, 200, noindex, short cache: the browser fetches for itself.
      · the request's Cookie / Authorization are used for the language only (the cookie) and never forwarded; nothing is set (no Set-Cookie).
-     · Cache-Control: content pages public, max-age=0, s-maxage=60, stale-while-revalidate=300; 404 s-maxage=30.
+     · Cache-Control: content pages public, max-age=0, s-maxage=60, stale-while-revalidate=300; 404 no-store.
+       The 404 is never cached (docs/post-actions): a post that was deleted and then restored with Undo must not stay "gone" at the edge.
+       A page cached BEFORE the delete can still be served for up to ~6 minutes (60 s fresh + 300 s stale-while-revalidate): the edge has
+       no purge call we can make from here, so that window is accepted and documented (docs/post-actions/WEB.md).
    ========================================================= */
 import { classify } from './routes.js'
 import { createReader } from './reader.js'
@@ -20,7 +23,7 @@ import { postPage, profilePage, tagPage, infoPage, notAvailablePage, gatePage, s
 import { FALLBACK_TEMPLATE } from './template.js'
 
 export const CACHE_CONTENT = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
-export const CACHE_NOT_FOUND = 'public, max-age=0, s-maxage=30'
+export const CACHE_NOT_FOUND = 'no-store'
 export const CACHE_SHELL = 'public, max-age=0, s-maxage=5'
 
 async function build(route, { reader, origin }) {

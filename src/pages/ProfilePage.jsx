@@ -19,7 +19,7 @@ import { FollowListModal } from '../components/FollowListModal.jsx'
 import { useImageViewer } from '../components/useImageViewer.jsx'
 import { useImageRatio } from '../lib/useImageRatio.js'
 import { useAuth } from '../context/AuthContext.jsx'
-import { openComposeEdit } from '../lib/openCompose.js'
+import { useListSync } from '../lib/postActions/useListSync.js'
 import { openCreateHub } from '../lib/create/openCreate.js'
 import { ProfileGhosts } from '../components/create/jobUi.jsx'
 import { isModerationError, moderationText } from '../lib/moderation.js'
@@ -110,21 +110,15 @@ export function ProfilePage() {
     return () => window.removeEventListener('ika:post-updated', onUpdated)
   }, [])
 
-  // DELETE /api/v1/posts/{id} (§6.5, author-only)
-  const del = async (id) => {
-    const ok = await uiConfirm({ title:'Delete this post?', message:'This cannot be undone.', confirmLabel:'Delete', danger:true, icon:'close' })
-    if (!ok) return
-    setPosts(ps => ps.filter(p => p.id !== id))
-    api.posts.remove(id).then(() => showToast('Post deleted')).catch(() => showToast('Could not delete post'))
-  }
+  /* Delete / Undo come from the one shared flow (lib/postActions): rows leave on `ika:post-deleted` and return where they stood on `ika:post-restored`. */
+  useListSync(setPosts)
+  useListSync(setReels)
   /* `onModerationCleared` writes the fresh status back into the row a card was
      rendered from. It is not cosmetic: PostCard resets its own held state on the
      PARENT's status, so a list that never updates leaves that state stale and a
      second hold (an edit that lands borderline) would show no badge at all. */
   const cardOwnership = (p) => ({
     owner: canEditContent(me, p),
-    onEdit: () => openComposeEdit(p),
-    onDelete: del,
     onModerationCleared: (fresh) => setPosts(ps => ps.map(x => (x.id === p.id ? { ...x, status: fresh.status } : x))),
   })
 

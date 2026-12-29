@@ -13,7 +13,7 @@ const full = {
   copyLink: noop, setCaptions: noop, setSpeed: noop, setQuality: noop, setAutoScroll: noop, translate: noop, saveToCollection: noop,
   pipAvailable: true, pipOn: false, pip: noop, qr: noop, download: noop, remix: noop, details: noop, whySeeing: noop,
   notInterested: noop, muteCreator: noop, block: noop, report: noop, followState: 'FOLLOWING', unfollow: noop,
-  insights: noop, editCaption: noop, changeCover: noop, setCommentsMode: noop, toggleLikeCounts: noop, toggleAllow: noop,
+  insights: noop, edit: noop, editCaption: noop, changeCover: noop, setCommentsMode: noop, toggleLikeCounts: noop, toggleAllow: noop,
   togglePin: noop, toggleArchive: noop, remove: noop, toggleSave: noop, clearDisplay: noop,
 }
 const reel = { id: 'r1', body: 'a caption', saved: false, permissions: { download: true, remix: true }, countsVisible: { likes: true } }
@@ -23,7 +23,7 @@ const base = { reel, s, a: full, T, speeds: [0.5, 1, 2], fmtSpeed: x => x + '×'
 test('viewer menu: every requested action is present for someone else’s reel', () => {
   const ids = idsOf(buildMoreMenu({ ...base, isSelf: false }))
   for (const id of VIEWER_ACTION_IDS) assert.ok(ids.includes(id), `missing viewer action ${id}`)
-  for (const own of ['insights', 'editCaption', 'changeCover', 'togglePin', 'toggleArchive', 'remove']) assert.ok(!ids.includes(own), `${own} must not appear on someone else's reel`)
+  for (const own of ['insights', 'edit', 'changeCover', 'togglePin', 'toggleArchive', 'remove']) assert.ok(!ids.includes(own), `${own} must not appear on someone else's reel`)
 })
 
 test('creator menu: every requested action is present on your own reel, and nothing aimed at other people', () => {

@@ -38,7 +38,33 @@ export function duplicateField(e) { return detailsOf(e)?.field || null }
  *  Not a server fault, and the server's message is written to be shown. */
 export function isConflict(e) {
   const c = codeOf(e)
-  return c === 'OPTIMISTIC_LOCK_CONFLICT' || c === 'RESOURCE_CONFLICT' || c === 'DATA_INTEGRITY_VIOLATION'
+  return c === 'OPTIMISTIC_LOCK_CONFLICT' || c === 'RESOURCE_CONFLICT' || c === 'DATA_INTEGRITY_VIOLATION' || isVersionConflict(e)
+}
+
+/** The post was changed somewhere else since this copy was read (edit own posts): 409 VERSION_CONFLICT, or the 412 the
+ *  If-Match helper answers. The code is read case-insensitively (the brief writes it in lower snake case). */
+export function isVersionConflict(e) {
+  const c = codeOf(e).toUpperCase()
+  if (c === 'VERSION_CONFLICT' || c === 'PRECONDITION_FAILED') return true
+  return e?.status === 412 || (e?.status === 409 && (c === '' || c === 'CONFLICT'))
+}
+
+/** 400 FIELD_NOT_EDITABLE: the body named a field this kind of post may not change. `details.fields` lists names only. */
+export function isFieldNotEditable(e) { return codeOf(e).toUpperCase() === 'FIELD_NOT_EDITABLE' }
+
+/** 400 COVER_INVALID: the cover is not an approved picture of yours (not READY yet, held, not an image, not one of our URLs). */
+export function isCoverInvalid(e) { return codeOf(e).toUpperCase() === 'COVER_INVALID' }
+
+/** 403 on a post you do not own (or one moderators hold): the server's answer to a crafted request. */
+export function isNotOwner(e) {
+  const c = codeOf(e).toUpperCase()
+  return e?.status === 403 && (c === 'CONTENT_EDIT_FORBIDDEN' || c === 'NOT_OWNER' || c === 'FORBIDDEN' || c === '')
+}
+
+/** No network at all: the browser says so, or the request never got an answer. */
+export function isOffline(e) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true
+  return codeOf(e) === 'NETWORK' || e?.status === 0 || isNetworkError(e)
 }
 
 /** 429 — both RATE_LIMITED (burst) and MEDIA_QUOTA_EXCEEDED (daily budget). */

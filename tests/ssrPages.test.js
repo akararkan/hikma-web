@@ -250,7 +250,7 @@ test('headers: cache policy, content type, Vary, never Set-Cookie; HEAD has no b
   assert.equal(ok.headers['Vary'], 'Accept-Language, Cookie')
   assert.equal(ok.headers['X-Content-Type-Options'], 'nosniff')
   const nf = await render(`/reels/${HIDDEN_ID}`)
-  assert.equal(nf.headers['Cache-Control'], 'public, max-age=0, s-maxage=30')
+  assert.equal(nf.headers['Cache-Control'], 'no-store')          // never cached: a deleted-then-restored post must not stay gone at the edge
   for (const out of [ok, nf, await render('/chat'), await render('/about')]) assert.ok(!Object.keys(out.headers).some(k => /^set-cookie$/i.test(k)))
   const head_ = await render(`/reels/${REEL_ID}`, { method: 'HEAD' })
   assert.equal(head_.status, 200); assert.equal(head_.body, ''); assert.equal(head_.headers['Cache-Control'], CACHE_CONTENT)

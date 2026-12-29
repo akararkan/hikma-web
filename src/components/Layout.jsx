@@ -8,6 +8,7 @@ import { NotifBannerHost, showBanner, dismissBanners, bannerWanted } from './Not
 import { useNavigate, Outlet, useLocation } from 'react-router-dom'
 import { ToastHost, Loader } from './states.jsx'
 import { DialogHost } from './Dialog.jsx'
+import { PostActionsHost } from './postActions/PostActionsHost.jsx'
 import { DocumentReaderHost } from './DocumentReader.jsx'
 import { StepUpHost } from './StepUpHost.jsx'
 import { ShareHost } from './ShareSheet.jsx'
@@ -158,10 +159,8 @@ export function Layout() {
     const h = async (e) => {
       const d = e.detail
       if (d && typeof d === 'object' && d.editPost) {
-        const seed = d.editPost
-        let full = seed
-        try { full = await api.posts.get(seed.id) } catch { /* fall back to seed */ }
-        setEditPost(full); setComposeType('EDIT')
+        /* Editing moved to its own dialog (docs/post-actions): the old event still works and lands there. */
+        window.dispatchEvent(new CustomEvent('ika:post-edit', { detail: { post: d.editPost } }))
       } else {
         setEditPost(null); setComposeType(d || 'TEXT')
       }
@@ -289,6 +288,7 @@ export function Layout() {
       <NotifBannerHost/>
       <NotifAskHost/>
       <DialogHost/>
+      <PostActionsHost/>
       <DocumentReaderHost/>
       <CreateHubHost/>
       <JobAnnouncer/>

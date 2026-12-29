@@ -23,6 +23,7 @@ import { uiConfirm } from '../components/Dialog.jsx'
 import { stateFromStatus, stateAfterAction, followButton, profileLocked } from '../lib/followState.js'
 import { usePrivacyText } from '../lib/privacyStrings.js'
 import { LimitedText } from '../components/textmod/LimitedText.jsx'
+import { useListSync } from '../lib/postActions/useListSync.js'
 
 const TABS = [
   { key:'POSTS',    label:'Posts',    icon:'feed' },
@@ -49,6 +50,8 @@ export function UserProfilePage() {
   const coverAr = useImageRatio(u?.coverImage)    // the plate takes the cover's own shape
 
   const isMe = me?.id === id
+  useListSync(setPosts)       // a post of this person that is deleted (by them, on another tab) leaves the grid and list at once
+  useListSync(setReels)
   const { t: pt } = usePrivacyText()
 
   React.useEffect(() => {

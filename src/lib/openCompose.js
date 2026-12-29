@@ -7,6 +7,6 @@ export const openCompose = (type = 'TEXT') => {
   window.dispatchEvent(new CustomEvent('ika:compose', { detail: type }))
 }
 
-/* Open the composer in EDIT mode for an existing post (PATCH §6.4). */
+/* Open the edit dialog for an existing post (docs/post-actions): `ika:post-edit` is heard by PostActionsHost (Layout). */
 export const openComposeEdit = (post) =>
-  window.dispatchEvent(new CustomEvent('ika:compose', { detail: { editPost: post } }))
+  window.dispatchEvent(new CustomEvent('ika:post-edit', { detail: { post } }))
