@@ -74,7 +74,7 @@ export function rowMenuPlan(row) {
     if (row.reviewState === 'removed') return out
     if (row.canEdit && row.reviewState !== 'under_review') out.push({ id: 'edit' })
     if (row.canChangeAudience && row.reviewState !== 'under_review') out.push({ id: 'audience' })
-    out.push({ id: 'separator' }, { id: 'delete', danger: true })
+    if (row.canDelete !== false) out.push({ id: 'separator' }, { id: 'delete', danger: true })
     return out
   }
   if (row.tab === 'comments') {

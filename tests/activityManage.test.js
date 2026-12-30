@@ -717,3 +717,13 @@ test('the mock handlers answer the same shapes and honour the cursor, the filter
   assert.ok(go('GET', `${base}/likes`).items.some(x => x.id === likes[0].id && x.at === likes[0].at), 'the original like time came back')
   assert.ok(go('GET', `${base}/comments`).items.some(x => x.available === false), 'the fixture has an unavailable row')
 })
+
+test('a post the server says cannot be deleted (held by moderators) gets no Delete in its menu', async () => {
+  const { rowMenuPlan } = await import('../src/lib/activityManage/bulk.js')
+  const { manageItemFrom } = await import('../src/api/activityManage.js')
+  const held = manageItemFrom({ tab: 'posts', id: 'p1', kind: 'post', at: '2026-12-30T10:00:00Z', available: true, reviewState: 'under_review', canDelete: false, canEdit: true })
+  assert.equal(held.canDelete, false)
+  assert.ok(!rowMenuPlan(held).some(x => x.id === 'delete'))
+  const normal = manageItemFrom({ tab: 'posts', id: 'p2', kind: 'post', at: '2026-12-30T10:00:00Z', available: true, canDelete: true })
+  assert.ok(rowMenuPlan(normal).some(x => x.id === 'delete'))
+})

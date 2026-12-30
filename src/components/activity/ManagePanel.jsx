@@ -56,7 +56,7 @@ export function ManagePanel({ tab, filters, onFilters, flow, uiRef, onEditCommen
   const list = useManageList(tab, filters, { filterId: filterKey(tab, filters), hidden: () => flow.pendingKeys() })
   const { items, status, cursor, more, loadMore, load, refresh, removeRows, restoreRows, replaceRow, setItems } = list
   const [sel, dispatch] = React.useReducer(selectionReducer, undefined, initialSelection)
-  const rowKeys = React.useMemo(() => items.map(r => r.key), [items])
+  const rowKeys = React.useMemo(() => items.filter(r => r.canDelete !== false).map(r => r.key), [items])
 
   /* The page's flow talks to the list on show through this handle. */
   React.useEffect(() => {

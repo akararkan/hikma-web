@@ -64,7 +64,7 @@ function ManageRowBase({ row, selecting, selected, onToggle, onAction, selfId, l
   const parentPreview = row.tab === 'comments' || (row.tab === 'likes' && row.kind === 'comment') ? row.content?.caption : ''
   const meta = (row.tab === 'posts' ? [kindLabel(row.kind, t), audienceLabel(row.audience, t), when] : [whereLine(row, t), when]).filter(Boolean).join(' \u00b7 ')
 
-  const check = selecting && (
+  const check = selecting && row.canDelete !== false && (
     <span className="grid size-11 flex-none place-items-center">
       <Checkbox checked={selected} onCheckedChange={() => onToggle(row)} aria-label={t('activity.selectRow', { name: title.slice(0, 80) })} className="size-5 cursor-pointer"/>
     </span>
@@ -108,7 +108,7 @@ function ManageRowBase({ row, selecting, selected, onToggle, onAction, selfId, l
     <li data-nb-row data-row-key={row.key} className={cn('flex items-center gap-2 border-b border-border bg-background px-4 py-3 sm:px-2', selected && 'bg-accent/50')}>
       {check}
       {selecting
-        ? <div className={cn(main, 'cursor-pointer')} onClick={() => onToggle(row)}>{body}</div>
+        ? <div className={cn(main, 'cursor-pointer')} onClick={() => { if (row.canDelete !== false) onToggle(row) }}>{body}</div>
         : href
           ? <Link to={href} className={cn(main, FOCUS, 'hover:opacity-90')}>{body}</Link>
           : <div className={main}>{body}</div>}

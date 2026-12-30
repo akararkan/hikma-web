@@ -79,6 +79,7 @@ export function manageItemFrom(w) {
     reviewState: str(w.reviewState) || null,                 // null | under_review | removed
     editedAt: str(w.editedAt) || null,
     canEdit: w.canEdit === true, canChangeAudience: w.canChangeAudience === true,
+    canDelete: w.canDelete !== false,                         // false for a post held or removed by moderators (the server skips it)
     content, comment: cm,
     text: cm?.text || '',
     postId: cm?.postId || (tab === 'posts' ? id : content?.id || ''),
