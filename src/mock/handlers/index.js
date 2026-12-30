@@ -5,6 +5,7 @@
    domains are composed in the same order the fixture is merged.
    Regenerate with scratchpad/merge.mjs after adding a domain.
    ========================================================= */
+import { routes as manage } from './manage.js'
 import { routes as users } from './users.js'
 import { routes as posts } from './posts.js'
 import { routes as moderation } from './moderation.js'
@@ -20,6 +21,7 @@ import { routes as nsc } from './nsc.js'
 import { routes as extra } from './extra.js'
 
 export const routes = [
+  ...manage,        // Your activity, manage side: its paths sit under /users/me/activity/, so it goes before the legacy activity handlers
   ...users,
   ...posts,
   /* Moderation sits ABOVE reels deliberately. Its own namespace

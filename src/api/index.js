@@ -58,6 +58,7 @@ import { search } from './search.js'
 import { tags } from './tags.js'
 import { searchV2, tagsV2 } from './searchV2.js'
 import { activity } from './activity.js'
+import { activityManage } from './activityManage.js'
 import { mentions } from './mentions.js'
 import { notifications } from './notifications.js'
 import { notificationsV2 } from './notificationsV2.js'
@@ -82,7 +83,10 @@ export const api = {
   qna, research, search, tags,
   // Tag & search engine v2 (docs/search/TAG_SEARCH.md): /search/v2, suggest, trending, history, feedback, tag pages.
   searchV2, tagsV2,
-  activity, mentions, notifications, chat,
+  activity,
+  // Your activity, manage side (docs/activity-manage): Posts / Comments / Likes lists, counts, bulk delete / unlike / restore.
+  activityManage,
+  mentions, notifications, chat,
   // Notifications v2 (inbox cursor/filter, seen vs read, controls) + share/links — docs/notifications/WEB.md.
   notificationsV2, share,
   // Search-index maintenance (ROLE_ADMIN only).

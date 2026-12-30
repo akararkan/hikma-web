@@ -55,6 +55,7 @@ const ReactorsPage       = named(() => import('./pages/ReactorsPage.jsx'), 'Reac
 const NotificationsPage  = named(() => import('./pages/NotificationsPage.jsx'), 'NotificationsPage')
 const FollowRequestsPage = named(() => import('./pages/FollowRequestsPage.jsx'), 'FollowRequestsPage')
 const ActivityPage       = named(() => import('./pages/ActivityPage.jsx'), 'ActivityPage')
+const ActivityManagePage = named(() => import('./pages/ActivityManagePage.jsx'), 'ActivityManagePage')
 const RecentlyDeletedPage = named(() => import('./pages/RecentlyDeletedPage.jsx'), 'RecentlyDeletedPage')
 const SavedPage          = named(() => import('./pages/SavedPage.jsx'), 'SavedPage')
 const ProfilePage        = named(() => import('./pages/ProfilePage.jsx'), 'ProfilePage')
@@ -188,7 +189,9 @@ export default function App() {
                 {DevUiPage && <Route path="dev/ui" element={<DevUiPage/>}/>}
                 <Route path="notifications" element={<NotificationsPage/>}/>
                 <Route path="follow-requests" element={<FollowRequestsPage/>}/>
-                <Route path="activity" element={<ActivityPage/>}/>
+                {/* Your activity (docs/activity-manage): Posts / Comments / Likes you can manage. The v1 history page moved to /activity/log. */}
+                <Route path="activity" element={<ActivityManagePage/>}/>
+                <Route path="activity/log" element={<ActivityPage/>}/>
                 <Route path="activity/deleted" element={<RecentlyDeletedPage/>}/>
                 <Route path="saved" element={<SavedPage/>}/>
                 <Route path="cart" element={<Navigate to="/unavailable" replace/>}/>

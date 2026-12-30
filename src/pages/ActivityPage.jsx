@@ -1,5 +1,6 @@
 /* =========================================================
-   Activity page — /activity (the caller's own activity, live).
+   Activity log — /activity/log (the older history: watched reels, searches, mentions; it moved here when /activity became the
+   manage page, docs/activity-manage). The caller's own activity, live.
    Backed by /api/v1/users/me/activity (history + SSE). Rows render
    the server's `label` / `subtitle` / `timeAgo`, group by date, deep-link
    to the referenced content, and support per-row + bulk delete.
@@ -13,6 +14,7 @@ import { Icon, Avatar, showToast, pressKey } from '../components/ui.jsx'
 import { uiConfirm } from '../components/Dialog.jsx'
 import { api } from '../api/index.js'
 import { RecentlyDeletedLink } from '../components/postActions/RecentlyDeletedLink.jsx'
+import { BackButton } from './FollowRequestsPage.jsx'
 
 // Per-activity-type glyph for the row tile (the title text comes from the server's `label`, so this is purely the icon).
 // One quiet tint for every tile, like the mobile "Your activity" rows.
@@ -136,7 +138,7 @@ export function ActivityPage() {
 
   return (
     <Page>
-      <PageHeader title="Your activity" subtitle="Everything you’ve posted, liked, saved, shared, watched, asked, and searched."
+      <PageHeader back={<BackButton onClick={() => navigate('/activity')}/>} title="Activity log" subtitle="Everything you’ve posted, liked, saved, shared, watched, asked, and searched."
         /* Clear-all erases ACTIVITY history — the mentions feed is not
            activity rows and is not deletable, so don't offer it there. */
         actions={items.length > 0 && !isMentions && (
