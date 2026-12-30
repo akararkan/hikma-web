@@ -15,6 +15,7 @@ import FileChip from './FileChip.jsx'
 import OptimizedImage from './OptimizedImage.jsx'
 import WithheldMedia from './WithheldMedia.jsx'
 import MediaLayoutView from './media/MediaLayoutView.jsx'
+
 import MediaViewer from './media/MediaViewer.jsx'
 import { toViewerItems } from '../lib/mediaLayout.js'
 import { fileNameFromUrl } from '../lib/fileMeta.js'
@@ -49,6 +50,8 @@ import { usePostOwnerActions } from '../lib/postActions/usePostActions.js'
 import { postMenuPlan } from '../lib/postActions/policy.js'
 import { usePostActionText } from '../lib/postActionStrings.js'
 import { EditedLabel } from './postActions/EditedLabel.jsx'
+
+const ALBUM_LAYOUT = { mode: 'CAROUSEL', frameMode: 'FIRST' }
 
 /* REPOST = a new post referencing the original (POST_API §6.1); self-repost
    allowed (§28). Optional caption. Shared by the card button + ⋯ menu. */
@@ -309,14 +312,18 @@ function PostMedia({ post, mine = false, onOpenReel, onOpenImage, onOpenAt, prio
     /* New posts carry a `layout` (create-flow): the whole picture in its true shape, drawn by the SAME component the
        composer previews with. Legacy posts (no `layout`) and anything held by moderation keep the rendering below. */
     const layoutOn = !!post.layout && !!visuals.length && visuals.every(m => (m.type === 'IMAGE' || m.type === 'VIDEO') && m.url && !m.withheld)
+    /* An album that has no saved layout (older posts, seeded posts) is a swipeable set: one picture at a time, whole inside
+       its frame (never cropped), with the dots and the previous / next buttons. */
+    const albumOn = !layoutOn && visuals.length > 1 && visuals.every(m => (m.type === 'IMAGE' || m.type === 'VIDEO') && m.url && !m.withheld)
     return (
       <figure className="pc-plate">
+      {albumOn && <MediaLayoutView items={visuals} layout={ALBUM_LAYOUT} onOpen={onOpenAt} priority={priority}/>}
       {layoutOn && <MediaLayoutView items={visuals} layout={post.layout} onOpen={onOpenAt} priority={priority}
         onShareAsReel={mine ? (() => {
           const pre = reelPreloadFor(visuals.find(m => m.type === 'VIDEO'), post.id)
           if (pre) navigate('/create/reel/record', { state: { preloadVideo: pre } })
         }) : undefined}/>}
-      {!layoutOn && !!visuals.length && (
+      {!layoutOn && !albumOn && !!visuals.length && (
       <div className={'post-media count-' + visuals.length}>
         {visuals.map((m, i) => (
           m.withheld ? (

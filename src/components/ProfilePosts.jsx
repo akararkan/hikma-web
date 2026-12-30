@@ -5,7 +5,7 @@
      <ProfileStats>       tappable counts — number over label, no boxes (mobile StatRow)
      <ProfileTabs>        shadcn Tabs, line style; the open tab's content is its one panel
      <ProfileViewToggle>  list / grid choice for the Posts tab (remembered per browser)
-     <ProfileGrid>        3:4 tiles with tight gaps; a post without a picture gets a quiet text tile
+     <ProfileGrid>        square tiles with tight gaps; a post without a picture gets a quiet text tile
      <ResearchRows>       research papers as square rows with the seam
      <FeedRows>           the same card list the Home feed renders
      <ProfileSkeleton>    the header's own skeleton, same geometry
@@ -114,7 +114,7 @@ export function ProfileGrid({ posts, onOpen }) {
               ? <MediaGridTile item={m} label={label} onClick={() => onOpen(p)}/>
               : (
                 <button type="button" aria-label={label} onClick={() => onOpen(p)}
-                  className={cn('flex aspect-[3/4] w-full cursor-pointer items-center justify-center overflow-hidden bg-muted p-3 text-start text-sm leading-normal text-foreground hover:bg-accent', FOCUS)}>
+                  className={cn('flex aspect-square w-full cursor-pointer items-center justify-center overflow-hidden bg-muted p-3 text-start text-sm leading-normal text-foreground hover:bg-accent', FOCUS)}>
                   <span dir="auto" className="line-clamp-6 [overflow-wrap:anywhere]">{full.slice(0, 400) || label}</span>
                 </button>
               )}

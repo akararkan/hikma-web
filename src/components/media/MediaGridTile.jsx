@@ -1,4 +1,4 @@
-/* MediaGridTile — a profile-grid thumbnail (create-flow brief §6.9): a FIXED 3:4 tile, cropped around the author's
+/* MediaGridTile — a profile-grid thumbnail (create-flow brief §6.9): a FIXED square tile, cropped around the author's
    tile focal point. Only the tile is cropped; the post itself is never touched. Use it wherever a post is shown as a
    tile (the composer's "Profile grid" preview uses the same math). */
 import OptimizedImage from '../OptimizedImage.jsx'

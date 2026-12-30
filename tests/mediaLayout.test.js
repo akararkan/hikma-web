@@ -93,13 +93,13 @@ test('layoutPayload / fromServerLayout round-trip; legacy posts (no layout) retu
   assert.equal(back.items[1].kind, 'VIDEO'); assert.equal(back.items[0].fitMode, 'FILL')
 })
 
-test('profile grid tile: fixed 3:4 shape, only the tile is cropped; the focal point moves it', () => {
+test('profile grid tile: fixed square shape, only the tile is cropped; the focal point moves it', () => {
   const wide = resolveGridTile({ width: 2000, height: 1000 })
-  assert.equal(wide.ratio, 0.75)
-  assert.ok(Math.abs(wide.crop.w - 0.375) < EPS && wide.crop.h === 1)
+  assert.equal(wide.ratio, 1)
+  assert.ok(Math.abs(wide.crop.w - 0.5) < EPS && wide.crop.h === 1)
   const left = resolveGridTile({ width: 2000, height: 1000 }, { focal: { x: 0, y: 0.5 } })
   assert.equal(left.crop.x, 0)
-  const same = resolveGridTile({ width: 3000, height: 4000 })
+  const same = resolveGridTile({ width: 3000, height: 3000 })
   assert.deepEqual(same.crop, { x: 0, y: 0, w: 1, h: 1 })
 })
 
