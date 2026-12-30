@@ -94,7 +94,7 @@ test('every label the menus use exists in English (nothing renders as an empty s
     assert.ok(e.label, `empty label for ${e.id}`)
     for (const [, l] of e.options || []) assert.ok(l !== '' && l != null, `empty option label in ${e.id}`)
   }
-  for (const k of ['seeMore', 'seeLess', 'captionTitle', 'tabLatest', 'tabFollowing', 'copyFailed', 'mutedCreator', 'muteFailed', 'notInterestedFailed', 'changeCover', 'unsaveShort', 'saveShort']) {
+  for (const k of ['seeMore', 'seeLess', 'captionTitle', 'tabForYou', 'tabLatest', 'tabFollowing', 'copyFailed', 'mutedCreator', 'muteFailed', 'notInterestedFailed', 'changeCover', 'unsaveShort', 'saveShort']) {
     assert.ok(REEL_STRINGS.en[k], `missing English string ${k}`)
   }
 })

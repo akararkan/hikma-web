@@ -37,7 +37,7 @@ const EXTRA = { pluralCategories: { kmr: ['one', 'other'] }, scripts: { kmr: 'La
 const KNOWN_GAPS = {
   create: { ar: [46, 0], ckb: [47, 0], kmr: [47, 0] },   // 2026-12-28, English only for now (owner's rule): +1 each cameraSwitch, +4 each arrColumns / arrRows / arrGrid / arrSlides
   mediaLayout: { ar: [34, 0], ckb: [35, 0], kmr: [35, 0] },
-  reel: { ar: [62, 16], ckb: [84, 0], kmr: [84, 0] },
+  reel: { ar: [63, 16], ckb: [85, 0], kmr: [85, 0] },   // 2026-12-30, English only for now (owner's rule): +1 each tabForYou
   search: { ar: [81, 1], ckb: [83, 1], kmr: [83, 1] },
 }
 // Reviewed warnings (`set|locale|key`): product words that are the same in Kurmanji on purpose.

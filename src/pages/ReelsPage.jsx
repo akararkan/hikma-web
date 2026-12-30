@@ -9,7 +9,7 @@ export function ReelsPage() {
   const { id } = useParams()            // present on /reels/:id → open that reel first
   const [params] = useSearchParams()
   const by = params.get('by') || undefined
-  /* ?tab=latest|following. Any other name (an old For you / Friends link) falls back to Latest inside the viewer. */
+  /* ?tab=for-you|following. Any other name (an old Latest / Friends link) falls back to For you inside the viewer. */
   const tab = params.get('tab') || undefined
   /* Close = back to wherever the reel was opened from (a profile, explore,
      the feed). A cold deep link has nothing behind it, so go home. */

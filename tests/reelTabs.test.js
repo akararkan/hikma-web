@@ -8,41 +8,41 @@ import {
 
 const memory = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), _m: m } }
 
-test('exactly two tabs: Latest and Following, default Latest', () => {
-  assert.deepEqual([...REEL_TABS], ['LATEST', 'FOLLOWING'])
-  assert.equal(DEFAULT_REEL_TAB, 'LATEST')
-  assert.deepEqual(REEL_TABS.map(reelTabLabel), ['Latest', 'Following'])
+test('exactly two tabs: For you and Following, default For you (Latest is not a tab)', () => {
+  assert.deepEqual([...REEL_TABS], ['FOR_YOU', 'FOLLOWING'])
+  assert.equal(DEFAULT_REEL_TAB, 'FOR_YOU')
+  assert.deepEqual(REEL_TABS.map(reelTabLabel), ['For you', 'Following'])
+  assert.ok(!REEL_TABS.includes('LATEST'))
 })
 
-test('normalize: following in any spelling, everything else → Latest', () => {
+test('normalize: following in any spelling, everything else (latest, friends, junk) → For you', () => {
   for (const v of ['FOLLOWING', 'following', ' Following ', 'Following']) assert.equal(normalizeReelTab(v), 'FOLLOWING')
-  for (const v of ['LATEST', 'latest', 'FOR_YOU', 'for-you', 'For you', 'FRIENDS', 'friends', '', null, undefined, 'junk', 42]) assert.equal(normalizeReelTab(v), 'LATEST')
+  for (const v of ['FOR_YOU', 'for-you', 'For you', 'LATEST', 'latest', 'FRIENDS', 'friends', '', null, undefined, 'junk', 42]) assert.equal(normalizeReelTab(v), 'FOR_YOU')
 })
 
-test('deep link: an explicit name wins; an old For you / Friends link falls back to Latest, not to the remembered tab', () => {
+test('deep link: an explicit name wins; an old Latest / Friends link falls back to For you, not to the remembered tab', () => {
   const st = memory(); st.setItem(REEL_TAB_KEY, 'FOLLOWING')
   assert.equal(initialReelTab('following', st), 'FOLLOWING')
-  assert.equal(initialReelTab('for-you', st), 'LATEST')
-  assert.equal(initialReelTab('friends', st), 'LATEST')
+  assert.equal(initialReelTab('latest', st), 'FOR_YOU')
+  assert.equal(initialReelTab('friends', st), 'FOR_YOU')
   assert.equal(initialReelTab(undefined, st), 'FOLLOWING')       // nothing requested → what the reader chose last
   assert.equal(initialReelTab('', st), 'FOLLOWING')
 })
 
-test('the selection is remembered; a stale stored value becomes Latest', () => {
+test('the selection is remembered; a stale stored value (LATEST, FRIENDS) becomes For you', () => {
   const st = memory()
-  assert.equal(initialReelTab(undefined, st), 'LATEST')
+  assert.equal(initialReelTab(undefined, st), 'FOR_YOU')
   rememberReelTab('FOLLOWING', st)
   assert.equal(st._m.get(REEL_TAB_KEY), 'FOLLOWING')
   assert.equal(initialReelTab(undefined, st), 'FOLLOWING')
-  st._m.set(REEL_TAB_KEY, 'FRIENDS')
-  assert.equal(initialReelTab(undefined, st), 'LATEST')
-  rememberReelTab('FOR_YOU', st)
-  assert.equal(st._m.get(REEL_TAB_KEY), 'LATEST')
+  for (const stale of ['FRIENDS', 'LATEST']) { st._m.set(REEL_TAB_KEY, stale); assert.equal(initialReelTab(undefined, st), 'FOR_YOU', stale) }
+  rememberReelTab('LATEST', st)
+  assert.equal(st._m.get(REEL_TAB_KEY), 'FOR_YOU')
 })
 
 test('storage that throws (private mode) never breaks the tab choice', () => {
   const bad = { getItem() { throw new Error('denied') }, setItem() { throw new Error('denied') } }
-  assert.equal(initialReelTab(undefined, bad), 'LATEST')
+  assert.equal(initialReelTab(undefined, bad), 'FOR_YOU')
   assert.doesNotThrow(() => rememberReelTab('FOLLOWING', bad))
 })
 

@@ -1,21 +1,22 @@
 /* =========================================================
-   Reels feed tabs — ONLY "Latest" and "Following".
-
-   The viewer used to offer For you / Friends / Following. The product decision is simpler: two tabs.
-     · LATEST     every public reel, newest first (a plain chronological feed — nothing is re-ranked).
+   Reels feed tabs — ONLY "For you" and "Following" (docs/feed-tabs/WEB.md; the owner's later word replaces the earlier
+   "Latest + Following").
+     · FOR_YOU    the ranked Reels engine (GET /reels/feed with its session): reactions, comments, watching and sharing.
+                  When the engine answers an EMPTY first batch the viewer falls back to the newest public reels
+                  (the "latest" read, public for guests), so the tab is never empty while reels exist.
      · FOLLOWING  reels from the accounts the reader follows, newest first (needs a signed-in reader).
-   The old ranked ("For you") and friends code paths still exist in the viewer but nothing can reach them any more:
-   every entry point goes through `normalizeReelTab`, which maps any other name (a stale deep link, an old stored
-   choice, a typo) to LATEST. The reader's last choice is remembered.
+   LATEST is no longer a tab; it lives on only as that fallback. Every entry point goes through `normalizeReelTab`, which
+   maps any other name (a stale `?tab=latest` link, an old stored 'LATEST', Friends, a typo) to FOR_YOU. The reader's
+   last choice is remembered.
 
    Pure functions only (no React): unit-tested in tests/reelTabs.test.js.
    ========================================================= */
 
-export const REEL_TABS = Object.freeze(['LATEST', 'FOLLOWING'])
-export const DEFAULT_REEL_TAB = 'LATEST'
+export const REEL_TABS = Object.freeze(['FOR_YOU', 'FOLLOWING'])
+export const DEFAULT_REEL_TAB = 'FOR_YOU'
 export const REEL_TAB_KEY = 'ika_reels_tab'
 
-/** Any spelling of "following" → FOLLOWING; everything else (for-you, friends, '', null, junk) → LATEST. */
+/** Any spelling of "following" → FOLLOWING; everything else (latest, friends, for-you, '', null, junk) → FOR_YOU. */
 export function normalizeReelTab(value) {
   const s = String(value ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_')
   return s === 'FOLLOWING' ? 'FOLLOWING' : DEFAULT_REEL_TAB
@@ -24,7 +25,7 @@ export function normalizeReelTab(value) {
 const store = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null } }
 
 /**
- * The tab to open on. An explicit request (a `?tab=` deep link) wins — and a stale name falls back to LATEST, it does
+ * The tab to open on. An explicit request (a `?tab=` deep link) wins — and a stale name falls back to FOR_YOU, it does
  * not fall through to whatever was remembered. With no request, the remembered choice, then the default.
  */
 export function initialReelTab(requested, storage = store()) {
@@ -37,7 +38,7 @@ export function rememberReelTab(tab, storage = store()) {
   try { storage?.setItem(REEL_TAB_KEY, normalizeReelTab(tab)) } catch { /* private mode: not remembered */ }
 }
 
-export const reelTabLabel = (tab) => (normalizeReelTab(tab) === 'FOLLOWING' ? 'Following' : 'Latest')
+export const reelTabLabel = (tab) => (normalizeReelTab(tab) === 'FOLLOWING' ? 'Following' : 'For you')
 
 /** Following only makes sense for a signed-in reader. */
 export const tabNeedsSignIn = (tab) => normalizeReelTab(tab) === 'FOLLOWING'

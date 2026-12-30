@@ -42,7 +42,7 @@ export const REEL_STRINGS = {
     friendLiked: { one: 'A friend liked this', other: '{n} friends liked this' },
     showMore: 'more', showLess: 'less',
     seeMore: 'See more', seeLess: 'See less', captionTitle: 'Caption', captionOf: 'Caption',
-    tabsLabel: 'Reels feed', tabLatest: 'Latest', tabFollowing: 'Following',
+    tabsLabel: 'Reels feed', tabForYou: 'For you', tabLatest: 'Latest', tabFollowing: 'Following',
     signInForFollowing: 'Sign in to see reels from people you follow.', signIn: 'Sign in',
     emptyFollowing: 'No reels from people you follow yet.', emptyLatest: 'No reels yet.',
     feedLoadFailed: "Couldn't load reels.", followingNew: 'Following, {n} new',

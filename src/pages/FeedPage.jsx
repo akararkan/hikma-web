@@ -49,7 +49,7 @@ import { ReelsUnit } from '../components/feed/ReelsUnit.jsx'
 import { SocialContextBar } from '../components/feed/SocialContextBar.jsx'
 import { showFeedUndo } from '../components/feed/feedDialogBus.js'
 import { setImpressionContext, flushImpressions, useImpressionRef } from '../lib/feedImpressions.js'
-import { TrendingScopePicker } from '../components/feed/TrendingScopePicker.jsx'
+import { FEED_MODE_OF_TAB, initialFeedTab, readFilled } from '../lib/feedTabs.js'
 import { SubPills } from '../components/feed/SubPills.jsx'
 
 const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -232,35 +232,25 @@ function FeedRail({ navigate }) {
 }
 
 
-/* The three tabs, and what each one actually ASKS FOR:
+/* The two Home tabs, and what each one actually ASKS FOR (docs/feed-tabs/WEB.md; names and fallbacks in lib/feedTabs.js):
 
-     FOR_YOU   the ranked pipeline (`ranked` defaults to true) — engagement ×
-               affinity × freshness, plus the explore injections.
-     LATEST    `ranked=false`: the exact pre-ranking chronological read of the
-               social graph. Same response shape, no injections, newest first.
-               It is labelled by its ORDER rather than by its source because
-               that is the only thing a reader can tell apart from "For you".
-     (There is no per-account-type tab: everyone can publish everything.) */
+     FOR_YOU    the ranked pipeline: reactions, comments, watching and sharing (messages, stories) of the people and posts
+                around you, freshness, plus a few discoveries.
+     FOLLOWING  only the accounts you follow, newest first (`ranked=false` on the old server). The "Top" order pill ranks the
+                same window.
+   Friends, Trending, Research and Questions are not Home tabs any more (Explore, Research and Q&A have their own pages). */
 const TABS = [
-  ['FOR_YOU',   'For you',    'Ranked for you — people you follow, friend activity, your interests and a few discoveries'],
-  ['FOLLOWING', 'Following',  'Only the people you follow'],
-  ['FRIENDS',   'Friends',    'What people you follow are reading, discussing and sharing'],
-  ['TRENDING',  'Trending',   'Popular right now'],
-  ['RESEARCH',  'Research',   'Publications and papers'],
-  ['QUESTIONS', 'Questions',  'Open questions from the community'],
+  ['FOR_YOU',   'For you',    'Ranked for you: reactions, comments, watching and sharing around you, plus a few discoveries'],
+  ['FOLLOWING', 'Following',  'Only the people you follow, newest first'],
 ]
 /* Tab → the v2 feed mode it reads. */
-const MODE_OF_TAB = { FOR_YOU: 'for-you', FOLLOWING: 'latest', FRIENDS: 'friends', TRENDING: 'trending', RESEARCH: 'research', QUESTIONS: 'questions' }
+const MODE_OF_TAB = FEED_MODE_OF_TAB
 const isFeedTab = (t) => t in MODE_OF_TAB
 const TAB_ITEMS = TABS.map(([value, label]) => ({ value, label }))
 const ORDERS = [{ value: 'latest', label: 'Latest' }, { value: 'top', label: 'Top' }]
 const EMPTY = {
   FOR_YOU: ['Your feed is quiet', 'Follow creators, or create the first post.'],
-  FOLLOWING: ['Nothing from people you follow yet', 'Follow creators to fill this tab.'],
-  FRIENDS: ['No friend activity yet', 'When people you follow like, comment on or share posts, they appear here.'],
-  TRENDING: ['Nothing trending yet', 'Check back soon.'],
-  RESEARCH: ['No research yet', 'New publications will appear here.'],
-  QUESTIONS: ['No open questions right now', 'Ask one — the community is listening.'],
+  FOLLOWING: ['Nothing from people you follow yet', 'Follow people to fill this tab.'],
 }
 const unavailable = (e) => [404, 405, 501].includes(e?.status)
 
@@ -296,7 +286,7 @@ export function FeedPage() {
   const [end, setEnd] = React.useState(false)
   const [cursor, setCursor] = React.useState(null)    // server's nextCursor — the ONLY cursor
   const [fresh, setFresh] = React.useState(0)         // FEED_NEW_POST hints since the last load
-  const [feedTab, setFeedTab] = React.useState('FOR_YOU')
+  const [feedTab, setFeedTab] = React.useState(() => initialFeedTab(typeof location !== 'undefined' ? location.search : ''))
   const [order, setOrder] = React.useState('latest')            // Following: 'latest' (chronological) | 'top' (ranked)
   const [flags, setFlags] = React.useState({ allCaughtUp: false, degraded: false })
   const sessionRef = React.useRef(null)                         // the server's feedSessionId for THIS scroll
@@ -308,11 +298,8 @@ export function FeedPage() {
   const tray = useStoryTray(me.id)
 
   /* The mode is derived from the tab. */
-  const [feedMode, setFeedMode] = React.useState('for-you')
+  const [feedMode, setFeedMode] = React.useState(() => MODE_OF_TAB[feedTab] || 'for-you')
   const mode = feedMode === 'latest' && order === 'top' ? 'top' : feedMode
-  /* Trending scope (§18): everywhere · the viewer's language community · one topic subtree. */
-  const [trendScope, setTrendScope] = React.useState({ scope: 'global', scopeId: null })
-  const scopeKey = mode === 'trending' ? `${trendScope.scope}:${trendScope.scopeId ?? ''}` : ''
   const pickTab = (k) => {
     setFeedTab(k)
     if (MODE_OF_TAB[k]) setFeedMode(MODE_OF_TAB[k])
@@ -327,11 +314,8 @@ export function FeedPage() {
       const res = await api.posts.home({ pageSize: 20, cursor, ranked: mode === 'latest' ? false : undefined })
       return { items: res.items || [], nextCursor: res.nextCursor || null, sessionId: null, allCaughtUp: false, degraded: false }
     }
-    const scope = mode === 'trending' ? { scope: trendScope.scope, scopeId: trendScope.scopeId ?? undefined } : null
-    return api.feed.load(mode, { cursor, limit: 20, sessionId: cursor ? sessionRef.current : null, ...scope })
-    // `scopeKey` stands for trendScope (a new object per pick); it re-keys the read only for Trending.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, scopeKey])
+    return api.feed.load(mode, { cursor, limit: 20, sessionId: cursor ? sessionRef.current : null })
+  }, [mode])
 
   const apply = (res, first) => {
     sessionRef.current = res.sessionId || sessionRef.current
@@ -346,22 +330,28 @@ export function FeedPage() {
   }
 
   // A refresh starts a NEW server session: omit the old id so the slot budgets reset.
+  const loadSeq = React.useRef(0)                               // a late answer of an earlier tab must not overwrite the current one
   const load = React.useCallback(() => {
+    const seq = ++loadSeq.current
+    const live = () => seq === loadSeq.current
     setLoading(true); setError(false); setEnd(false); setFresh(0)
     sessionRef.current = null; dropped.current.clear()
     loadedIso.current = new Date().toISOString()
     legacyRef.current = false
-    const go = () => read(null).then(res => { apply(res, true); if (!res.nextCursor) setEnd(true) })
+    /* A page can come back with no rows but a cursor (everything in that window was filtered out): keep reading, do not
+       call that an empty feed. The session id of each answer is passed on to the next page of the same scroll. */
+    const first = () => readFilled(read, null, { onPage: (r) => { if (live()) sessionRef.current = r.sessionId || sessionRef.current } })
+    const go = () => first().then(res => { if (!live()) return; apply(res, true); if (!res.nextCursor) setEnd(true) })
     go()
       .catch(e => {
         if (unavailable(e) && (mode === 'for-you' || mode === 'latest' || mode === 'top')) {
           legacyRef.current = true
-          return read(null).then(res => { apply(res, true); if (!res.nextCursor) setEnd(true) })
+          return first().then(res => { if (!live()) return; apply(res, true); if (!res.nextCursor) setEnd(true) })
         }
         throw e
       })
-      .catch(() => setError(true))
-      .finally(() => setLoading(false))
+      .catch(() => { if (live()) setError(true) })
+      .finally(() => { if (live()) setLoading(false) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [read, mode])
 
@@ -372,7 +362,7 @@ export function FeedPage() {
   const loadMore = () => {
     if (more || end || !cursor) return
     setMore(true)
-    read(cursor)
+    readFilled(read, cursor, { onPage: (r) => { sessionRef.current = r.sessionId || sessionRef.current } })
       .then(res => { apply(res, false); if (!res.nextCursor || !(res.items || []).length) setEnd(true) })
       .catch(() => {}).finally(() => setMore(false))
   }
@@ -580,7 +570,6 @@ export function FeedPage() {
         {/* Feed tabs: round pills in a header that stays put. Arrow keys move between them (kit Pills). */}
         <header className="sticky top-14 z-20 bg-background/95 pt-3 backdrop-blur sm:top-0">
           <Pills label="Feed" items={TAB_ITEMS} value={feedTab} onChange={pickTab} className="sm:px-4"/>
-          {feedTab === 'TRENDING' && <TrendingScopePicker value={trendScope} onChange={setTrendScope}/>}
           {feedTab === 'FOLLOWING' && <SubPills label="Order" items={ORDERS} value={order} onChange={setOrder}/>}
         </header>
         <p className="sr-only" role="status">{(TABS.find(t => t[0] === feedTab) || TABS[0])[2]}</p>
@@ -612,7 +601,10 @@ export function FeedPage() {
             <EmptyState icon="feed" title="Couldn’t load the feed" text="Check your connection and try again."
               action={<Button type="button" variant="secondary" onClick={load}>Try again</Button>}/>
           )
-          : !shown.length ? <EmptyState icon="feed" title={(EMPTY[feedTab] || EMPTY.FOR_YOU)[0]} text={(EMPTY[feedTab] || EMPTY.FOR_YOU)[1]}/>
+          : !shown.length ? (
+            <EmptyState icon="feed" title={(EMPTY[feedTab] || EMPTY.FOR_YOU)[0]} text={(EMPTY[feedTab] || EMPTY.FOR_YOU)[1]}
+              action={<Button type="button" variant="secondary" onClick={load}>Try again</Button>}/>
+          )
           : (
             <div className="nb-feed-list nb-plain">
               {shown.map((p, i) => {

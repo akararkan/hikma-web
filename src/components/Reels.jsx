@@ -2,7 +2,7 @@
    Reels — full-screen vertical viewer (live).
    • Latest    → every public reel, newest first   (FEED_API §6, reels_by_day walked back day by day)
    • Following → reels from followed accounts, newest first (a signed-in reader)
-   Only these two tabs exist (lib/reelTabs.js). The old For you / Friends code below is kept but unreachable.
+   Only these two tabs exist: For you and Following (lib/reelTabs.js). The Friends code below is kept but unreachable.
    Plays the actual reel <video> with a bottom playback progress bar,
    records reel-watch views, toggles reactions/saves through the API.
 
@@ -193,7 +193,7 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
   const now = useMinuteTick()
   const timeZone = React.useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return undefined } }, [])
   const [followed, setFollowed] = React.useState({})   // authorId → following?
-  const [tab, setTab] = React.useState(() => (guest ? 'LATEST' : initialReelTab(initialTab)))   // LATEST | FOLLOWING (FOR_YOU | FRIENDS survive in code, unreachable)
+  const [tab, setTab] = React.useState(() => (guest ? 'FOR_YOU' : initialReelTab(initialTab)))   // FOR_YOU | FOLLOWING (LATEST is the For-you fallback, FRIENDS survives in code, unreachable)
   const [loadError, setLoadError] = React.useState(false)   // the list request failed (not: it was empty)
   const [feedNonce, setFeedNonce] = React.useState(0)       // bumped by "Retry"
   /* Where the current list came from, so "more" asks the right endpoint:
@@ -321,14 +321,6 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
           list = page.items
           source.current = { kind: 'guest', cursor: page.next, sessionId: null, done: !page.next, busy: false }
         } catch (e) { if (alive) setLoadError(isNotAvailable(e) ? false : true) }
-      } else if (tab === 'LATEST') {
-        /* Latest: every public reel, newest first. Anonymous-safe. */
-        try {
-          const page = await loadLatestPage(null)
-          list = page.items
-          source.current = { kind: 'latest', cursor: page.next, sessionId: null, done: !page.next, busy: false }
-        } catch { if (alive) setLoadError(true) }
-        configureReelEvents({ enabled: true, sessionId: null, batchId: null })
       } else if (tab === 'FRIENDS') {
         /* Reels made or shared by people you follow — the friends feed of the engine. */
         try {
@@ -360,7 +352,8 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
            sequencing, friend + exploration slots, wellbeing). A backend without
            it — or an anonymous viewer (401) — falls back to the legacy ranked list. */
         let engine = null
-        try { engine = await api.reels.feedV2({ batch: 10 }) } catch { /* legacy below */ }
+        let readFailed = false
+        try { engine = await api.reels.feedV2({ batch: 10 }) } catch { readFailed = true /* the fallbacks below */ }
         if (engine?.items?.length) {
           list = engine.items
           source.current = { kind: 'engine', cursor: engine.nextCursor, sessionId: engine.sessionId, done: !engine.nextCursor, busy: false }
@@ -368,7 +361,13 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
           if (alive) { setWellbeing(engine.wellbeing || null); setCaughtUp(!!engine.allCaughtUp && !engine.nextCursor) }
         } else {
           configureReelEvents({ enabled: true, sessionId: null, batchId: null })
-          try { list = await api.reels.forYou() } catch { /* fall through */ }
+          /* The engine answered nothing (or is not there): never an empty For you while reels exist. First the newest public
+             reels (the same read the guest list uses), then the older ranked list and the day walk below. */
+          try {
+            const page = await loadLatestPage(null)
+            if (page.items.length) { list = page.items; source.current = { kind: 'latest', cursor: page.next, sessionId: null, done: !page.next, busy: false } }
+          } catch { /* the legacy reads below */ }
+          if (!list?.length) { try { list = await api.reels.forYou() } catch { /* fall through */ } }
           if (!list?.length) {
             // FEED_API §6 — no cross-day cursor, so walk UTC day buckets back.
             const day = new Date()
@@ -378,6 +377,8 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
               day.setUTCDate(day.getUTCDate() - 1)
             }
           }
+          /* The engine failed AND nothing else produced a reel: say "couldn't load" with Retry, not "No reels yet". */
+          if (!list?.length && readFailed && alive) setLoadError(true)
         }
       }
       const seen = new Set(head.map(x => x.id))
@@ -2008,7 +2009,7 @@ export function Reels({ onClose, initialId, authorId, initialTab }) {
                 <Icon name="user"/><span className="truncate">{u?.handle ? '@' + u.handle : 'Profile'}</span>
               </span>
             )}
-            {[['LATEST', reelText('tabLatest', lang)], ['FOLLOWING', reelText('tabFollowing', lang)]].filter(([key]) => !(guest && key === 'FOLLOWING')).map(([key, label]) => {
+            {[['FOR_YOU', reelText('tabForYou', lang)], ['FOLLOWING', reelText('tabFollowing', lang)]].filter(([key]) => !(guest && key === 'FOLLOWING')).map(([key, label]) => {
               const on = !authorId && tab === key
               const badge = key === 'FOLLOWING' && freshIds.size > 0
               return (
