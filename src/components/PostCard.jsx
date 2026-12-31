@@ -49,7 +49,10 @@ import { moderatedSubmit } from '../lib/textmod/check.js'
 import { usePostOwnerActions } from '../lib/postActions/usePostActions.js'
 import { postMenuPlan } from '../lib/postActions/policy.js'
 import { usePostActionText } from '../lib/postActionStrings.js'
+import { canEditContent } from '../lib/roles.js'
 import { EditedLabel } from './postActions/EditedLabel.jsx'
+import { CommentMenu } from './postActions/CommentMenu.jsx'
+import { askAlert } from '../lib/postActions/alerts.js'
 
 const ALBUM_LAYOUT = { mode: 'CAROUSEL', frameMode: 'FIRST' }
 
@@ -622,6 +625,39 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
       .catch(e => { if (isModerationError(e)) setCErr(e); else showToast('Could not post comment', 'err') })
       .finally(() => setCBusy(false))
   }
+  /* The author's own comments (the three-dots menu, same plan as the post page): edit in place, delete after a confirm, copy, report.
+     A tmp- row is an optimistic one the server does not know yet, so it gets no menu. */
+  const pa = usePostActionText()
+  const [editingId, setEditingId] = React.useState(null)
+  const [editValue, setEditValue] = React.useState('')
+  const [editBusy, setEditBusy] = React.useState(false)
+  const [editErr, setEditErr] = React.useState(null)
+  const copyComment = (body) => { navigator.clipboard?.writeText(String(body || '')).then(() => showToast(pa('post.textCopied'))).catch(() => {}) }
+  const startEdit = (c) => { setEditErr(null); setEditingId(c.id); setEditValue(c.body || '') }
+  const cancelEdit = () => { setEditingId(null); setEditErr(null) }
+  const saveEdit = async (cid) => {
+    const v = editValue.trim(); if (!v || editBusy) return
+    setEditBusy(true); setEditErr(null)
+    try {
+      const out = await moderatedSubmit({ surface: 'comment', text: v, write: () => api.posts.editComment(cid, v) })
+      if (out.status === 'edit') { setEditBusy(false); return }        // "Edit": the box stays open with the text
+      const edited = { body: v, edited: true, editedAt: new Date().toISOString(), ...(out.held ? { held: true } : null) }
+      setComments(cs => (cs || []).map(c => c.id === cid ? { ...c, ...edited } : c))
+      setEditingId(null)
+    } catch (e) {
+      if (isModerationError(e)) setEditErr(e)
+      else showToast('Could not edit', 'err')
+    } finally { setEditBusy(false) }
+  }
+  const delComment = async (cid) => {
+    const ok = await askAlert({ title: pa('post.deleteCommentTitle'), message: pa('post.deleteCommentBody'), confirmLabel: pa('post.delete'), cancelLabel: pa('post.cancel'), danger: true })
+    if (!ok) return
+    const row = (comments || []).find(c => c.id === cid)
+    const cascade = 1 + (row?.replyCount || 0)                        // a comment takes its replies with it
+    setComments(cs => (cs || []).filter(c => c.id !== cid))
+    setCCount(n => Math.max(0, n - cascade))
+    try { await api.posts.deleteComment(cid) } catch { showToast('Could not delete comment', 'err') }
+  }
   const reactComment = (cid) => {
     const flip = () => setComments(cs => (cs || []).map(c => c.id === cid ? { ...c, liked: !c.liked, likes: (c.likes || 0) + (c.liked ? -1 : 1) } : c))
     flip(); api.posts.toggleCommentReaction(post.id, cid).catch(flip)
@@ -743,23 +779,43 @@ export function PostCard({ post, onLike, onReact, onSave, index = 0, onOpenComme
             : !comments.length ? <div className="pc-cnote">No comments yet — be the first.</div>
             : comments.map(c => {
               const cu = authorOf(c)
+              const cOwner = canEditContent(user, c) && !String(c.id).startsWith('tmp-')
+              const editing = editingId === c.id
               return (
                 <div key={c.id} className="cmt">
                   <span role="button" tabIndex={0} onKeyDown={pressKey} style={{ cursor:'pointer' }} onClick={() => c.author && navigate(`/u/${c.author}`)}>
                     <Avatar initials={cu.initials} color={cu.avc} size={32} src={cu.profileImage}/>
                   </span>
                   <div className="cmt-col">
+                    {editing ? (
+                      <>
+                        <div className="cmt-box">
+                          <input className="field" value={editValue} autoFocus aria-label="Edit comment"
+                            onChange={e => { setEditErr(null); setEditValue(e.target.value) }}
+                            onKeyDown={e => { if (e.key === 'Enter') saveEdit(c.id); if (e.key === 'Escape') cancelEdit() }}/>
+                          <button aria-label="Save" className="icon-btn" disabled={editBusy || !editValue.trim()} onClick={() => saveEdit(c.id)}><Icon name="check" className="sm"/></button>
+                          <button aria-label="Close" className="icon-btn" onClick={cancelEdit}><Icon name="close" className="sm"/></button>
+                        </div>
+                        <ModerationAlert error={editErr} onRetry={() => saveEdit(c.id)} onDismiss={() => setEditErr(null)}/>
+                      </>
+                    ) : (
                     <div className="cmt-bubble">
                       <div className="cmt-name"><b dir="auto" title={cu.full}>{cu.full}</b>{cu.verified && <Verify/>}</div>
                       <ModeratedText item={c}><p dir="auto">{linkify(c.body)}</p></ModeratedText>
                     </div>
-                    <div className="cmt-meta">
+                    )}
+                    {!editing && <div className="cmt-meta">
                       <button className={c.liked ? 'is-liked' : undefined} aria-pressed={!!c.liked} onClick={() => reactComment(c.id)}>
                         <Icon name="heart" className="xs"/>{c.likes || 0}
                       </button>
                       <button onClick={() => onOpenComments?.(post.id)}>Reply</button>
                       <span className="cmt-when">{c.time}</span>
-                    </div>
+                      {c.edited && <EditedLabel editedAt={c.editedAt || c.createdAt}/>}
+                      {c.id && !String(c.id).startsWith('tmp-') && (
+                        <CommentMenu owner={cOwner} onEdit={() => startEdit(c)} onDelete={() => delComment(c.id)} onCopy={() => copyComment(c.body)}
+                          onReport={() => openReport({ targetType:'COMMENT', targetId:c.id, targetLabel:'this comment', subject:c.body })}/>
+                      )}
+                    </div>}
                   </div>
                 </div>
               )
