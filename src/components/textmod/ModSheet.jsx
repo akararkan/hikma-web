@@ -18,6 +18,11 @@ import { useBusy } from '../../lib/update/useBusy.js'
 import { useKeyboardInset } from '../../lib/textmod/useKeyboardInset.js'
 import { cn } from '@/lib/utils'
 
+/* Above the compose modal (plain overlay at --z-modal 1300) and the toasts (1400): a shadcn dialog's own z-50 left "Ask for a review"
+   hidden UNDER the composer that raised it. */
+const LIFT = 'z-[1510]'
+const LIFT_OVERLAY = 'z-[1500]'
+
 const MOTION = 'motion-reduce:animate-none motion-reduce:transition-none motion-reduce:duration-0'
 
 export function ModSheet({ open, onOpenChange, title, description, children, alert = false, name, className = '' }) {
@@ -40,7 +45,7 @@ export function ModSheet({ open, onOpenChange, title, description, children, ale
   if (mobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent data-textmod-sheet className={cn('nb', MOTION, className)} style={inset ? { bottom: inset } : undefined} {...common}>
+        <DrawerContent data-textmod-sheet overlayClassName={LIFT_OVERLAY} className={cn('nb', MOTION, LIFT, className)} style={inset ? { bottom: inset } : undefined} {...common}>
           <DrawerHeader className="pb-2">
             <DrawerTitle ref={titleRef} tabIndex={-1} className="text-[17px] leading-snug outline-none">{title}</DrawerTitle>
             {description ? <DrawerDescription className="text-[15px]">{description}</DrawerDescription> : <DrawerDescription className="sr-only">{title}</DrawerDescription>}
@@ -52,7 +57,7 @@ export function ModSheet({ open, onOpenChange, title, description, children, ale
   }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className={cn('nb max-w-sm', MOTION, className)} {...common}>
+      <DialogContent showCloseButton={false} overlayClassName={LIFT_OVERLAY} className={cn('nb max-w-sm', MOTION, LIFT, className)} {...common}>
         <DialogHeader>
           <DialogTitle ref={titleRef} tabIndex={-1} className="text-[17px] leading-snug outline-none">{title}</DialogTitle>
           {description ? <DialogDescription className="text-[15px]">{description}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
